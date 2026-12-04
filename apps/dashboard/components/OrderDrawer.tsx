@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, CircleCheck, Clock3, Package, Star, X } from 'lucide-react';
+import { Check, CircleCheck, Clock3, Package, Play, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, patch, post } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
@@ -57,6 +57,13 @@ export function OrderDrawer({
   const isManager = role === 'MANAGER' || role === 'ADMIN';
   const isOperator = role === 'OPERATOR' || isManager;
   const isCustomer = role === 'CUSTOMER';
+  const canManageTask = (
+    task: NonNullable<OrderDetail['items'][number]['washingTask']>,
+  ) => {
+    if (isManager) return true;
+    if (role !== 'OPERATOR') return false;
+    return Boolean(task.operator?.id && task.operator.id === user?.employeeId);
+  };
 
   const load = useCallback(async () => {
     if (!orderId) return;
@@ -172,6 +179,13 @@ export function OrderDrawer({
   const pickupDelivery = order?.deliveries.find((delivery) => delivery.type === 'PICKUP');
   const returnDelivery = order?.deliveries.find((delivery) => delivery.type === 'RETURN');
   const pendingPayment = order?.payments.find((payment) => payment.status === 'PENDING');
+  const allTasksComplete = order?.items.length
+    ? order.items.every((item) => item.washingTask?.status === 'COMPLETED')
+    : false;
+  const canMarkReady =
+    isOperator &&
+    allTasksComplete &&
+    !['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order?.status ?? '');
 
   return (
     <>
@@ -216,8 +230,52 @@ export function OrderDrawer({
                       {item.shoeBrand ?? 'Unbranded'} · {item.shoeCategory} · Qty {item.quantity}
                     </div>
                     {item.washingTask ? (
-                      <div style={{ marginTop: 8 }}>
+                      <div
+                        style={{
+                          marginTop: 8,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 8,
+                          flexWrap: 'wrap',
+                        }}
+                      >
                         <StatusBadge status={item.washingTask.status} />
+                        {canManageTask(item.washingTask) &&
+                        ['PENDING', 'ASSIGNED'].includes(item.washingTask.status) ? (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  patch(`/washing-tasks/${item.washingTask!.id}/status`, {
+                                    status: 'IN_PROGRESS',
+                                  }),
+                                'Cleaning started',
+                              )
+                            }
+                          >
+                            <Play size={14} /> Start cleaning
+                          </button>
+                        ) : null}
+                        {canManageTask(item.washingTask) &&
+                        item.washingTask.status === 'IN_PROGRESS' ? (
+                          <button
+                            className="btn btn-primary btn-sm"
+                            disabled={busy}
+                            onClick={() =>
+                              run(
+                                () =>
+                                  patch(`/washing-tasks/${item.washingTask!.id}/status`, {
+                                    status: 'COMPLETED',
+                                  }),
+                                'Cleaning task completed',
+                              )
+                            }
+                          >
+                            <CircleCheck size={15} /> Finish cleaning
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
                   </div>
@@ -450,24 +508,7 @@ export function OrderDrawer({
                       </button>
                     </div>
                   ) : null}
-                  {isOperator && order.items.find((item) => item.washingTask?.status === 'IN_PROGRESS') ? (
-                    <button
-                      className="btn btn-primary btn-sm"
-                      disabled={busy}
-                      onClick={() => {
-                        const task = order.items.find((item) => item.washingTask?.status === 'IN_PROGRESS');
-                        if (task?.washingTask) {
-                          run(
-                            () => patch(`/washing-tasks/${task.washingTask!.id}/status`, { status: 'COMPLETED' }),
-                            'Cleaning task completed',
-                          );
-                        }
-                      }}
-                    >
-                      <CircleCheck size={15} /> Complete cleaning
-                    </button>
-                  ) : null}
-                  {isOperator && order.status === 'WASHING_COMPLETED' ? (
+                  {canMarkReady ? (
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={busy}

@@ -129,6 +129,44 @@ export default function DashboardPage() {
         .reduce((sum, [, count]) => sum + count, 0)
     : 0;
   const liveOrders = liveOrdersForRole(orders, role);
+  const isOperatorView = role === 'OPERATOR';
+  const liveOrdersCard = (
+    <Card
+      title="Live orders"
+      subtitle={role ? roleLiveSubtitles[role] : 'Active work across your workspace'}
+      action={
+        <button className="link-button" onClick={() => void refresh(true)}>
+          <RefreshCw size={14} /> Refresh
+        </button>
+      }
+      bodyClassName="live-order-body"
+    >
+      {liveOrders.length === 0 ? (
+        <Empty title="Nothing needs attention" message="Live orders for your role will appear here." />
+      ) : (
+        <div className="live-order-list">
+          {liveOrders.map((order) => (
+            <button
+              key={order.id}
+              type="button"
+              className="live-order-row"
+              onClick={() => setDrawerId(order.id)}
+            >
+              <div className="live-order-main">
+                <span className="live-order-code">{order.bookingCode}</span>
+                <span className="live-order-meta">
+                  {order.customer.user.firstName} {order.customer.user.lastName ?? ''} ·{' '}
+                  {order._count.items} item(s) · {dateTime(order.placedAt)}
+                </span>
+              </div>
+              <StatusBadge status={order.status} />
+              <span className="live-order-amount">{money(order.totalAmount, order.currency)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
 
   if (loading) return <Loader label="Preparing your workspace…" />;
 
@@ -163,41 +201,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <Card
-        title="Live orders"
-        subtitle={role ? roleLiveSubtitles[role] : 'Active work across your workspace'}
-        action={
-          <button className="link-button" onClick={() => void refresh(true)}>
-            <RefreshCw size={14} /> Refresh
-          </button>
-        }
-        bodyClassName="live-order-body"
-      >
-        {liveOrders.length === 0 ? (
-          <Empty title="Nothing needs attention" message="Live orders for your role will appear here." />
-        ) : (
-          <div className="live-order-list">
-            {liveOrders.map((order) => (
-              <button
-                key={order.id}
-                type="button"
-                className="live-order-row"
-                onClick={() => setDrawerId(order.id)}
-              >
-                <div className="live-order-main">
-                  <span className="live-order-code">{order.bookingCode}</span>
-                  <span className="live-order-meta">
-                    {order.customer.user.firstName} {order.customer.user.lastName ?? ''} ·{' '}
-                    {order._count.items} item(s) · {dateTime(order.placedAt)}
-                  </span>
-                </div>
-                <StatusBadge status={order.status} />
-                <span className="live-order-amount">{money(order.totalAmount, order.currency)}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </Card>
+      {isOperatorView ? null : liveOrdersCard}
 
       <div className="stat-grid">
         <StatCard
@@ -228,6 +232,8 @@ export default function DashboardPage() {
           tone="rose"
         />
       </div>
+
+      {isOperatorView ? liveOrdersCard : null}
 
       <div className="grid two" style={{ marginBottom: 18 }}>
         <Card

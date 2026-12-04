@@ -58,7 +58,10 @@ export interface OrderDetail extends OrderSummary {
     washingTask?: {
       id: string;
       status: string;
-      operator?: { user: { firstName: string; lastName: string | null } } | null;
+      operator?: {
+        id: string;
+        user: { firstName: string; lastName: string | null };
+      } | null;
     } | null;
   }>;
   deliveries: Array<{
