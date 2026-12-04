@@ -1,11 +1,26 @@
 'use client';
 
-import { Check, CircleCheck, Clock3, Package, Play, Star, X } from 'lucide-react';
+import {
+  Check,
+  CircleCheck,
+  Clock3,
+  Mail,
+  Package,
+  Phone,
+  Play,
+  Star,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, patch, post } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
-import type { OrderDetail, Role, SessionUser } from '@/lib/types';
+import type {
+  OrderDetail,
+  Role,
+  SessionUser,
+  SupportContact,
+} from '@/lib/types';
 import { Card, dateTime, Empty, money, StatusBadge } from './ui';
 
 interface Employee {
@@ -43,6 +58,7 @@ export function OrderDrawer({
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [requirements, setRequirements] = useState<PaymentRequirements | null>(null);
   const [rating, setRating] = useState<RatingRecord | null>(null);
+  const [support, setSupport] = useState<SupportContact | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [selectedReturnDriver, setSelectedReturnDriver] = useState('');
@@ -69,14 +85,17 @@ export function OrderDrawer({
   const load = useCallback(async () => {
     if (!orderId) return;
     try {
-      const [detail, paymentStatus, existingRating] = await Promise.all([
-        api<OrderDetail>(`/orders/${orderId}`),
-        api<PaymentRequirements>(`/orders/${orderId}/payment-requirements`),
-        api<RatingRecord | null>(`/orders/${orderId}/rating`),
-      ]);
+      const [detail, paymentStatus, existingRating, contact] =
+        await Promise.all([
+          api<OrderDetail>(`/orders/${orderId}`),
+          api<PaymentRequirements>(`/orders/${orderId}/payment-requirements`),
+          api<RatingRecord | null>(`/orders/${orderId}/rating`),
+          api<SupportContact>('/support/contact').catch(() => null),
+        ]);
       setOrder(detail);
       setRequirements(paymentStatus);
       setRating(existingRating);
+      setSupport(contact);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load order', true);
     }
@@ -183,7 +202,24 @@ export function OrderDrawer({
   const operatorEmployees = employees.filter((employee) => employee.role === 'OPERATOR');
   const pickupDelivery = order?.deliveries.find((delivery) => delivery.type === 'PICKUP');
   const returnDelivery = order?.deliveries.find((delivery) => delivery.type === 'RETURN');
-  const pendingPayment = order?.payments.find((payment) => payment.status === 'PENDING');
+  const isAwaitingPayment = (status: string) =>
+    status === 'PENDING' || status === 'PROCESSING';
+  const pendingPayment = order?.payments.find((payment) =>
+    isAwaitingPayment(payment.status),
+  );
+  const pendingDeposit = order?.payments.find(
+    (payment) => payment.kind === 'DEPOSIT' && isAwaitingPayment(payment.status),
+  );
+  const pendingFinal = order?.payments.find(
+    (payment) => payment.kind === 'FINAL' && isAwaitingPayment(payment.status),
+  );
+  const failedPayment = order?.payments.find(
+    (payment) => payment.status === 'FAILED',
+  );
+  const showSupportCard =
+    !pendingPayment &&
+    (Boolean(failedPayment) ||
+      (isCustomer && ['REJECTED', 'CANCELLED'].includes(order?.status ?? '')));
   const allTasksComplete = order?.items.length
     ? order.items.every((item) => item.washingTask?.status === 'COMPLETED')
     : false;
@@ -348,7 +384,29 @@ export function OrderDrawer({
                       <strong>{money(requirements.outstanding, order.currency)}</strong>
                     </div>
                   </div>
-                  {isCustomer && !requirements.depositComplete ? (
+                  {pendingPayment ? (
+                    <div className="detail-box" style={{ marginTop: 12 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                        }}
+                      >
+                        <strong>Payment awaiting verification</strong>
+                        <StatusBadge status={pendingPayment.status} />
+                      </div>
+                      <div className="cell-muted" style={{ marginTop: 6 }}>
+                        Your{' '}
+                        {pendingPayment.kind === 'DEPOSIT'
+                          ? 'deposit'
+                          : 'final payment'}{' '}
+                        is being reviewed. {support?.verificationNote}
+                      </div>
+                      <SupportLinks contact={support} />
+                    </div>
+                  ) : null}
+                  {isCustomer && !requirements.depositComplete && !pendingDeposit ? (
                     <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <input
                         className="filter-input"
@@ -386,6 +444,7 @@ export function OrderDrawer({
                   {isCustomer &&
                   requirements.depositComplete &&
                   !requirements.fullyPaid &&
+                  !pendingFinal &&
                   ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) ? (
                     <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                       <input
@@ -571,18 +630,46 @@ export function OrderDrawer({
                     </button>
                   ) : null}
                   {isManager && pendingPayment ? (
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      disabled={busy}
-                      onClick={() =>
-                        run(
-                          () => post(`/payments/${pendingPayment.id}/verify`, { status: 'COMPLETED' }),
-                          'Payment verified',
-                        )
-                      }
-                    >
-                      <Clock3 size={15} /> Verify payment
-                    </button>
+                    <>
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        disabled={busy}
+                        onClick={() =>
+                          run(
+                            () =>
+                              post(`/payments/${pendingPayment.id}/verify`, {
+                                status: 'COMPLETED',
+                              }),
+                            'Payment verified',
+                          )
+                        }
+                      >
+                        <Clock3 size={15} /> Verify payment
+                      </button>
+                      <button
+                        className="btn btn-danger btn-sm"
+                        disabled={busy}
+                        onClick={() => {
+                          const reason = window.prompt(
+                            'Reason for rejecting this payment',
+                          );
+                          if (!reason || reason.trim().length < 3) {
+                            notify('Enter a rejection reason of at least 3 characters', true);
+                            return;
+                          }
+                          run(
+                            () =>
+                              post(`/payments/${pendingPayment.id}/verify`, {
+                                status: 'FAILED',
+                                notes: reason.trim(),
+                              }),
+                            'Payment rejected',
+                          );
+                        }}
+                      >
+                        <X size={15} /> Reject payment
+                      </button>
+                    </>
                   ) : null}
                   {!isManager && !isOperator && order.status === 'PLACED' ? (
                     <span className="cell-muted">Waiting for manager confirmation.</span>
@@ -601,12 +688,33 @@ export function OrderDrawer({
                         <StatusBadge status={payment.status} />
                       </div>
                       <div className="cell-muted" style={{ marginTop: 5 }}>
+                        {payment.kind === 'DEPOSIT' ? 'Deposit' : 'Final payment'} ·{' '}
                         {payment.method.replaceAll('_', ' ')} · {dateTime(payment.createdAt)}
                       </div>
+                      {payment.notes ? (
+                        <div className="cell-muted" style={{ marginTop: 5 }}>
+                          {payment.status === 'FAILED' ? 'Reason: ' : ''}
+                          {payment.notes}
+                        </div>
+                      ) : null}
                     </div>
                   ))
                 )}
               </Card>
+
+              {showSupportCard ? (
+                <Card
+                  title="Need help?"
+                  subtitle="Payment or order support"
+                >
+                  <p className="cell-muted" style={{ marginTop: 0 }}>
+                    {failedPayment
+                      ? 'You can retry the payment or contact support for help.'
+                      : 'Contact support if your order is delayed, rejected, or cancelled.'}
+                  </p>
+                  <SupportLinks contact={support} />
+                </Card>
+              ) : null}
 
               {isCustomer && order.status === 'DELIVERED' ? (
                 <Card title="Rate this service" subtitle="Your feedback helps the team improve">
@@ -646,5 +754,19 @@ export function OrderDrawer({
         </div>
       </aside>
     </>
+  );
+}
+
+function SupportLinks({ contact }: { contact: SupportContact | null }) {
+  if (!contact) return null;
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+      <a className="btn btn-secondary btn-sm" href={`mailto:${contact.email}`}>
+        <Mail size={14} /> {contact.email}
+      </a>
+      <a className="btn btn-secondary btn-sm" href={`tel:${contact.phone}`}>
+        <Phone size={14} /> {contact.phone}
+      </a>
+    </div>
   );
 }

@@ -27,6 +27,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   RatingModel? _rating;
   List<DeliveryModel> _deliveries = [];
   List<EmployeeModel> _deliveryEmployees = [];
+  SupportContact? _support;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
   String? _selectedDeliveryId;
   String? _error;
@@ -89,6 +90,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  Future<SupportContact?> _supportOrNull() async {
+    try {
+      return await ApiClient.instance.supportContact();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _load() async {
     final manager = _isManager;
     try {
@@ -99,6 +108,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _ratingOrNull(widget.orderId),
         _deliveriesOrEmpty(widget.orderId),
         if (manager) _deliveryEmployeesOrEmpty(),
+        _supportOrNull(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -107,7 +117,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _payments = results[2] as List<PaymentModel>;
         _rating = results[3] as RatingModel?;
         _deliveries = results[4] as List<DeliveryModel>;
-        _deliveryEmployees = manager ? results[5] as List<EmployeeModel> : <EmployeeModel>[];
+        _deliveryEmployees = manager
+            ? results[5] as List<EmployeeModel>
+            : <EmployeeModel>[];
+        _support = results[manager ? 6 : 5] as SupportContact?;
         final selectedDeliveryId = _selectedDeliveryId;
         if (selectedDeliveryId == null ||
             !_deliveryEmployees.any((employee) => employee.id == selectedDeliveryId)) {
@@ -214,6 +227,72 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
+  Future<void> _rejectPayment(PaymentModel payment) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        var errorText = '';
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Reject payment'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason',
+                    hintText: 'Explain why this payment could not be verified',
+                  ),
+                ),
+                if (errorText.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    errorText,
+                    style: const TextStyle(color: AppColors.rose, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final value = controller.text.trim();
+                  if (value.length < 3) {
+                    setDialogState(
+                      () => errorText = 'Enter at least 3 characters',
+                    );
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(value);
+                },
+                child: const Text('Reject payment'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    controller.dispose();
+    if (reason == null || reason.length < 3) return;
+    await _run(
+      () => ApiClient.instance.verifyPayment(
+        payment.id,
+        status: 'FAILED',
+        notes: reason,
+      ),
+      'Payment rejected',
+    );
+  }
+
   Future<void> _cancel() async {
     final order = _order;
     if (order == null) return;
@@ -286,6 +365,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   (employee) => employee.id == _selectedDeliveryId,
                   orElse: () => _deliveryEmployees.first,
                 );
+          final pendingPayments =
+              _payments.where((payment) => payment.isPending).toList();
+          final failedPayments =
+              _payments.where((payment) => payment.isFailed).toList();
+          final pendingDeposit =
+              pendingPayments.any((payment) => payment.isDeposit);
+          final pendingFinal =
+              pendingPayments.any((payment) => !payment.isDeposit);
+          final support = _support ?? SupportContact.fallback;
+          final showSupport = pendingPayments.isNotEmpty ||
+              failedPayments.isNotEmpty ||
+              ['REJECTED', 'CANCELLED'].contains(order.status);
 
           return RefreshIndicator(
             onRefresh: _load,
@@ -342,7 +433,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   buttons: [
                     if (role == AppRole.customer &&
                         requirements != null &&
-                        !requirements.depositComplete)
+                        !requirements.depositComplete &&
+                        !pendingDeposit &&
+                        !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
                         label: 'Pay 50% deposit',
                         icon: Icons.payment_rounded,
@@ -357,7 +450,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'DELIVERED']
                             .contains(order.status) &&
                         requirements != null &&
-                        !requirements.fullyPaid)
+                        requirements.depositComplete &&
+                        !requirements.fullyPaid &&
+                        !pendingFinal &&
+                        !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
                         label: 'Pay final balance',
                         icon: Icons.account_balance_wallet_rounded,
@@ -498,6 +594,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                     ),
                   ),
+                if (showSupport)
+                  SupportContactCard(
+                    contact: support,
+                    message: pendingPayments.isNotEmpty
+                        ? 'Your payment is with a manager for review. ${support.verificationNote}'
+                        : failedPayments.isNotEmpty
+                            ? 'You can retry the payment or contact support for help.'
+                            : 'Contact support if your order is delayed, rejected, or cancelled.',
+                  ),
                 for (final payment in _payments)
                   Card(
                     margin: const EdgeInsets.only(top: 10),
@@ -521,16 +626,46 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             '${payment.method.replaceAll('_', ' ')} · ${payment.reference ?? 'No reference'}',
                             style: const TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
-                          if (_isManager && !payment.isCompleted) ...[
+                          if (payment.notes != null &&
+                              payment.notes!.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              payment.isFailed
+                                  ? 'Reason: ${payment.notes}'
+                                  : payment.notes!,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 11,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                          if (_isManager && payment.isPending) ...[
                             const SizedBox(height: 10),
-                            FilledButton.tonal(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _run(
-                                      () => ApiClient.instance.verifyPayment(payment.id),
-                                      'Payment verified',
-                                    ),
-                              child: const Text('Verify payment'),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton.tonal(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _run(
+                                            () => ApiClient.instance
+                                                .verifyPayment(payment.id),
+                                            'Payment verified',
+                                          ),
+                                    child: const Text('Verify'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _rejectPayment(payment),
+                                    child: const Text('Reject'),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ],

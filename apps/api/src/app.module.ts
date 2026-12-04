@@ -25,6 +25,7 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { SettingsModule } from './modules/settings/settings.module.js';
 
 const observeEnabled =
   !!process.env.OBSERVE_APP_KEY &&
@@ -66,6 +67,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UploadsModule,
     HealthModule,
     RealtimeModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [

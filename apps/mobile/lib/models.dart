@@ -257,6 +257,7 @@ class PaymentModel {
   final String status;
   final double amount;
   final String? reference;
+  final String? notes;
   final DateTime createdAt;
 
   PaymentModel({
@@ -267,11 +268,14 @@ class PaymentModel {
     required this.status,
     required this.amount,
     this.reference,
+    this.notes,
     required this.createdAt,
   });
 
   bool get isDeposit => kind == 'DEPOSIT';
   bool get isCompleted => status == 'COMPLETED';
+  bool get isPending => status == 'PENDING' || status == 'PROCESSING';
+  bool get isFailed => status == 'FAILED';
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) => PaymentModel(
         id: json['id'] as String? ?? '',
@@ -281,7 +285,33 @@ class PaymentModel {
         status: json['status'] as String? ?? 'PENDING',
         amount: double.tryParse(json['amount']?.toString() ?? '0') ?? 0,
         reference: json['transactionReference'] as String?,
+        notes: json['notes'] as String?,
         createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
+      );
+}
+
+class SupportContact {
+  final String email;
+  final String phone;
+  final String verificationNote;
+
+  const SupportContact({
+    required this.email,
+    required this.phone,
+    required this.verificationNote,
+  });
+
+  static const fallback = SupportContact(
+    email: 'support@listro.com',
+    phone: '+251900000000',
+    verificationNote: 'Verification usually takes 24-48 hours.',
+  );
+
+  factory SupportContact.fromJson(Map<String, dynamic> json) => SupportContact(
+        email: json['email'] as String? ?? fallback.email,
+        phone: json['phone'] as String? ?? fallback.phone,
+        verificationNote:
+            json['verificationNote'] as String? ?? fallback.verificationNote,
       );
 }
 

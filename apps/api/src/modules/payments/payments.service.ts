@@ -91,6 +91,17 @@ export class PaymentsService {
     return Number(result._sum.amount ?? 0);
   }
 
+  private async pendingByKind(orderId: string, kind: PaymentKind) {
+    return this.prisma.payment.findFirst({
+      where: {
+        orderId,
+        kind,
+        status: { in: [PaymentStatus.PENDING, PaymentStatus.PROCESSING] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async requirements(user: AuthenticatedUser, orderId: string) {
     const balance = await this.outstanding(orderId);
     await this.ordersService.findOne(user, orderId);
@@ -124,10 +135,26 @@ export class PaymentsService {
     }
     if (input.amount <= 0) throw new BadRequestException('Amount must be positive');
 
+    if (idempotencyKey) {
+      const existing = await this.prisma.idempotencyRecord.findUnique({
+        where: { key: idempotencyKey },
+      });
+      if (existing && existing.expiresAt > new Date()) {
+        const cached = existing.responseJson as { id?: string };
+        if (cached.id) {
+          const payment = await this.prisma.payment.findUnique({
+            where: { id: cached.id },
+          });
+          if (payment) return payment;
+        }
+      }
+    }
+
     const balance = await this.outstanding(orderId);
     const depositPaid = await this.completedByKind(orderId, PaymentKind.DEPOSIT);
     const depositRequired = Math.ceil(balance.total * 50) / 100;
     const status = balance.order.status as OrderStatus;
+    const kindLabel = kind === PaymentKind.DEPOSIT ? 'deposit' : 'final payment';
 
     const finalWindow: OrderStatus[] = [
       OrderStatus.READY_FOR_DELIVERY,
@@ -148,6 +175,18 @@ export class PaymentsService {
     ) {
       throw new BadRequestException('The deposit window for this order is closed');
     }
+    if (!isStaff && kind === PaymentKind.FINAL && depositPaid < depositRequired) {
+      throw new BadRequestException(
+        'The 50% deposit must be verified before paying the balance',
+      );
+    }
+    const pendingAttempt = await this.pendingByKind(orderId, kind);
+    if (pendingAttempt) {
+      throw new BadRequestException(
+        `A ${kindLabel} payment is already awaiting verification. Contact support if you need help resolving it.`,
+      );
+    }
+
     if (kind === PaymentKind.DEPOSIT) {
       if (depositPaid >= depositRequired) {
         throw new BadRequestException('The 50% deposit has already been satisfied');
@@ -157,7 +196,8 @@ export class PaymentsService {
       }
     } else if (balance.outstanding <= 0) {
       throw new BadRequestException('Order is already fully paid');
-    } else if (input.amount > balance.outstanding) {
+    }
+    if (input.amount > balance.outstanding) {
       throw new BadRequestException('Payment exceeds the outstanding balance');
     }
 
@@ -165,29 +205,6 @@ export class PaymentsService {
       input.method === PaymentMethod.CASH && isStaff
         ? (input.status ?? PaymentStatus.COMPLETED)
         : PaymentStatus.PENDING;
-
-    if (
-      requestedStatus === PaymentStatus.COMPLETED &&
-      kind === PaymentKind.FINAL &&
-      input.amount > balance.outstanding
-    ) {
-      throw new BadRequestException('Payment exceeds the outstanding balance');
-    }
-
-    if (idempotencyKey) {
-      const existing = await this.prisma.idempotencyRecord.findUnique({
-        where: { key: idempotencyKey },
-      });
-      if (existing && existing.expiresAt > new Date()) {
-        const cached = existing.responseJson as { id?: string };
-        if (cached.id) {
-          const payment = await this.prisma.payment.findUnique({
-            where: { id: cached.id },
-          });
-          if (payment) return payment;
-        }
-      }
-    }
 
     const reference =
       input.transactionReference ?? `PMT-${randomBytes(6).toString('hex').toUpperCase()}`;
@@ -284,13 +301,28 @@ export class PaymentsService {
     if (payment.status === PaymentStatus.COMPLETED && input.status === PaymentStatus.COMPLETED) {
       return payment;
     }
+    if (
+      ![PaymentStatus.PENDING, PaymentStatus.PROCESSING].some(
+        (value) => value === payment.status,
+      )
+    ) {
+      throw new BadRequestException('This payment is no longer awaiting verification');
+    }
+
+    const reason = input.notes?.trim();
+    if (input.status === PaymentStatus.FAILED && (!reason || reason.length < 3)) {
+      throw new BadRequestException('A rejection reason is required');
+    }
 
     const updated = await this.prisma.payment.update({
       where: { id },
       data: {
         status: input.status,
         providerReference: input.providerReference ?? payment.providerReference,
-        notes: input.notes ?? payment.notes,
+        notes:
+          input.status === PaymentStatus.FAILED
+            ? reason
+            : (input.notes ?? payment.notes),
         paidAt: input.status === PaymentStatus.COMPLETED ? new Date() : null,
       },
     });
@@ -301,20 +333,36 @@ export class PaymentsService {
       entityType: 'Payment',
       entityId: id,
       description: `Payment moved from ${payment.status} to ${input.status}`,
-      metadata: { orderId: payment.orderId },
+      metadata: { orderId: payment.orderId, reason },
     });
 
+    const kindLabel =
+      payment.kind === PaymentKind.DEPOSIT ? 'deposit' : 'final payment';
     const customer = await this.prisma.order.findUnique({
       where: { id: payment.orderId },
-      select: { customer: { select: { userId: true } } },
+      select: {
+        bookingCode: true,
+        customer: { select: { userId: true } },
+      },
     });
     if (customer) {
       await this.notificationsService.notify({
         userId: customer.customer.userId,
         type: 'payment.status',
-        title: 'Payment update',
-        message: `Your payment is now ${input.status.toLowerCase()}.`,
-        data: { paymentId: id, orderId: payment.orderId, status: input.status },
+        title:
+          input.status === PaymentStatus.COMPLETED
+            ? 'Payment confirmed'
+            : 'Payment rejected',
+        message:
+          input.status === PaymentStatus.COMPLETED
+            ? `Your ${kindLabel} for order ${customer.bookingCode} was confirmed.`
+            : `Your ${kindLabel} for order ${customer.bookingCode} was rejected: ${reason}. You can retry the payment or contact support.`,
+        data: {
+          paymentId: id,
+          orderId: payment.orderId,
+          status: input.status,
+          reason,
+        },
       });
     }
     return updated;

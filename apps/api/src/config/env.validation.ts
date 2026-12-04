@@ -19,6 +19,12 @@ export const envSchema = z.object({
   S3_SECRET_KEY: z.string().optional().default(''),
   S3_PUBLIC_BASE_URL: z.string().optional().default(''),
   PAYMENT_WEBHOOK_SECRET: z.string().default('local-webhook-secret-change-me'),
+  SUPPORT_CONTACT_EMAIL: z.string().email().default('support@listro.com'),
+  SUPPORT_CONTACT_PHONE: z.string().min(1).default('+251900000000'),
+  SUPPORT_VERIFICATION_NOTE: z
+    .string()
+    .min(1)
+    .default('Verification usually takes 24-48 hours.'),
 });
 
 export type Env = z.infer<typeof envSchema>;

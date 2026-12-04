@@ -1,6 +1,6 @@
 'use client';
 
-import { Banknote, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Banknote, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart } from '@/components/Charts';
 import { Card, Empty, Loader, money, StatusBadge, Toast, dateTime } from '@/components/ui';
@@ -48,6 +48,24 @@ export default function PaymentsPage() {
       await refresh();
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Verification failed', true);
+    }
+  }
+
+  async function reject(id: string) {
+    const reason = window.prompt('Reason for rejecting this payment');
+    if (!reason || reason.trim().length < 3) {
+      notify('Enter a rejection reason of at least 3 characters', true);
+      return;
+    }
+    try {
+      await post(`/payments/${id}/verify`, {
+        status: 'FAILED',
+        notes: reason.trim(),
+      });
+      notify('Payment rejected');
+      await refresh();
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Rejection failed', true);
     }
   }
 
@@ -113,16 +131,29 @@ export default function PaymentsPage() {
                   <td className="cell-strong">{payment.order.bookingCode}</td>
                   <td>{payment.order.customer.user.firstName} {payment.order.customer.user.lastName ?? ''}</td>
                   <td><StatusBadge status={payment.method} /></td>
-                  <td className="cell-muted">{payment.transactionReference ?? '—'}</td>
+                  <td className="cell-muted">
+                    {payment.transactionReference ?? '—'}
+                    {payment.notes ? (
+                      <div style={{ fontSize: 11, marginTop: 3 }}>
+                        {payment.status === 'FAILED' ? 'Reason: ' : ''}
+                        {payment.notes}
+                      </div>
+                    ) : null}
+                  </td>
                   <td><StatusBadge status={payment.status} /></td>
                   <td className="cell-right cell-strong">{money(payment.amount, payment.currency)}</td>
                   <td className="cell-right cell-muted">{dateTime(payment.paidAt ?? payment.createdAt)}</td>
                   <td className="cell-right">
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                       {payment.status === 'PENDING' ? (
-                        <button className="btn btn-primary btn-sm" onClick={() => void verify(payment.id)}>
-                          <CheckCircle2 size={14} /> Verify
-                        </button>
+                        <>
+                          <button className="btn btn-primary btn-sm" onClick={() => void verify(payment.id)}>
+                            <CheckCircle2 size={14} /> Verify
+                          </button>
+                          <button className="btn btn-danger btn-sm" onClick={() => void reject(payment.id)}>
+                            <XCircle size={14} /> Reject
+                          </button>
+                        </>
                       ) : null}
                       {payment.status === 'COMPLETED' ? (
                         <button className="btn btn-danger btn-sm" onClick={() => void refund(payment.id)}>

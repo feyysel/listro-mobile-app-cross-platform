@@ -702,3 +702,11 @@ model FileAsset {
   @@index([ownerUserId, createdAt])
   @@index([entityType, entityId])
 }
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'models.dart';
 import 'roles.dart';
 import 'theme.dart';
 
@@ -259,6 +261,63 @@ class SectionHeader extends StatelessWidget {
         if (action != null)
           TextButton(onPressed: onAction, child: Text(action!)),
       ],
+    );
+  }
+}
+
+class SupportContactCard extends StatelessWidget {
+  final SupportContact contact;
+  final String? message;
+
+  const SupportContactCard({
+    super.key,
+    required this.contact,
+    this.message,
+  });
+
+  Future<void> _open(BuildContext context, Uri uri) async {
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (opened || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Unable to open $uri')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Need help?',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message ?? contact.verificationNote,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  _open(context, Uri.parse('mailto:${contact.email}')),
+              icon: const Icon(Icons.mail_outline_rounded, size: 18),
+              label: Text(contact.email, overflow: TextOverflow.ellipsis),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  _open(context, Uri.parse('tel:${contact.phone}')),
+              icon: const Icon(Icons.phone_outlined, size: 18),
+              label: Text(contact.phone, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

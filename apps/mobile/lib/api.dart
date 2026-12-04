@@ -383,8 +383,20 @@ class ApiClient {
     return PaymentModel.fromJson(result);
   }
 
-  Future<void> verifyPayment(String paymentId) async {
-    await post('/payments/$paymentId/verify', {'status': 'COMPLETED'});
+  Future<void> verifyPayment(
+    String paymentId, {
+    String status = 'COMPLETED',
+    String? notes,
+  }) async {
+    await post('/payments/$paymentId/verify', {
+      'status': status,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+    });
+  }
+
+  Future<SupportContact> supportContact() async {
+    final result = await get('/support/contact') as Map<String, dynamic>;
+    return SupportContact.fromJson(result);
   }
 
   Future<RatingModel?> rating(String orderId) async {

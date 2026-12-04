@@ -79,11 +79,20 @@ export interface OrderDetail extends OrderSummary {
   }>;
   payments: Array<{
     id: string;
+    kind: string;
     amount: string | number;
     method: string;
     status: string;
+    transactionReference: string | null;
+    notes: string | null;
     createdAt: string;
   }>;
+}
+
+export interface SupportContact {
+  email: string;
+  phone: string;
+  verificationNote: string;
 }
 
 export interface DashboardMetrics {
@@ -144,9 +153,11 @@ export interface PaymentRecord {
   id: string;
   amount: string | number;
   currency: string;
+  kind: string;
   method: string;
   status: string;
   transactionReference: string | null;
+  notes: string | null;
   createdAt: string;
   paidAt: string | null;
   order: {

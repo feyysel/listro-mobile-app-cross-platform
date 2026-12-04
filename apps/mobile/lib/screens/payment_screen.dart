@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -30,6 +31,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String _method = 'TELEBIRR';
   bool _saving = false;
   String? _error;
+  SupportContact? _support;
 
   static const _methods = ['TELEBIRR', 'CBE_BIRR', 'BANK_TRANSFER', 'CARD', 'OTHER'];
 
@@ -38,6 +40,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
     super.initState();
     _amountController.text = widget.suggestedAmount.toStringAsFixed(0);
     _referenceController.text = 'LST-${DateTime.now().millisecondsSinceEpoch}';
+    _loadSupport();
+  }
+
+  Future<void> _loadSupport() async {
+    try {
+      final contact = await ApiClient.instance.supportContact();
+      if (mounted) setState(() => _support = contact);
+    } catch (_) {}
   }
 
   @override
@@ -176,6 +186,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
               'Listro never asks customers to claim payment success. A manager verifies your receipt and you will be notified.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+            ),
+            SupportContactCard(
+              contact: _support ?? SupportContact.fallback,
+              message:
+                  'Submitted payments are reviewed by a manager. ${_support?.verificationNote ?? SupportContact.fallback.verificationNote}',
             ),
           ],
         ),
