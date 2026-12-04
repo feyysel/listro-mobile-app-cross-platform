@@ -46,6 +46,7 @@ export function OrderDrawer({
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedDriver, setSelectedDriver] = useState('');
   const [selectedReturnDriver, setSelectedReturnDriver] = useState('');
+  const [operatorAssignments, setOperatorAssignments] = useState<Record<string, string>>({});
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
   const [paymentReference, setPaymentReference] = useState('');
@@ -84,18 +85,21 @@ export function OrderDrawer({
   useEffect(() => {
     setSelectedDriver('');
     setSelectedReturnDriver('');
+    setOperatorAssignments({});
     void load();
     if (isManager) {
-      api<{
-        items: Array<{
-          id: string;
-          role?: string;
-          user: { firstName: string; lastName: string | null; role?: string };
-        }>;
-      }>('/employees?role=DELIVERY&limit=100')
-        .then((result) =>
+      const employeeQuery = (role: string) =>
+        api<{
+          items: Array<{
+            id: string;
+            role?: string;
+            user: { firstName: string; lastName: string | null; role?: string };
+          }>;
+        }>(`/employees?role=${role}&limit=100`);
+      Promise.all([employeeQuery('DELIVERY'), employeeQuery('OPERATOR')])
+        .then(([deliveryResult, operatorResult]) =>
           setEmployees(
-            result.items.map((employee) => ({
+            [...deliveryResult.items, ...operatorResult.items].map((employee) => ({
               id: employee.id,
               role: employee.user.role ?? employee.role ?? '',
               name: `${employee.user.firstName} ${employee.user.lastName ?? ''}`.trim(),
@@ -176,6 +180,7 @@ export function OrderDrawer({
     ? `${order.customer.user.firstName} ${order.customer.user.lastName ?? ''}`.trim()
     : '';
   const driverEmployees = employees.filter((employee) => employee.role === 'DELIVERY');
+  const operatorEmployees = employees.filter((employee) => employee.role === 'OPERATOR');
   const pickupDelivery = order?.deliveries.find((delivery) => delivery.type === 'PICKUP');
   const returnDelivery = order?.deliveries.find((delivery) => delivery.type === 'RETURN');
   const pendingPayment = order?.payments.find((payment) => payment.status === 'PENDING');
@@ -240,7 +245,53 @@ export function OrderDrawer({
                         }}
                       >
                         <StatusBadge status={item.washingTask.status} />
+                        {item.washingTask.operator ? (
+                          <span className="cell-muted" style={{ fontSize: 11 }}>
+                            {item.washingTask.operator.user.firstName}{' '}
+                            {item.washingTask.operator.user.lastName ?? ''}
+                          </span>
+                        ) : null}
+                        {isManager && !item.washingTask.operator ? (
+                          <div style={{ display: 'flex', gap: 8, width: '100%' }}>
+                            <select
+                              className="filter-input"
+                              value={operatorAssignments[item.washingTask.id] ?? ''}
+                              onChange={(event) =>
+                                setOperatorAssignments((current) => ({
+                                  ...current,
+                                  [item.washingTask!.id]: event.target.value,
+                                }))
+                              }
+                            >
+                              <option value="">Select operator</option>
+                              {operatorEmployees.map((employee) => (
+                                <option key={employee.id} value={employee.id}>
+                                  {employee.name}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              disabled={
+                                !operatorAssignments[item.washingTask.id] || busy
+                              }
+                              onClick={() =>
+                                run(
+                                  () =>
+                                    post(`/washing-tasks/${item.washingTask!.id}/assign`, {
+                                      operatorId:
+                                        operatorAssignments[item.washingTask!.id],
+                                    }),
+                                  'Operator assigned',
+                                )
+                              }
+                            >
+                              Assign operator
+                            </button>
+                          </div>
+                        ) : null}
                         {canManageTask(item.washingTask) &&
+                        item.washingTask.operator &&
                         ['PENDING', 'ASSIGNED'].includes(item.washingTask.status) ? (
                           <button
                             className="btn btn-secondary btn-sm"
@@ -447,7 +498,9 @@ export function OrderDrawer({
                       </button>
                     </div>
                   ) : null}
-                  {isManager && order.status === 'READY_FOR_DELIVERY' && !returnDelivery ? (
+                  {isManager &&
+                  order.status === 'READY_FOR_DELIVERY' &&
+                  !returnDelivery?.employee ? (
                     <div style={{ width: '100%', display: 'flex', gap: 8, marginTop: 6 }}>
                       <select
                         className="filter-input"
@@ -477,7 +530,7 @@ export function OrderDrawer({
                     </div>
                   ) : null}
                   {isManager &&
-                  returnDelivery &&
+                  returnDelivery?.employee &&
                   ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY'].includes(order.status) ? (
                     <div style={{ width: '100%', display: 'flex', gap: 8, marginTop: 6 }}>
                       <select

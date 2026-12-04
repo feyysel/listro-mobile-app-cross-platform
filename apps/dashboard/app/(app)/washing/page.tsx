@@ -169,7 +169,7 @@ export default function WashingPage() {
                           </button>
                         </>
                       ) : null}
-                      {['PENDING', 'ASSIGNED'].includes(task.status) ? (
+                      {task.operator && ['PENDING', 'ASSIGNED'].includes(task.status) ? (
                         <button className="btn btn-primary btn-sm" onClick={() => void update(task.id, 'IN_PROGRESS', 'Task started')}>
                           <Play size={14} /> Start
                         </button>

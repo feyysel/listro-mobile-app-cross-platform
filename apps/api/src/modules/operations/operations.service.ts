@@ -571,6 +571,9 @@ export class OperationsService {
     if (task.status === WashingStatus.COMPLETED) {
       throw new BadRequestException('Task is already completed');
     }
+    if (status === WashingStatus.IN_PROGRESS && !task.operatorId) {
+      throw new BadRequestException('Assign an operator before starting cleaning');
+    }
 
     const updated = await this.prisma.washingTask.update({
       where: { id: taskId },
@@ -651,10 +654,7 @@ export class OperationsService {
       'Shoes ready for return delivery',
     );
 
-    const pickup = await this.prisma.delivery.findUnique({
-      where: { orderId_type: { orderId, type: DeliveryType.PICKUP } },
-    });
-    await this.createReturn(orderId, pickup?.employeeId ?? undefined, actor);
+    await this.createReturn(orderId, undefined, actor);
     await this.notifyRoles([UserRole.MANAGER, UserRole.ADMIN, UserRole.DELIVERY], {
       type: 'washing.ready',
       title: 'Cleaning complete',
