@@ -271,6 +271,9 @@ export class OrdersService {
   ) {
     const isStaff =
       user.role !== UserRole.CUSTOMER && !options.mineOnly;
+    if (user.role === UserRole.OPERATOR && !user.employeeId) {
+      throw new ForbiddenException('Employee profile required');
+    }
     const statusFilter = options.status
       ? { status: options.status }
       : options.liveOnly
@@ -280,6 +283,9 @@ export class OrdersService {
       ...(!isStaff ? { customerId: user.customerId ?? '' } : {}),
       ...(isStaff && user.branchIds?.length
         ? { branchId: { in: user.branchIds } }
+        : {}),
+      ...(user.role === UserRole.OPERATOR
+        ? { washingTasks: { some: { operatorId: user.employeeId! } } }
         : {}),
       ...statusFilter,
       ...(options.search
@@ -383,6 +389,15 @@ export class OrdersService {
 
     if (!order) throw new NotFoundException('Order not found');
     this.assertCanView(user, order);
+    if (
+      user.role === UserRole.OPERATOR &&
+      (!user.employeeId ||
+        !order.items.some(
+          (item) => item.washingTask?.operatorId === user.employeeId,
+        ))
+    ) {
+      throw new ForbiddenException('You are not assigned to this order');
+    }
     return order;
   }
 

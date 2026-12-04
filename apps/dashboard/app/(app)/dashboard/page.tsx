@@ -56,7 +56,7 @@ const roleLiveStatuses: Record<Role, string[]> = {
 
 const roleLiveSubtitles: Record<Role, string> = {
   CUSTOMER: 'Your orders that are still in progress',
-  OPERATOR: 'Orders waiting at the cleaning bench',
+  OPERATOR: 'Orders assigned to you at the cleaning bench',
   DELIVERY: 'Pickups and returns assigned to your route',
   MANAGER: 'Active work across the branch',
   ADMIN: 'Active work across all branches',
@@ -251,7 +251,7 @@ export default function DashboardPage() {
       <div className="grid two">
         <Card
           title="Recent orders"
-          subtitle="Latest activity across your branch"
+          subtitle={isOperatorView ? 'Orders assigned to you' : 'Latest activity across your branch'}
           action={<Link className="link-button" href="/orders">Open orders →</Link>}
           bodyClassName="table-wrap"
         >

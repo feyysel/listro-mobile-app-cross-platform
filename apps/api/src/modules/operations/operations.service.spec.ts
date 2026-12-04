@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   DeliveryStatus,
+  DeliveryType,
   OrderStatus,
   UserRole,
   WashingStatus,
@@ -11,6 +12,13 @@ const manager = {
   id: 'user-1',
   employeeId: 'employee-1',
   role: UserRole.MANAGER,
+  branchIds: ['branch-1'],
+} as never;
+
+const operator = {
+  id: 'user-2',
+  employeeId: 'employee-1',
+  role: UserRole.OPERATOR,
   branchIds: ['branch-1'],
 } as never;
 
@@ -94,5 +102,45 @@ describe('OperationsService.markReady', () => {
       status: DeliveryStatus.PENDING,
       type: 'RETURN',
     });
+  });
+
+  it('refuses to mark an order ready until every cleaning task is completed', async () => {
+    const { service, prisma } = serviceWithMocks();
+    prisma.washingTask.findMany.mockResolvedValue([
+      { status: WashingStatus.IN_PROGRESS, operatorId: 'employee-1' },
+    ]);
+
+    await expect(service.markReady('order-1', manager)).rejects.toThrow(
+      'All cleaning tasks must be completed first',
+    );
+    expect(prisma.delivery.create).not.toHaveBeenCalled();
+  });
+
+  it('blocks operators from marking ready an order that is not assigned to them', async () => {
+    const { service, prisma } = serviceWithMocks();
+    prisma.washingTask.findMany.mockResolvedValue([
+      { status: WashingStatus.COMPLETED, operatorId: 'employee-2' },
+    ]);
+
+    await expect(service.markReady('order-1', operator)).rejects.toThrow(
+      'This order is not assigned to you',
+    );
+  });
+});
+
+describe('OperationsService.reassignDelivery', () => {
+  it('blocks return delivery assignment before cleaning makes the order ready', async () => {
+    const { service, prisma } = serviceWithMocks();
+    prisma.delivery.findUnique.mockResolvedValue({
+      id: 'delivery-1',
+      type: DeliveryType.RETURN,
+      order: { status: OrderStatus.WASHING_IN_PROGRESS },
+    });
+
+    await expect(
+      service.reassignDelivery('delivery-1', 'employee-2', manager, 'Reassign'),
+    ).rejects.toThrow(
+      'Return delivery can only be assigned after cleaning is completed and the order is ready',
+    );
   });
 });

@@ -461,8 +461,18 @@ export class OperationsService {
   ) {
     const delivery = await this.prisma.delivery.findUnique({
       where: { id: deliveryId },
+      include: { order: { select: { status: true } } },
     });
     if (!delivery) throw new NotFoundException('Delivery not found');
+    if (
+      delivery.type === DeliveryType.RETURN &&
+      delivery.order.status !== OrderStatus.READY_FOR_DELIVERY &&
+      delivery.order.status !== OrderStatus.OUT_FOR_DELIVERY
+    ) {
+      throw new BadRequestException(
+        'Return delivery can only be assigned after cleaning is completed and the order is ready',
+      );
+    }
     await this.employeeUser(employeeId);
 
     const updated = await this.prisma.delivery.update({
@@ -632,10 +642,17 @@ export class OperationsService {
   async markReady(orderId: string, actor: AuthenticatedUser) {
     const tasks = await this.prisma.washingTask.findMany({
       where: { orderId },
-      select: { status: true },
+      select: { status: true, operatorId: true },
     });
     if (!tasks.length || tasks.some((t) => t.status !== WashingStatus.COMPLETED)) {
       throw new BadRequestException('All cleaning tasks must be completed first');
+    }
+    if (
+      actor.role === UserRole.OPERATOR &&
+      (!actor.employeeId ||
+        !tasks.some((task) => task.operatorId === actor.employeeId))
+    ) {
+      throw new ForbiddenException('This order is not assigned to you');
     }
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found');
