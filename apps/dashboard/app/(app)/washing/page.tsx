@@ -17,6 +17,7 @@ export default function WashingPage() {
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
   const [operators, setOperators] = useState<Array<{ id: string; name: string }>>([]);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Record<string, boolean>>({});
   const user = useStoredUser<SessionUser>();
   const role = user?.role as Role | undefined;
   const isManager = role === 'MANAGER' || role === 'ADMIN';
@@ -26,21 +27,24 @@ export default function WashingPage() {
     window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const path = isManager ? '/washing-tasks/center' : '/washing-tasks/my';
-      const result = await api<WashingTask[]>(path);
-      setTasks(result);
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load cleaning tasks', true);
-    } finally {
-      setLoading(false);
-    }
-  }, [isManager, notify]);
+  const refresh = useCallback(
+    async (initial = false) => {
+      if (initial) setLoading(true);
+      try {
+        const path = isManager ? '/washing-tasks/center' : '/washing-tasks/my';
+        const result = await api<WashingTask[]>(path);
+        setTasks(result);
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Unable to load cleaning tasks', true);
+      } finally {
+        if (initial) setLoading(false);
+      }
+    },
+    [isManager, notify],
+  );
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
     if (isManager) {
       api<{ items: Array<{ id: string; user: { firstName: string; lastName: string | null } }> }>(
         '/employees?role=OPERATOR&limit=100',
@@ -57,27 +61,46 @@ export default function WashingPage() {
     }
   }, [refresh, isManager]);
 
-  useLiveRefresh(refresh);
+  useLiveRefresh(() => refresh());
+
+  function markPending(taskId: string, value: boolean) {
+    setPending((current) => {
+      const next = { ...current };
+      if (value) next[taskId] = true;
+      else delete next[taskId];
+      return next;
+    });
+  }
 
   async function update(taskId: string, nextStatus: string, message: string) {
+    if (pending[taskId]) return;
+    markPending(taskId, true);
     try {
       await patch(`/washing-tasks/${taskId}/status`, { status: nextStatus });
+      setTasks((current) =>
+        current.map((task) => (task.id === taskId ? { ...task, status: nextStatus } : task)),
+      );
       notify(message);
       await refresh();
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Update failed', true);
+    } finally {
+      markPending(taskId, false);
     }
   }
 
   async function assign(taskId: string) {
     const operatorId = assignments[taskId];
-    if (!operatorId) return;
+    if (!operatorId || pending[taskId]) return;
+    markPending(taskId, true);
     try {
       await post(`/washing-tasks/${taskId}/assign`, { operatorId });
       notify('Task assigned');
       await refresh();
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Assignment failed', true);
+    } finally {
+      markPending(taskId, false);
     }
   }
 
@@ -164,19 +187,34 @@ export default function WashingPage() {
                               <option key={operator.id} value={operator.id}>{operator.name}</option>
                             ))}
                           </select>
-                          <button className="btn btn-secondary btn-sm" disabled={!assignments[task.id]} onClick={() => void assign(task.id)}>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            disabled={!assignments[task.id] || Boolean(pending[task.id])}
+                            onClick={() => void assign(task.id)}
+                          >
+                            {pending[task.id] ? <span className="spinner spinner-sm" /> : null}
                             Assign
                           </button>
                         </>
                       ) : null}
                       {task.operator && ['PENDING', 'ASSIGNED'].includes(task.status) ? (
-                        <button className="btn btn-primary btn-sm" onClick={() => void update(task.id, 'IN_PROGRESS', 'Task started')}>
-                          <Play size={14} /> Start
+                        <button
+                          className="btn btn-primary btn-sm"
+                          disabled={Boolean(pending[task.id])}
+                          onClick={() => void update(task.id, 'IN_PROGRESS', 'Task started')}
+                        >
+                          {pending[task.id] ? <span className="spinner spinner-sm" /> : <Play size={14} />}
+                          Start
                         </button>
                       ) : null}
                       {task.status === 'IN_PROGRESS' ? (
-                        <button className="btn btn-primary btn-sm" onClick={() => void update(task.id, 'COMPLETED', 'Task completed')}>
-                          <CheckCircle2 size={14} /> Finish
+                        <button
+                          className="btn btn-primary btn-sm"
+                          disabled={Boolean(pending[task.id])}
+                          onClick={() => void update(task.id, 'COMPLETED', 'Task completed')}
+                        >
+                          {pending[task.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
+                          Finish
                         </button>
                       ) : null}
                     </div>

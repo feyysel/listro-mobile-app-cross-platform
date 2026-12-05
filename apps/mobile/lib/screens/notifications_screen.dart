@@ -20,6 +20,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   late Future<void> _loading;
   List<AppNotification> _items = [];
   String? _error;
+  final Set<String> _pending = {};
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
   @override
@@ -50,12 +51,42 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
   Future<void> _markAll() async {
+    if (_pending.contains('all')) return;
+    setState(() => _pending.add('all'));
     try {
       await ApiClient.instance.markAllNotificationsRead();
       await _load();
+      _showMessage('All updates marked as read');
     } catch (error) {
-      setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _pending.remove('all'));
+    }
+  }
+
+  Future<void> _markRead(AppNotification item) async {
+    if (item.isRead || _pending.contains('read:${item.id}')) return;
+    setState(() => _pending.add('read:${item.id}'));
+    try {
+      await ApiClient.instance.markNotificationRead(item.id);
+      if (mounted) setState(() => item.isRead = true);
+    } catch (error) {
+      _showMessage(error.toString(), error: true);
+    } finally {
+      if (mounted) setState(() => _pending.remove('read:${item.id}'));
     }
   }
 
@@ -67,7 +98,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         title: const Text('Updates'),
         actions: [
           if (unread > 0)
-            TextButton(onPressed: _markAll, child: const Text('Mark all read')),
+            TextButton(
+              onPressed: _pending.contains('all') ? null : _markAll,
+              child: _pending.contains('all')
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Mark all read'),
+            ),
         ],
       ),
       body: RefreshIndicator(
@@ -114,14 +154,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         onTap: () async {
-                          if (!item.isRead) {
-                            try {
-                              await ApiClient.instance.markNotificationRead(item.id);
-                              setState(() => item.isRead = true);
-                            } catch (error) {
-                              setState(() => _error = error.toString());
-                            }
-                          }
+                          await _markRead(item);
                           final orderId = item.orderId;
                           if (orderId == null || !context.mounted) return;
                           await Navigator.of(context).push(
@@ -134,11 +167,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           backgroundColor: item.isRead
                               ? const Color(0xFFF0F1F5)
                               : AppColors.primary.withValues(alpha: 0.12),
-                          child: Icon(
-                            item.isRead ? Icons.mark_email_read_rounded : Icons.circle,
-                            color: AppColors.primary,
-                            size: item.isRead ? 20 : 10,
-                          ),
+                          child: _pending.contains('read:${item.id}')
+                              ? const SizedBox(
+                                  height: 16,
+                                  width: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Icon(
+                                  item.isRead ? Icons.mark_email_read_rounded : Icons.circle,
+                                  color: AppColors.primary,
+                                  size: item.isRead ? 20 : 10,
+                                ),
                         ),
                         title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                         subtitle: Padding(

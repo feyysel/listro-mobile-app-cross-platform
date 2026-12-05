@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import express from 'express';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 
 const observeEnabled =
   !!process.env.OBSERVE_APP_KEY &&
@@ -26,6 +27,8 @@ async function bootstrap() {
     }),
   );
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   const configService = app.get(ConfigService);
   app.setGlobalPrefix('api/v1');

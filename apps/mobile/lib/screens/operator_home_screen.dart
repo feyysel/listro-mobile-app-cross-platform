@@ -21,7 +21,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   late Future<void> _loading;
   List<WashingTaskModel> _tasks = [];
   String? _error;
-  bool _busy = false;
+  final Set<String> _pending = <String>{};
   bool _initialLoading = true;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
@@ -58,8 +58,22 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
     }
   }
 
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
   Future<void> _setStatus(WashingTaskModel task, String status) async {
-    setState(() => _busy = true);
+    if (_pending.contains(task.id)) return;
+    setState(() => _pending.add(task.id));
+    final message = status == 'IN_PROGRESS' ? 'Cleaning started' : 'Task completed';
     try {
       await ApiClient.instance.updateTaskStatus(
         task.id,
@@ -67,32 +81,26 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
         notes: status == 'IN_PROGRESS' ? 'Cleaning started' : 'Cleaning completed',
       );
       await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(status == 'IN_PROGRESS' ? 'Cleaning started' : 'Task completed')),
-        );
-      }
+      _showMessage(message);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pending.remove(task.id));
     }
   }
 
   Future<void> _markReady(String orderId) async {
-    setState(() => _busy = true);
+    final key = 'ready:$orderId';
+    if (_pending.contains(key)) return;
+    setState(() => _pending.add(key));
     try {
       await ApiClient.instance.markOrderReady(orderId);
       await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Delivery has been notified that cleaning is complete')),
-        );
-      }
+      _showMessage('Delivery has been notified that cleaning is complete');
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pending.remove(key));
     }
   }
 
@@ -203,7 +211,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           for (final task in active)
                             _TaskCard(
                               task: task,
-                              busy: _busy,
+                              busy: _pending.contains(task.id),
                               onStart: () => _setStatus(task, 'IN_PROGRESS'),
                               onComplete: () => _setStatus(task, 'COMPLETED'),
                             ),
@@ -230,8 +238,19 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                     ),
                                     const SizedBox(height: 12),
                                     FilledButton.icon(
-                                      onPressed: _busy ? null : () => _markReady(orderId),
-                                      icon: const Icon(Icons.check_circle_outline),
+                                      onPressed: _pending.contains('ready:$orderId')
+                                          ? null
+                                          : () => _markReady(orderId),
+                                      icon: _pending.contains('ready:$orderId')
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white,
+                                              ),
+                                            )
+                                          : const Icon(Icons.check_circle_outline),
                                       label: const Text('Mark cleaning complete'),
                                     ),
                                   ],
@@ -311,7 +330,13 @@ class _TaskCard extends StatelessWidget {
                     Expanded(
                       child: FilledButton.tonal(
                         onPressed: busy ? null : onStart,
-                        child: const Text('Start cleaning'),
+                        child: busy
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Text('Start cleaning'),
                       ),
                     ),
                   if (canStart && canComplete) const SizedBox(width: 10),
@@ -319,7 +344,16 @@ class _TaskCard extends StatelessWidget {
                     Expanded(
                       child: FilledButton(
                         onPressed: busy ? null : onComplete,
-                        child: const Text('Finish task'),
+                        child: busy
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Finish task'),
                       ),
                     ),
                 ],

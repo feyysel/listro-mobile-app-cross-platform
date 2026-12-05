@@ -21,7 +21,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
   late Future<void> _loading;
   List<DeliveryModel> _deliveries = [];
   String? _error;
-  bool _busy = false;
+  final Set<String> _pending = <String>{};
   bool _initialLoading = true;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
@@ -58,7 +58,20 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
     }
   }
 
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
   Future<void> _advance(DeliveryModel delivery) async {
+    if (_pending.contains(delivery.id)) return;
     final isPickup = delivery.isPickup;
     final starting = delivery.status == 'ASSIGNED' || delivery.status == 'PENDING';
     final status = starting ? 'IN_PROGRESS' : 'COMPLETED';
@@ -86,7 +99,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
       ),
     );
     if (confirmed != true) return;
-    setState(() => _busy = true);
+    setState(() => _pending.add(delivery.id));
     try {
       await ApiClient.instance.updateDeliveryStatus(
         delivery.id,
@@ -96,15 +109,11 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
             : (starting ? 'Return delivery started' : 'Delivered to customer'),
       );
       await _load();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$label confirmed')),
-        );
-      }
+      _showMessage('$label confirmed');
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pending.remove(delivery.id));
     }
   }
 
@@ -206,7 +215,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                           for (final delivery in active)
                             _DeliveryCard(
                               delivery: delivery,
-                              busy: _busy,
+                              busy: _pending.contains(delivery.id),
                               onAdvance: () => _advance(delivery),
                             ),
                         const SizedBox(height: 22),

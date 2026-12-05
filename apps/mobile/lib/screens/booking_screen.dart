@@ -110,7 +110,12 @@ class _BookingScreenState extends State<BookingScreen> {
         _showAddressForm = false;
       });
     } catch (error) {
-      setState(() => _error = error.toString());
+      if (!mounted) return;
+      final message = error.toString();
+      setState(() => _error = message);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.rose));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -150,7 +155,12 @@ class _BookingScreenState extends State<BookingScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(created);
     } catch (error) {
-      setState(() => _error = error.toString());
+      if (!mounted) return;
+      final message = error.toString();
+      setState(() => _error = message);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.rose));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

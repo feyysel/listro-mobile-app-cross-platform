@@ -12,6 +12,7 @@ export default function PaymentsPage() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [revenue, setRevenue] = useState<{ byDay: Record<string, number>; total: number; count: number }>({ byDay: {}, total: 0, count: 0 });
   const [loading, setLoading] = useState(true);
+  const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
 
   const notify = useCallback((message: string, error?: boolean) => {
@@ -19,36 +20,66 @@ export default function PaymentsPage() {
     window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [paymentData, revenueData] = await Promise.all([
-        api<PaymentRecord[]>('/payments'),
-        api<{ byDay: Record<string, number>; total: number; count: number }>('/reports/revenue'),
-      ]);
-      setPayments(paymentData);
-      setRevenue(revenueData);
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load payments', true);
-    } finally {
-      setLoading(false);
-    }
-  }, [notify]);
+  const refresh = useCallback(
+    async (initial = false) => {
+      if (initial) setLoading(true);
+      try {
+        const [paymentData, revenueData] = await Promise.all([
+          api<PaymentRecord[]>('/payments'),
+          api<{ byDay: Record<string, number>; total: number; count: number }>('/reports/revenue'),
+        ]);
+        setPayments(paymentData);
+        setRevenue(revenueData);
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Unable to load payments', true);
+      } finally {
+        if (initial) setLoading(false);
+      }
+    },
+    [notify],
+  );
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
   }, [refresh]);
 
-  useLiveRefresh(refresh);
+  useLiveRefresh(() => refresh());
 
-  async function verify(id: string) {
+  function markPending(id: string, value: boolean) {
+    setPendingIds((current) => {
+      const next = { ...current };
+      if (value) next[id] = true;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  async function act(id: string, message: string, action: () => Promise<unknown>, status?: string) {
+    if (pendingIds[id]) return;
+    markPending(id, true);
     try {
-      await post(`/payments/${id}/verify`, { status: 'COMPLETED' });
-      notify('Payment verified');
+      await action();
+      if (status) {
+        setPayments((current) =>
+          current.map((payment) => (payment.id === id ? { ...payment, status } : payment)),
+        );
+      }
+      notify(message);
       await refresh();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Verification failed', true);
+      notify(error instanceof Error ? error.message : 'Action failed', true);
+    } finally {
+      markPending(id, false);
     }
+  }
+
+  async function verify(id: string) {
+    await act(
+      id,
+      'Payment verified',
+      () => post(`/payments/${id}/verify`, { status: 'COMPLETED' }),
+      'COMPLETED',
+    );
   }
 
   async function reject(id: string) {
@@ -57,28 +88,18 @@ export default function PaymentsPage() {
       notify('Enter a rejection reason of at least 3 characters', true);
       return;
     }
-    try {
-      await post(`/payments/${id}/verify`, {
-        status: 'FAILED',
-        notes: reason.trim(),
-      });
-      notify('Payment rejected');
-      await refresh();
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Rejection failed', true);
-    }
+    await act(
+      id,
+      'Payment rejected',
+      () => post(`/payments/${id}/verify`, { status: 'FAILED', notes: reason.trim() }),
+      'FAILED',
+    );
   }
 
   async function refund(id: string) {
     const reason = window.prompt('Reason for refund');
     if (!reason) return;
-    try {
-      await post(`/payments/${id}/refund`, { reason });
-      notify('Payment refunded');
-      await refresh();
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Refund failed', true);
-    }
+    await act(id, 'Payment refunded', () => post(`/payments/${id}/refund`, { reason }));
   }
 
   const completed = payments.filter((payment) => payment.status === 'COMPLETED').length;
@@ -106,7 +127,7 @@ export default function PaymentsPage() {
         </Card>
       </div>
 
-      <Card title="Payment ledger" subtitle={`${payments.length} recent records · ${completed} completed`} bodyClassName="table-wrap">
+      <Card title="Payment ledger" subtitle={`${payments.length} recent records Â· ${completed} completed`} bodyClassName="table-wrap">
         {loading ? (
           <Loader />
         ) : payments.length === 0 ? (
@@ -132,7 +153,7 @@ export default function PaymentsPage() {
                   <td>{payment.order.customer.user.firstName} {payment.order.customer.user.lastName ?? ''}</td>
                   <td><StatusBadge status={payment.method} /></td>
                   <td className="cell-muted">
-                    {payment.transactionReference ?? '—'}
+                    {payment.transactionReference ?? 'â€”'}
                     {payment.notes ? (
                       <div style={{ fontSize: 11, marginTop: 3 }}>
                         {payment.status === 'FAILED' ? 'Reason: ' : ''}
@@ -147,17 +168,32 @@ export default function PaymentsPage() {
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                       {payment.status === 'PENDING' ? (
                         <>
-                          <button className="btn btn-primary btn-sm" onClick={() => void verify(payment.id)}>
-                            <CheckCircle2 size={14} /> Verify
+                          <button
+                            className="btn btn-primary btn-sm"
+                            disabled={Boolean(pendingIds[payment.id])}
+                            onClick={() => void verify(payment.id)}
+                          >
+                            {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
+                            Verify
                           </button>
-                          <button className="btn btn-danger btn-sm" onClick={() => void reject(payment.id)}>
-                            <XCircle size={14} /> Reject
+                          <button
+                            className="btn btn-danger btn-sm"
+                            disabled={Boolean(pendingIds[payment.id])}
+                            onClick={() => void reject(payment.id)}
+                          >
+                            {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <XCircle size={14} />}
+                            Reject
                           </button>
                         </>
                       ) : null}
                       {payment.status === 'COMPLETED' ? (
-                        <button className="btn btn-danger btn-sm" onClick={() => void refund(payment.id)}>
-                          <RotateCcw size={14} /> Refund
+                        <button
+                          className="btn btn-danger btn-sm"
+                          disabled={Boolean(pendingIds[payment.id])}
+                          onClick={() => void refund(payment.id)}
+                        >
+                          {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <RotateCcw size={14} />}
+                          Refund
                         </button>
                       ) : null}
                     </div>

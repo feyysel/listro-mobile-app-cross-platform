@@ -13,6 +13,7 @@ export default function DeliveriesPage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [status, setStatus] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [pending, setPending] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
 
   const notify = useCallback((message: string, error?: boolean) => {
@@ -20,31 +21,64 @@ export default function DeliveriesPage() {
     window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      setDeliveries(await api<Delivery[]>('/deliveries/my'));
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load deliveries', true);
-    } finally {
-      setLoading(false);
-    }
-  }, [notify]);
+  const refresh = useCallback(
+    async (initial = false) => {
+      if (initial) setLoading(true);
+      try {
+        setDeliveries(await api<Delivery[]>('/deliveries/my'));
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Unable to load deliveries', true);
+      } finally {
+        if (initial) setLoading(false);
+      }
+    },
+    [notify],
+  );
 
   useEffect(() => {
-    void refresh();
+    void refresh(true);
   }, [refresh]);
 
-  useLiveRefresh(refresh);
+  useLiveRefresh(() => refresh());
 
-  async function update(id: string, nextStatus: string, message: string) {
+  function markPending(id: string, value: boolean) {
+    setPending((current) => {
+      const next = { ...current };
+      if (value) next[id] = true;
+      else delete next[id];
+      return next;
+    });
+  }
+
+  async function update(id: string, nextStatus: string, message: string, reason?: string) {
+    if (pending[id]) return;
+    markPending(id, true);
     try {
-      await patch(`/deliveries/${id}/status`, { status: nextStatus });
+      await patch(`/deliveries/${id}/status`, {
+        status: nextStatus,
+        ...(reason ? { reason } : {}),
+      });
+      setDeliveries((current) =>
+        current.map((delivery) =>
+          delivery.id === id ? { ...delivery, status: nextStatus } : delivery,
+        ),
+      );
       notify(message);
       await refresh();
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Update failed', true);
+    } finally {
+      markPending(id, false);
     }
+  }
+
+  function markFailed(delivery: Delivery) {
+    const reason = window.prompt('Reason for failed delivery');
+    if (!reason || reason.trim().length < 3) {
+      if (reason !== null) notify('Enter a reason of at least 3 characters', true);
+      return;
+    }
+    void update(delivery.id, 'FAILED', 'Delivery marked failed', reason.trim());
   }
 
   const visible = status === 'ALL' ? deliveries : deliveries.filter((delivery) => delivery.status === status);
@@ -97,26 +131,32 @@ export default function DeliveriesPage() {
                 </div>
                 <div className="drawer-actions" style={{ marginTop: 16 }}>
                   {delivery.status === 'ASSIGNED' ? (
-                    <button className="btn btn-primary btn-sm" onClick={() => void update(delivery.id, 'IN_PROGRESS', 'Route started')}>
-                      <Play size={14} /> Start route
+                    <button
+                      className="btn btn-primary btn-sm"
+                      disabled={Boolean(pending[delivery.id])}
+                      onClick={() => void update(delivery.id, 'IN_PROGRESS', 'Route started')}
+                    >
+                      {pending[delivery.id] ? <span className="spinner spinner-sm" /> : <Play size={14} />}
+                      Start route
                     </button>
                   ) : null}
                   {delivery.status === 'IN_PROGRESS' ? (
-                    <button className="btn btn-primary btn-sm" onClick={() => void update(delivery.id, 'COMPLETED', 'Delivery completed')}>
-                      <CheckCircle2 size={14} /> Complete
+                    <button
+                      className="btn btn-primary btn-sm"
+                      disabled={Boolean(pending[delivery.id])}
+                      onClick={() => void update(delivery.id, 'COMPLETED', 'Delivery completed')}
+                    >
+                      {pending[delivery.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
+                      Complete
                     </button>
                   ) : null}
                   {['ASSIGNED', 'IN_PROGRESS'].includes(delivery.status) ? (
                     <button
                       className="btn btn-danger btn-sm"
-                      onClick={() => {
-                        const reason = window.prompt('Reason for failed delivery');
-                        if (reason) void patch(`/deliveries/${delivery.id}/status`, { status: 'FAILED', reason }).then(() => {
-                          notify('Delivery marked failed');
-                          void refresh();
-                        });
-                      }}
+                      disabled={Boolean(pending[delivery.id])}
+                      onClick={() => markFailed(delivery)}
                     >
+                      {pending[delivery.id] ? <span className="spinner spinner-sm" /> : null}
                       Mark failed
                     </button>
                   ) : null}

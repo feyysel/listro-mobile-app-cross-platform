@@ -71,7 +71,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         _searching = false;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _searching = false;
+        });
+      }
     }
   }
 

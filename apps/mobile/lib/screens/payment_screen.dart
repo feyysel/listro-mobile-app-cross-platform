@@ -76,7 +76,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
-      setState(() => _error = error.toString());
+      if (!mounted) return;
+      final message = error.toString();
+      setState(() => _error = message);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: AppColors.rose,
+          ),
+        );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -134,6 +134,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
   Future<void> _run(Future<void> Function() action, String success, {bool pop = false}) async {
     setState(() {
       _busy = true;
@@ -143,10 +155,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await action();
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
+      _showMessage(success);
       if (pop) Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -165,7 +177,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ),
       ),
     );
-    if (paid == true) await _load();
+    if (paid == true) {
+      await _load();
+      _showMessage('Payment submitted for verification');
+    }
   }
 
   Future<void> _rate() async {

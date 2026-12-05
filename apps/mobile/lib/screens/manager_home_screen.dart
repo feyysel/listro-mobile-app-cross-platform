@@ -25,7 +25,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   List<EmployeeModel> _operators = [];
   String? _selectedDeliveryId;
   String? _error;
-  bool _busy = false;
+  final Set<String> _pending = <String>{};
   bool _initialLoading = true;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
@@ -76,19 +76,29 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     }
   }
 
-  Future<void> _run(Future<void> Function() action, String success) async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
+  Future<void> _run(Future<void> Function() action, String success, String key) async {
+    if (_pending.contains(key)) return;
+    setState(() => _pending.add(key));
     try {
       await action();
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(success)));
+      _showMessage(success);
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _showMessage(error.toString(), error: true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _pending.remove(key));
     }
   }
 
@@ -115,6 +125,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     await _run(
       () => ApiClient.instance.cancelOrder(order.id, 'Cancelled by manager'),
       'Order cancelled',
+      'cancel:${order.id}',
     );
   }
 
@@ -226,11 +237,13 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           for (final order in placed)
                             _OrderCard(
                               order: order,
-                              busy: _busy,
+                              busy: _pending.contains('confirm:${order.id}') ||
+                                  _pending.contains('cancel:${order.id}'),
                               actionLabel: 'Confirm order',
                               onAction: () => _run(
                                 () => ApiClient.instance.confirmOrder(order.id),
                                 'Order confirmed',
+                                'confirm:${order.id}',
                               ),
                               onCancel: () => _cancel(order),
                             ),
@@ -245,7 +258,9 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           for (final order in confirmed)
                             _OrderCard(
                               order: order,
-                              busy: _busy || selectedDelivery == null,
+                              busy: _pending.contains('pickup:${order.id}') ||
+                                  _pending.contains('cancel:${order.id}') ||
+                                  selectedDelivery == null,
                               deliveryEmployees: _deliveryEmployees,
                               selectedDeliveryId: _selectedDeliveryId,
                               onDeliveryChanged: (id) =>
@@ -259,6 +274,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                       () => ApiClient.instance
                                           .assignPickup(order.id, selectedDelivery.id),
                                       'Pickup assigned',
+                                      'pickup:${order.id}',
                                     ),
                               onCancel: () => _cancel(order),
                             ),
@@ -311,13 +327,21 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                       ),
                                     ),
                                     FilledButton.tonal(
-                                      onPressed: _busy || operator == null
+                                      onPressed: _pending.contains('task:${task.id}') ||
+                                              operator == null
                                           ? null
                                           : () => _run(
                                               () => ApiClient.instance.assignTask(task.id, operator.id),
                                               'Task assigned',
+                                              'task:${task.id}',
                                             ),
-                                      child: Text(operator == null ? 'No operator' : 'Assign'),
+                                      child: _pending.contains('task:${task.id}')
+                                          ? const SizedBox(
+                                              height: 18,
+                                              width: 18,
+                                              child: CircularProgressIndicator(strokeWidth: 2),
+                                            )
+                                          : Text(operator == null ? 'No operator' : 'Assign'),
                                     ),
                                   ],
                                 ),

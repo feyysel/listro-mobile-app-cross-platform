@@ -345,7 +345,7 @@ export default function DashboardPage() {
       <OrderDrawer
         orderId={drawerId}
         onClose={() => setDrawerId(null)}
-        onChanged={() => void refresh()}
+        onChanged={() => void refresh(true)}
         notify={notify}
       />
       {toast ? <Toast {...toast} /> : null}

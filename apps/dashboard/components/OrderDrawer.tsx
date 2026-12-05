@@ -68,7 +68,8 @@ export function OrderDrawer({
   const [paymentReference, setPaymentReference] = useState('');
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const busy = pendingAction !== null;
   const user = useStoredUser<SessionUser>();
   const role = user?.role as Role | undefined;
   const isManager = role === 'MANAGER' || role === 'ADMIN';
@@ -131,8 +132,9 @@ export function OrderDrawer({
 
   useLiveRefresh(() => void load());
 
-  async function run(action: () => Promise<unknown>, message: string) {
-    setBusy(true);
+  async function run(action: () => Promise<unknown>, message: string, key = message) {
+    if (busy) return;
+    setPendingAction(key);
     try {
       await action();
       notify(message);
@@ -141,7 +143,7 @@ export function OrderDrawer({
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Action failed', true);
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -153,7 +155,7 @@ export function OrderDrawer({
       notify('This payment is already satisfied', true);
       return;
     }
-    setBusy(true);
+    setPendingAction(`payment:${kind}`);
     try {
       await post(`/orders/${order.id}/payments`, {
         kind,
@@ -173,13 +175,13 @@ export function OrderDrawer({
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Payment failed', true);
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
   async function submitRating() {
     if (!order) return;
-    setBusy(true);
+    setPendingAction('rating');
     try {
       await post(`/orders/${order.id}/rating`, { score, comment: comment.trim() || null });
       setComment('');
@@ -189,7 +191,7 @@ export function OrderDrawer({
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Rating failed', true);
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -339,10 +341,16 @@ export function OrderDrawer({
                                     status: 'IN_PROGRESS',
                                   }),
                                 'Cleaning started',
+                                `start:${item.washingTask!.id}`,
                               )
                             }
                           >
-                            <Play size={14} /> Start cleaning
+                            {pendingAction === `start:${item.washingTask.id}` ? (
+                              <span className="spinner spinner-sm" />
+                            ) : (
+                              <Play size={14} />
+                            )}{' '}
+                            Start cleaning
                           </button>
                         ) : null}
                         {canManageTask(item.washingTask) &&
@@ -357,10 +365,16 @@ export function OrderDrawer({
                                     status: 'COMPLETED',
                                   }),
                                 'Cleaning task completed',
+                                `finish:${item.washingTask!.id}`,
                               )
                             }
                           >
-                            <CircleCheck size={15} /> Finish cleaning
+                            {pendingAction === `finish:${item.washingTask.id}` ? (
+                              <span className="spinner spinner-sm" />
+                            ) : (
+                              <CircleCheck size={15} />
+                            )}{' '}
+                            Finish cleaning
                           </button>
                         ) : null}
                       </div>
@@ -432,13 +446,16 @@ export function OrderDrawer({
                         value={paymentReference}
                         onChange={(event) => setPaymentReference(event.target.value)}
                       />
-                      <button
-                        className="btn btn-primary btn-sm"
-                        disabled={busy}
-                        onClick={() => void recordPayment('DEPOSIT')}
-                      >
-                        Pay deposit
-                      </button>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          disabled={busy}
+                          onClick={() => void recordPayment('DEPOSIT')}
+                        >
+                          {pendingAction === 'payment:DEPOSIT' ? (
+                            <span className="spinner spinner-sm" />
+                          ) : null}{' '}
+                          Pay deposit
+                        </button>
                     </div>
                   ) : null}
                   {isCustomer &&
@@ -476,6 +493,9 @@ export function OrderDrawer({
                         disabled={busy}
                         onClick={() => void recordPayment('FINAL')}
                       >
+                        {pendingAction === 'payment:FINAL' ? (
+                          <span className="spinner spinner-sm" />
+                        ) : null}{' '}
                         Pay balance
                       </button>
                     </div>
@@ -743,6 +763,9 @@ export function OrderDrawer({
                         disabled={busy}
                         onClick={() => void submitRating()}
                       >
+                        {pendingAction === 'rating' ? (
+                          <span className="spinner spinner-sm" />
+                        ) : null}{' '}
                         Submit rating
                       </button>
                     </div>

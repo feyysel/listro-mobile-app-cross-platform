@@ -42,7 +42,8 @@ export default function CustomersPage() {
   }, [search, notify]);
 
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => void refresh(), 300);
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   return (
@@ -66,7 +67,7 @@ export default function CustomersPage() {
       </div>
 
       <Card title="Customer directory" subtitle="Sorted by most recent signup" bodyClassName="table-wrap">
-        {loading ? (
+        {loading && customers.length === 0 ? (
           <Loader />
         ) : customers.length === 0 ? (
           <Empty title="No customers found" message="Try another search term." />
