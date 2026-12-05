@@ -398,7 +398,41 @@ export class OrdersService {
     ) {
       throw new ForbiddenException('You are not assigned to this order');
     }
-    return order;
+    const receipts = await this.prisma.fileAsset.findMany({
+      where: {
+        entityType: 'PAYMENT_RECEIPT',
+        entityId: { in: order.payments.map((payment) => payment.id) },
+      },
+      select: {
+        id: true,
+        entityId: true,
+        contentType: true,
+        originalFileName: true,
+        sizeBytes: true,
+        createdAt: true,
+      },
+    });
+    const receiptByPayment = new Map(
+      receipts
+        .filter((receipt) => receipt.entityId)
+        .map((receipt) => [
+          receipt.entityId!,
+          {
+            id: receipt.id,
+            contentType: receipt.contentType,
+            originalFileName: receipt.originalFileName,
+            sizeBytes: receipt.sizeBytes,
+            createdAt: receipt.createdAt,
+          },
+        ]),
+    );
+    return {
+      ...order,
+      payments: order.payments.map((payment) => ({
+        ...payment,
+        receipt: receiptByPayment.get(payment.id) ?? null,
+      })),
+    };
   }
 
   private assertCanView(

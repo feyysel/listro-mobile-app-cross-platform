@@ -9,6 +9,7 @@ import {
   Phone,
   Play,
   Star,
+  Upload,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -66,6 +67,7 @@ export function OrderDrawer({
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('BANK_TRANSFER');
   const [paymentReference, setPaymentReference] = useState('');
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [score, setScore] = useState(5);
   const [comment, setComment] = useState('');
   const [pendingAction, setPendingAction] = useState<string | null>(null);
@@ -106,6 +108,7 @@ export function OrderDrawer({
     setSelectedDriver('');
     setSelectedReturnDriver('');
     setOperatorAssignments({});
+    setReceiptFile(null);
     void load();
     if (isManager) {
       const employeeQuery = (role: string) =>
@@ -147,6 +150,43 @@ export function OrderDrawer({
     }
   }
 
+  function receiptContentType(file: File) {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file.type;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (extension === 'png') return 'image/png';
+    if (extension === 'webp') return 'image/webp';
+    if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
+    return null;
+  }
+
+  async function uploadReceipt(file: File) {
+    const contentType = receiptContentType(file);
+    if (!contentType) throw new Error('Receipt must be a JPG, PNG or WebP image');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Receipt image must be 10MB or smaller');
+    const signed = await post<{ assetId: string; uploadUrl: string }>('/uploads/sign', {
+      fileName: file.name,
+      contentType,
+      sizeBytes: file.size,
+      entityType: 'PAYMENT_RECEIPT',
+    });
+    const upload = await fetch(signed.uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': contentType },
+      body: file,
+    });
+    if (!upload.ok) throw new Error('Receipt upload failed. Please try again.');
+    return signed.assetId;
+  }
+
+  async function viewReceipt(assetId: string) {
+    try {
+      const result = await api<{ url: string }>(`/uploads/${assetId}/url`);
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Unable to open receipt', true);
+    }
+  }
+
   async function recordPayment(kind: 'DEPOSIT' | 'FINAL') {
     if (!order || !requirements) return;
     const suggested = kind === 'DEPOSIT' ? requirements.depositMissing : requirements.outstanding;
@@ -155,16 +195,23 @@ export function OrderDrawer({
       notify('This payment is already satisfied', true);
       return;
     }
+    if (!receiptFile) {
+      notify('Upload a receipt image before submitting payment', true);
+      return;
+    }
     setPendingAction(`payment:${kind}`);
     try {
+      const receiptAssetId = await uploadReceipt(receiptFile);
       await post(`/orders/${order.id}/payments`, {
         kind,
         amount,
         method: paymentMethod,
         transactionReference: paymentReference.trim() || undefined,
+        receiptAssetId,
       });
       setPaymentAmount('');
       setPaymentReference('');
+      setReceiptFile(null);
       notify(
         kind === 'DEPOSIT'
           ? 'Deposit submitted for verification'
@@ -446,16 +493,26 @@ export function OrderDrawer({
                         value={paymentReference}
                         onChange={(event) => setPaymentReference(event.target.value)}
                       />
-                        <button
-                          className="btn btn-primary btn-sm"
-                          disabled={busy}
-                          onClick={() => void recordPayment('DEPOSIT')}
-                        >
-                          {pendingAction === 'payment:DEPOSIT' ? (
-                            <span className="spinner spinner-sm" />
-                          ) : null}{' '}
-                          Pay deposit
-                        </button>
+                      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                        <Upload size={14} />
+                        {receiptFile ? receiptFile.name : 'Upload receipt'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          style={{ display: 'none' }}
+                          onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
+                        />
+                      </label>
+                      <button
+                        className="btn btn-primary btn-sm"
+                        disabled={busy}
+                        onClick={() => void recordPayment('DEPOSIT')}
+                      >
+                        {pendingAction === 'payment:DEPOSIT' ? (
+                          <span className="spinner spinner-sm" />
+                        ) : null}{' '}
+                        Pay deposit
+                      </button>
                     </div>
                   ) : null}
                   {isCustomer &&
@@ -488,6 +545,16 @@ export function OrderDrawer({
                         value={paymentReference}
                         onChange={(event) => setPaymentReference(event.target.value)}
                       />
+                      <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                        <Upload size={14} />
+                        {receiptFile ? receiptFile.name : 'Upload receipt'}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          style={{ display: 'none' }}
+                          onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
+                        />
+                      </label>
                       <button
                         className="btn btn-primary btn-sm"
                         disabled={busy}
@@ -717,6 +784,20 @@ export function OrderDrawer({
                           {payment.notes}
                         </div>
                       ) : null}
+                      <div style={{ marginTop: 7 }}>
+                        {payment.receipt ? (
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => void viewReceipt(payment.receipt!.id)}
+                          >
+                            View receipt
+                          </button>
+                        ) : (
+                          <span className="cell-muted" style={{ fontSize: 11 }}>
+                            No receipt attached
+                          </span>
+                        )}
+                      </div>
                     </div>
                   ))
                 )}

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -144,6 +145,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         backgroundColor: error ? AppColors.rose : null,
       ),
     );
+  }
+
+  Future<void> _openReceipt(String assetId) async {
+    try {
+      final url = await ApiClient.instance.signedFileUrl(assetId);
+      if (url.isEmpty) throw ApiException('Receipt link is unavailable', 404);
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened) throw ApiException('Could not open receipt', 400);
+    } catch (error) {
+      _showMessage(error.toString(), error: true);
+    }
   }
 
   Future<void> _run(Future<void> Function() action, String success, {bool pop = false}) async {
@@ -638,9 +650,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${payment.method.replaceAll('_', ' ')} · ${payment.reference ?? 'No reference'}',
+                            '${payment.method.replaceAll('_', ' ')} A� ${payment.reference ?? 'No reference'}',
                             style: const TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
+                          const SizedBox(height: 6),
+                          if (payment.receipt != null)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                onPressed: () => _openReceipt(payment.receipt!.id),
+                                icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                                label: const Text('View payment receipt'),
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(0, 32),
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              _isManager ? 'No receipt attached to this payment' : 'Receipt pending',
+                              style: TextStyle(
+                                color: _isManager ? AppColors.rose : AppColors.muted,
+                                fontSize: 11,
+                              ),
+                            ),
                           if (payment.notes != null &&
                               payment.notes!.isNotEmpty) ...[
                             const SizedBox(height: 6),

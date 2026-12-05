@@ -37,9 +37,21 @@ function serviceWithMocks() {
     create: vi.fn().mockResolvedValue({ id: 'payment-1' }),
     update: vi.fn(),
   };
+  const fileAsset = {
+    findUnique: vi.fn().mockResolvedValue({
+      id: 'receipt-1',
+      ownerUserId: 'customer-user',
+      entityId: null,
+      entityType: null,
+      contentType: 'image/jpeg',
+    }),
+    findMany: vi.fn().mockResolvedValue([]),
+    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+  };
   const prisma = {
     order,
     payment,
+    fileAsset,
     user: { findMany: vi.fn().mockResolvedValue([]) },
     idempotencyRecord: { findUnique: vi.fn().mockResolvedValue(null) },
     $transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
@@ -65,6 +77,7 @@ function serviceWithMocks() {
     prisma,
     order,
     payment,
+    fileAsset,
     ordersService,
     auditService,
     notificationsService,
@@ -72,6 +85,64 @@ function serviceWithMocks() {
 }
 
 describe('PaymentsService.record', () => {
+  it('requires a receipt image for customer payments', async () => {
+    const { service, payment } = serviceWithMocks();
+
+    await expect(
+      service.record(customer, 'order-1', {
+        amount: 50,
+        method: PaymentMethod.TELEBIRR,
+        kind: PaymentKind.DEPOSIT,
+      }),
+    ).rejects.toThrow('Upload a payment receipt');
+    expect(payment.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a receipt that is already attached to another payment', async () => {
+    const { service, payment, fileAsset } = serviceWithMocks();
+    fileAsset.findUnique.mockResolvedValue({
+      id: 'receipt-1',
+      ownerUserId: 'customer-user',
+      entityId: 'payment-other',
+      entityType: 'PAYMENT_RECEIPT',
+      contentType: 'image/jpeg',
+    });
+
+    await expect(
+      service.record(customer, 'order-1', {
+        amount: 50,
+        method: PaymentMethod.TELEBIRR,
+        kind: PaymentKind.DEPOSIT,
+        receiptAssetId: 'receipt-1',
+      }),
+    ).rejects.toThrow('already been used');
+    expect(payment.create).not.toHaveBeenCalled();
+  });
+
+  it('links an uploaded receipt to the payment', async () => {
+    const { service, payment, fileAsset } = serviceWithMocks();
+    fileAsset.findUnique.mockResolvedValue({
+      id: 'receipt-1',
+      ownerUserId: 'customer-user',
+      entityId: null,
+      entityType: 'PAYMENT_RECEIPT',
+      contentType: 'image/jpeg',
+    });
+
+    await service.record(customer, 'order-1', {
+      amount: 50,
+      method: PaymentMethod.TELEBIRR,
+      kind: PaymentKind.DEPOSIT,
+      receiptAssetId: 'receipt-1',
+    });
+
+    expect(fileAsset.updateMany).toHaveBeenCalledWith({
+      where: { id: 'receipt-1', entityId: null },
+      data: { entityType: 'PAYMENT_RECEIPT', entityId: 'payment-1' },
+    });
+    expect(payment.create).toHaveBeenCalledTimes(1);
+  });
+
   it('blocks a new deposit while one is already awaiting verification', async () => {
     const { service, payment } = serviceWithMocks();
     payment.findFirst.mockResolvedValue({
@@ -85,6 +156,7 @@ describe('PaymentsService.record', () => {
         amount: 50,
         method: PaymentMethod.TELEBIRR,
         kind: PaymentKind.DEPOSIT,
+        receiptAssetId: 'receipt-1',
       }),
     ).rejects.toThrow('already awaiting verification');
     expect(payment.create).not.toHaveBeenCalled();
@@ -97,6 +169,7 @@ describe('PaymentsService.record', () => {
       amount: 50,
       method: PaymentMethod.TELEBIRR,
       kind: PaymentKind.DEPOSIT,
+      receiptAssetId: 'receipt-1',
     });
 
     expect(payment.create).toHaveBeenCalledTimes(1);
@@ -121,6 +194,7 @@ describe('PaymentsService.record', () => {
         amount: 50,
         method: PaymentMethod.TELEBIRR,
         kind: PaymentKind.FINAL,
+        receiptAssetId: 'receipt-1',
       }),
     ).rejects.toThrow('deposit must be verified');
   });

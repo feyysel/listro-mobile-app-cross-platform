@@ -1,5 +1,13 @@
 export type Role = 'CUSTOMER' | 'DELIVERY' | 'OPERATOR' | 'MANAGER' | 'ADMIN';
 
+export interface ReceiptAttachment {
+  id: string;
+  contentType: string;
+  originalFileName: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export interface SessionUser {
   id: string;
   firstName: string;
@@ -86,6 +94,7 @@ export interface OrderDetail extends OrderSummary {
     transactionReference: string | null;
     notes: string | null;
     createdAt: string;
+    receipt?: ReceiptAttachment | null;
   }>;
 }
 
@@ -160,6 +169,7 @@ export interface PaymentRecord {
   notes: string | null;
   createdAt: string;
   paidAt: string | null;
+  receipt?: ReceiptAttachment | null;
   order: {
     bookingCode: string;
     status: string;

@@ -371,6 +371,7 @@ class ApiClient {
     required String method,
     required String kind,
     required String reference,
+    required String receiptAssetId,
     String? notes,
   }) async {
     final result = await post('/orders/$orderId/payments', {
@@ -378,9 +379,45 @@ class ApiClient {
       'method': method,
       'kind': kind,
       'transactionReference': reference,
+      'receiptAssetId': receiptAssetId,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
     }) as Map<String, dynamic>;
     return PaymentModel.fromJson(result);
+  }
+
+  Future<Map<String, dynamic>> signReceiptUpload({
+    required String fileName,
+    required String contentType,
+    required int sizeBytes,
+  }) async {
+    return await post('/uploads/sign', {
+      'fileName': fileName,
+      'contentType': contentType,
+      'sizeBytes': sizeBytes,
+      'entityType': 'PAYMENT_RECEIPT',
+    }) as Map<String, dynamic>;
+  }
+
+  Future<void> uploadToSignedUrl(
+    String uploadUrl,
+    List<int> bytes,
+    String contentType,
+  ) async {
+    final response = await http
+        .put(
+          Uri.parse(uploadUrl),
+          headers: <String, String>{'Content-Type': contentType},
+          body: bytes,
+        )
+        .timeout(const Duration(seconds: 60));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('Receipt upload failed', response.statusCode);
+    }
+  }
+
+  Future<String> signedFileUrl(String assetId) async {
+    final result = await get('/uploads/$assetId/url') as Map<String, dynamic>;
+    return result['url'] as String? ?? '';
   }
 
   Future<void> verifyPayment(

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -32,8 +35,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
   bool _saving = false;
   String? _error;
   SupportContact? _support;
+  Uint8List? _receiptBytes;
+  String? _receiptName;
+  String? _receiptContentType;
 
   static const _methods = ['TELEBIRR', 'CBE_BIRR', 'BANK_TRANSFER', 'CARD', 'OTHER'];
+  static const _receiptContentTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
   @override
   void initState() {
@@ -50,6 +57,54 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (_) {}
   }
 
+  String? _contentTypeFor(String name, String? mimeType) {
+    if (mimeType != null && _receiptContentTypes.contains(mimeType)) return mimeType;
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    return null;
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    setState(() => _error = message);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.rose));
+  }
+
+  Future<void> _pickReceipt() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1800,
+        maxHeight: 1800,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 10 * 1024 * 1024) {
+        _showError('Receipt image must be 10MB or smaller');
+        return;
+      }
+      final contentType = _contentTypeFor(picked.name, picked.mimeType);
+      if (contentType == null) {
+        _showError('Receipt must be a JPG, PNG or WebP image');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _receiptBytes = bytes;
+        _receiptName = picked.name;
+        _receiptContentType = contentType;
+        _error = null;
+      });
+    } catch (error) {
+      _showError(error.toString());
+    }
+  }
+
   @override
   void dispose() {
     _amountController.dispose();
@@ -60,17 +115,40 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final receiptBytes = _receiptBytes;
+    final receiptName = _receiptName;
+    final receiptContentType = _receiptContentType;
+    if (receiptBytes == null || receiptName == null || receiptContentType == null) {
+      _showError('Upload a clear receipt image before submitting');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
+      final signed = await ApiClient.instance.signReceiptUpload(
+        fileName: receiptName,
+        contentType: receiptContentType,
+        sizeBytes: receiptBytes.length,
+      );
+      final uploadUrl = signed['uploadUrl'] as String?;
+      final assetId = signed['assetId'] as String?;
+      if (uploadUrl == null || assetId == null) {
+        throw ApiException('Receipt upload could not be started', 500);
+      }
+      await ApiClient.instance.uploadToSignedUrl(
+        uploadUrl,
+        receiptBytes,
+        receiptContentType,
+      );
       await ApiClient.instance.recordPayment(
         widget.orderId,
         amount: double.parse(_amountController.text),
         method: _method,
         kind: widget.kind,
         reference: _referenceController.text.trim(),
+        receiptAssetId: assetId,
         notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
       );
       if (!mounted) return;
@@ -169,6 +247,59 @@ class _PaymentScreenState extends State<PaymentScreen> {
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? 'Enter the transaction reference'
                   : null,
+            ),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFE0E4EC)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Payment receipt',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Required for every payment. Upload a clear screenshot or photo showing the amount, date and transaction details.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+                  ),
+                  if (_receiptBytes != null) ...[
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        _receiptBytes!,
+                        height: 170,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _receiptName ?? 'Receipt selected',
+                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _pickReceipt,
+                    icon: const Icon(Icons.upload_file_rounded, size: 18),
+                    label: Text(_receiptBytes == null ? 'Upload receipt image' : 'Replace receipt'),
+                  ),
+                  if (_receiptBytes == null) ...[
+                    const SizedBox(height: 6),
+                    const Text(
+                      'A transaction reference alone is not accepted.',
+                      style: TextStyle(color: AppColors.rose, fontSize: 11),
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             TextFormField(

@@ -25,6 +25,7 @@ const paymentSchema = z.object({
   kind: z.nativeEnum(PaymentKind).default(PaymentKind.DEPOSIT),
   status: z.enum(['PENDING', 'COMPLETED']).optional(),
   transactionReference: z.string().trim().max(120).nullish(),
+  receiptAssetId: z.string().trim().min(1).max(100).nullish(),
   provider: z.string().trim().max(80).nullish(),
   notes: z.string().trim().max(1000).nullish(),
 });

@@ -25,6 +25,7 @@ export interface PaymentInput {
   kind?: PaymentKind;
   status?: 'PENDING' | 'COMPLETED';
   transactionReference?: string | null;
+  receiptAssetId?: string | null;
   provider?: string | null;
   notes?: string | null;
 }
@@ -39,19 +40,64 @@ export class PaymentsService {
     private readonly configService: ConfigService,
   ) {}
 
+  private async receiptsByPayment(paymentIds: string[]) {
+    if (paymentIds.length === 0) {
+      return new Map<
+        string,
+        {
+          id: string;
+          contentType: string;
+          originalFileName: string;
+          sizeBytes: number;
+          createdAt: Date;
+        }
+      >();
+    }
+    const receipts = await this.prisma.fileAsset.findMany({
+      where: { entityType: 'PAYMENT_RECEIPT', entityId: { in: paymentIds } },
+      select: {
+        id: true,
+        entityId: true,
+        contentType: true,
+        originalFileName: true,
+        sizeBytes: true,
+        createdAt: true,
+      },
+    });
+    return new Map(
+      receipts
+        .filter((receipt) => receipt.entityId)
+        .map((receipt) => [
+          receipt.entityId!,
+          {
+            id: receipt.id,
+            contentType: receipt.contentType,
+            originalFileName: receipt.originalFileName,
+            sizeBytes: receipt.sizeBytes,
+            createdAt: receipt.createdAt,
+          },
+        ]),
+    );
+  }
+
   async findForOrder(user: AuthenticatedUser, orderId: string) {
     await this.ordersService.findOne(user, orderId);
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       where: { orderId },
       include: {
         recordedBy: { select: { id: true, firstName: true, lastName: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
+    const receipts = await this.receiptsByPayment(payments.map((payment) => payment.id));
+    return payments.map((payment) => ({
+      ...payment,
+      receipt: receipts.get(payment.id) ?? null,
+    }));
   }
 
   async findAll() {
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       include: {
         order: {
           select: {
@@ -69,6 +115,11 @@ export class PaymentsService {
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
+    const receipts = await this.receiptsByPayment(payments.map((payment) => payment.id));
+    return payments.map((payment) => ({
+      ...payment,
+      receipt: receipts.get(payment.id) ?? null,
+    }));
   }
 
   private async outstanding(orderId: string) {
@@ -150,6 +201,48 @@ export class PaymentsService {
       }
     }
 
+    const requiresReceipt = input.method !== PaymentMethod.CASH && !isStaff;
+    if (requiresReceipt && !input.receiptAssetId) {
+      throw new BadRequestException(
+        'Upload a payment receipt image before submitting this payment',
+      );
+    }
+
+    let receiptAsset: {
+      id: string;
+      ownerUserId: string;
+      entityId: string | null;
+      entityType: string | null;
+      contentType: string;
+    } | null = null;
+    if (input.receiptAssetId) {
+      receiptAsset = await this.prisma.fileAsset.findUnique({
+        where: { id: input.receiptAssetId },
+        select: {
+          id: true,
+          ownerUserId: true,
+          entityId: true,
+          entityType: true,
+          contentType: true,
+        },
+      });
+      if (!receiptAsset) {
+        throw new BadRequestException('Payment receipt was not found');
+      }
+      if (receiptAsset.ownerUserId !== user.id) {
+        throw new ForbiddenException('You cannot use another user receipt');
+      }
+      if (receiptAsset.entityId) {
+        throw new BadRequestException('This payment receipt has already been used');
+      }
+      if (receiptAsset.entityType && receiptAsset.entityType !== 'PAYMENT_RECEIPT') {
+        throw new BadRequestException('This file is not a payment receipt');
+      }
+      if (!receiptAsset.contentType.startsWith('image/')) {
+        throw new BadRequestException('Payment receipt must be an image');
+      }
+    }
+
     const balance = await this.outstanding(orderId);
     const depositPaid = await this.completedByKind(orderId, PaymentKind.DEPOSIT);
     const depositRequired = Math.ceil(balance.total * 50) / 100;
@@ -226,6 +319,16 @@ export class PaymentsService {
         },
       });
 
+      if (receiptAsset) {
+        const linked = await tx.fileAsset.updateMany({
+          where: { id: receiptAsset.id, entityId: null },
+          data: { entityType: 'PAYMENT_RECEIPT', entityId: created.id },
+        });
+        if (linked.count !== 1) {
+          throw new BadRequestException('This payment receipt has already been used');
+        }
+      }
+
       if (idempotencyKey) {
         await tx.idempotencyRecord.create({
           data: {
@@ -249,7 +352,12 @@ export class PaymentsService {
       entityType: 'Payment',
       entityId: payment.id,
       description: `${kind} payment of ${input.amount} recorded with status ${requestedStatus}`,
-      metadata: { orderId, method: input.method, kind },
+      metadata: {
+        orderId,
+        method: input.method,
+        kind,
+        receiptAssetId: receiptAsset?.id ?? null,
+      },
     });
 
     if (requestedStatus === PaymentStatus.PENDING) {

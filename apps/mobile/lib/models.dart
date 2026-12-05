@@ -249,6 +249,24 @@ class AppNotification {
   }
 }
 
+class PaymentReceipt {
+  final String id;
+  final String fileName;
+  final String contentType;
+
+  const PaymentReceipt({
+    required this.id,
+    required this.fileName,
+    required this.contentType,
+  });
+
+  factory PaymentReceipt.fromJson(Map<String, dynamic> json) => PaymentReceipt(
+        id: json['id'] as String? ?? '',
+        fileName: json['originalFileName'] as String? ?? 'Receipt',
+        contentType: json['contentType'] as String? ?? 'image/jpeg',
+      );
+}
+
 class PaymentModel {
   final String id;
   final String orderId;
@@ -258,6 +276,7 @@ class PaymentModel {
   final double amount;
   final String? reference;
   final String? notes;
+  final PaymentReceipt? receipt;
   final DateTime createdAt;
 
   PaymentModel({
@@ -269,6 +288,7 @@ class PaymentModel {
     required this.amount,
     this.reference,
     this.notes,
+    this.receipt,
     required this.createdAt,
   });
 
@@ -286,6 +306,9 @@ class PaymentModel {
         amount: double.tryParse(json['amount']?.toString() ?? '0') ?? 0,
         reference: json['transactionReference'] as String?,
         notes: json['notes'] as String?,
+        receipt: json['receipt'] is Map<String, dynamic>
+            ? PaymentReceipt.fromJson(json['receipt'] as Map<String, dynamic>)
+            : null,
         createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
       );
 }

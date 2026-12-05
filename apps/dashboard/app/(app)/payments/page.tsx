@@ -102,6 +102,15 @@ export default function PaymentsPage() {
     await act(id, 'Payment refunded', () => post(`/payments/${id}/refund`, { reason }));
   }
 
+  async function viewReceipt(assetId: string) {
+    try {
+      const result = await api<{ url: string }>(`/uploads/${assetId}/url`);
+      window.open(result.url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Unable to open receipt', true);
+    }
+  }
+
   const completed = payments.filter((payment) => payment.status === 'COMPLETED').length;
   const pending = payments.filter((payment) => payment.status === 'PENDING').length;
 
@@ -140,6 +149,7 @@ export default function PaymentsPage() {
                 <th>Customer</th>
                 <th>Method</th>
                 <th>Reference</th>
+                <th>Receipt</th>
                 <th>Status</th>
                 <th className="cell-right">Amount</th>
                 <th className="cell-right">Date</th>
@@ -160,6 +170,18 @@ export default function PaymentsPage() {
                         {payment.notes}
                       </div>
                     ) : null}
+                  </td>
+                  <td>
+                    {payment.receipt ? (
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => void viewReceipt(payment.receipt!.id)}
+                      >
+                        View receipt
+                      </button>
+                    ) : (
+                      <span className="cell-muted">{payment.method === 'CASH' ? 'Cash' : 'Missing'}</span>
+                    )}
                   </td>
                   <td><StatusBadge status={payment.status} /></td>
                   <td className="cell-right cell-strong">{money(payment.amount, payment.currency)}</td>

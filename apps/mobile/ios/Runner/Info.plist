@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Listro uses the camera to capture payment receipt proof.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Listro needs access to your photos so you can upload payment receipt proof.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
