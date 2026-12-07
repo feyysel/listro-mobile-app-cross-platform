@@ -131,7 +131,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     }
   }
 
@@ -154,7 +154,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!opened) throw ApiException('Could not open receipt', 400);
     } catch (error) {
-      _showMessage(error.toString(), error: true);
+      _showMessage(friendlyError(error), error: true);
     }
   }
 
@@ -170,7 +170,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _showMessage(success);
       if (pop) Navigator.of(context).pop(true);
     } catch (error) {
-      _showMessage(error.toString(), error: true);
+      _showMessage(friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -360,14 +360,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     final role = ApiClient.instance.user?.role ?? AppRole.customer;
     return Scaffold(
-      appBar: AppBar(title: const Text('Order detail')),
+      appBar: AppBar(
+        title: const Text('Order detail'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
       body: FutureBuilder<void>(
         future: _loading,
         builder: (context, snapshot) {
           final order = _order;
           if (order == null) {
             return RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => refreshWithFeedback(context, _load),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
                 children: [
@@ -406,7 +414,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ['REJECTED', 'CANCELLED'].contains(order.status);
 
           return RefreshIndicator(
-            onRefresh: _load,
+            onRefresh: () => refreshWithFeedback(context, _load),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
               children: [

@@ -17,6 +17,7 @@ import { OrderDrawer } from '@/components/OrderDrawer';
 import { MiniBars, RevenueChart, StatusDonut } from '@/components/Charts';
 import { Card, dateTime, Empty, Loader, money, StatusBadge, StatCard, Toast } from '@/components/ui';
 import { api, getStoredUser } from '@/lib/api';
+import { runSyncFeedback } from '@/lib/connectivity';
 import { useLiveRefresh } from '@/lib/realtime';
 import type {
   DashboardMetrics,
@@ -135,7 +136,10 @@ export default function DashboardPage() {
       title="Live orders"
       subtitle={role ? roleLiveSubtitles[role] : 'Active work across your workspace'}
       action={
-        <button className="link-button" onClick={() => void refresh(true)}>
+        <button
+          className="link-button"
+          onClick={() => void runSyncFeedback(() => refresh(true))}
+        >
           <RefreshCw size={14} /> Refresh
         </button>
       }

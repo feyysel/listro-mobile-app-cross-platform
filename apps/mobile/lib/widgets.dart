@@ -2,9 +2,92 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'connectivity.dart';
 import 'models.dart';
 import 'roles.dart';
 import 'theme.dart';
+
+class ConnectionIndicator extends StatelessWidget {
+  final bool onDark;
+  final bool showLabel;
+
+  const ConnectionIndicator({super.key, this.onDark = false, this.showLabel = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final service = ConnectivityService.instance;
+    return ValueListenableBuilder<NetworkStatus>(
+      valueListenable: service.status,
+      builder: (context, status, _) {
+        final latency = service.latency.value;
+        final detail = latency == null ? status.label : '${status.label} · $latency ms';
+        return Tooltip(
+          message: '$detail\nTap to check the connection',
+          child: InkWell(
+            onTap: () => service.check(force: true),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: showLabel ? 10 : 7, vertical: 7),
+              decoration: BoxDecoration(
+                color: onDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : status.color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(status.icon, size: 16, color: status.color),
+                  if (showLabel) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      status.label,
+                      style: TextStyle(
+                        color: onDark ? Colors.white : status.color,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+Future<void> refreshWithFeedback(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  final service = ConnectivityService.instance;
+  Object? failure;
+  try {
+    await action();
+  } catch (error) {
+    failure = error;
+  }
+  final current = service.status.value;
+  final status = failure != null && current == NetworkStatus.offline
+      ? current
+      : await service.check(force: true);
+  final success = failure == null && status == NetworkStatus.good;
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        success ? 'Account synced' : 'Sync failed · ${status.failureLabel}',
+      ),
+      backgroundColor: success ? AppColors.green : AppColors.rose,
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
 
 class StatusPill extends StatelessWidget {
   final String status;

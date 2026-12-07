@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'main_shell.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -88,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (_) => const MainShell()),
       );
     } catch (error) {
-      setState(() => _error = error.toString());
+      setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -142,6 +143,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             letterSpacing: -0.8,
                           ),
                         ),
+                        const Spacer(),
+                        const ConnectionIndicator(onDark: true),
                       ],
                     ),
                     const SizedBox(height: 30),

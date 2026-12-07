@@ -417,6 +417,63 @@ a {
   border-color: rgba(91, 91, 214, 0.35);
 }
 
+.conn-indicator {
+  position: relative;
+}
+
+.conn-indicator::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.conn-indicator.good {
+  color: var(--green);
+}
+
+.conn-indicator.weak {
+  color: var(--amber);
+}
+
+.conn-indicator.offline {
+  color: var(--rose);
+}
+
+.conn-indicator.good::after {
+  background: var(--green);
+}
+
+.conn-indicator.weak::after {
+  background: var(--amber);
+}
+
+.conn-indicator.offline::after {
+  background: var(--rose);
+}
+
+.conn-indicator:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+:root[data-theme='dark'] .conn-indicator.good {
+  color: var(--green);
+}
+
+:root[data-theme='dark'] .conn-indicator.weak {
+  color: var(--amber);
+}
+
+:root[data-theme='dark'] .conn-indicator.offline {
+  color: var(--rose);
+}
+
 .dot {
   position: absolute;
   top: 9px;
@@ -1277,6 +1334,13 @@ tbody tr:last-child td {
   position: fixed;
   top: 20px;
   right: 20px;
+  z-index: 80;
+}
+
+.connection-floating {
+  position: fixed;
+  top: 20px;
+  right: 66px;
   z-index: 80;
 }
 

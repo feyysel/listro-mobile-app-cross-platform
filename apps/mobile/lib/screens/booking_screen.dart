@@ -111,7 +111,7 @@ class _BookingScreenState extends State<BookingScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      final message = error.toString();
+      final message = friendlyError(error);
       setState(() => _error = message);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -156,7 +156,7 @@ class _BookingScreenState extends State<BookingScreen> {
       Navigator.of(context).pop(created);
     } catch (error) {
       if (!mounted) return;
-      final message = error.toString();
+      final message = friendlyError(error);
       setState(() => _error = message);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -172,7 +172,15 @@ class _BookingScreenState extends State<BookingScreen> {
     final estimated = widget.service.price * itemCount;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book a clean')),
+      appBar: AppBar(
+        title: const Text('Book a clean'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         child: Column(

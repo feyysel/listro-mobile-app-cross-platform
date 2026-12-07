@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'connectivity.dart';
 import 'models.dart';
 
 class ApiException implements Exception {
@@ -14,6 +17,17 @@ class ApiException implements Exception {
 
   @override
   String toString() => message;
+}
+
+String friendlyError(Object error) {
+  if (error is ApiException) return error.message;
+  if (error is SocketException ||
+      error is TimeoutException ||
+      error is HandshakeException ||
+      error is http.ClientException) {
+    return 'No internet connection. Check your connection and try again.';
+  }
+  return 'Something went wrong. Please try again.';
 }
 
 class ApiClient {
@@ -203,26 +217,56 @@ class ApiClient {
     bool authenticated = true,
     bool retry = true,
   }) async {
-    final request = http.Request(method, _uri(path))
-      ..headers.addAll(_headers(authenticated: authenticated));
-    if (body != null) request.body = jsonEncode(body);
-    final streamed = await request.send().timeout(const Duration(seconds: 20));
-    final response = await http.Response.fromStream(streamed);
+    final watch = Stopwatch()..start();
+    try {
+      final request = http.Request(method, _uri(path))
+        ..headers.addAll(_headers(authenticated: authenticated));
+      if (body != null) request.body = jsonEncode(body);
+      final streamed = await request.send().timeout(const Duration(seconds: 20));
+      final response = await http.Response.fromStream(streamed);
+      ConnectivityService.instance.reportResponse(watch.elapsed);
 
-    final decoded = _decode(response);
-    final unauthorized = response.statusCode == 401;
-    if (unauthorized &&
-        authenticated &&
-        retry &&
-        !path.startsWith('/auth/') &&
-        await _refreshAccessToken()) {
-      return _request(method, path, body: body, authenticated: authenticated, retry: false);
+      final decoded = _decode(response);
+      final unauthorized = response.statusCode == 401;
+      if (unauthorized &&
+          authenticated &&
+          retry &&
+          !path.startsWith('/auth/') &&
+          await _refreshAccessToken()) {
+        return _request(method, path, body: body, authenticated: authenticated, retry: false);
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        if (unauthorized) await _clearSession();
+        throw ApiException(_message(decoded, response.statusCode), response.statusCode);
+      }
+      return decoded;
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      ConnectivityService.instance.reportTimeout();
+      throw ApiException(
+        'No internet connection. The request timed out. Check your connection and try again.',
+        0,
+      );
+    } on SocketException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'No internet connection. Check your connection and try again.',
+        0,
+      );
+    } on HandshakeException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'Secure connection failed. Check your internet connection and try again.',
+        0,
+      );
+    } on http.ClientException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'No internet connection. Check your connection and try again.',
+        0,
+      );
     }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      if (unauthorized) await _clearSession();
-      throw ApiException(_message(decoded, response.statusCode), response.statusCode);
-    }
-    return decoded;
   }
 
   Future<dynamic> get(String path) => _request('GET', path);
@@ -403,15 +447,45 @@ class ApiClient {
     List<int> bytes,
     String contentType,
   ) async {
-    final response = await http
-        .put(
-          Uri.parse(uploadUrl),
-          headers: <String, String>{'Content-Type': contentType},
-          body: bytes,
-        )
-        .timeout(const Duration(seconds: 60));
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException('Receipt upload failed', response.statusCode);
+    final watch = Stopwatch()..start();
+    try {
+      final response = await http
+          .put(
+            Uri.parse(uploadUrl),
+            headers: <String, String>{'Content-Type': contentType},
+            body: bytes,
+          )
+          .timeout(const Duration(seconds: 60));
+      ConnectivityService.instance.reportResponse(watch.elapsed);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw ApiException('Receipt upload failed', response.statusCode);
+      }
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      ConnectivityService.instance.reportTimeout();
+      throw ApiException(
+        'Upload timed out. Check your connection and try again.',
+        0,
+      );
+    } on SocketException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'No internet connection. Check your connection and try again.',
+        0,
+      );
+    } on HandshakeException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'Secure connection failed. Check your internet connection and try again.',
+        0,
+      );
+    } on http.ClientException {
+      ConnectivityService.instance.reportNetworkError();
+      throw ApiException(
+        'No internet connection. Check your connection and try again.',
+        0,
+      );
     }
   }
 

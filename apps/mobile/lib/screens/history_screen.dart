@@ -73,7 +73,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = error.toString();
+          _error = friendlyError(error);
           _searching = false;
         });
       }
@@ -87,7 +87,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Order history')),
+      appBar: AppBar(
+        title: const Text('Order history'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -108,7 +116,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => refreshWithFeedback(context, _load),
               child: FutureBuilder<void>(
                 future: _loading,
                 builder: (context, snapshot) {

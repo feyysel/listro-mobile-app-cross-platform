@@ -1,3 +1,5 @@
+import { reportApiFailure, reportApiResponse } from './connectivity';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
 
 const ACCESS_KEY = 'listro_access_token';
@@ -92,6 +94,7 @@ export async function refreshAccessToken(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight;
 
   const attempt = (async () => {
+    const startedAt = Date.now();
     try {
       const response = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
@@ -102,6 +105,7 @@ export async function refreshAccessToken(): Promise<boolean> {
         body: JSON.stringify({ refreshToken }),
         cache: 'no-store',
       });
+      reportApiResponse(Date.now() - startedAt);
       if (!response.ok) return false;
       const result = (await response.json()) as TokenResponse;
       if (!result.accessToken) return false;
@@ -112,6 +116,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       );
       return true;
     } catch {
+      reportApiFailure();
       return false;
     }
   })().finally(() => {
@@ -165,7 +170,9 @@ export async function logout(): Promise<void> {
         body: JSON.stringify({ refreshToken }),
         cache: 'no-store',
       });
-    } catch {}
+    } catch {
+      reportApiFailure();
+    }
   }
   clearSession();
 }
@@ -210,11 +217,22 @@ export async function api<T>(
       if (token) headers.set('Authorization', `Bearer ${token}`);
     }
 
-    const response = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      headers,
-      cache: 'no-store',
-    });
+    const startedAt = Date.now();
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers,
+        cache: 'no-store',
+      });
+    } catch {
+      reportApiFailure();
+      throw new ApiError(
+        'No internet connection. Check your connection and try again.',
+        0,
+      );
+    }
+    reportApiResponse(Date.now() - startedAt);
     return { response, payload: await readPayload(response) };
   };
 

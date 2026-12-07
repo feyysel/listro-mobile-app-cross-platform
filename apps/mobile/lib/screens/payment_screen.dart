@@ -101,7 +101,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         _error = null;
       });
     } catch (error) {
-      _showError(error.toString());
+      _showError(friendlyError(error));
     }
   }
 
@@ -155,7 +155,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      final message = error.toString();
+      final message = friendlyError(error);
       setState(() => _error = message);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -174,7 +174,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget build(BuildContext context) {
     final isDeposit = widget.kind == 'DEPOSIT';
     return Scaffold(
-      appBar: AppBar(title: Text(isDeposit ? 'Pay 50% deposit' : 'Pay final balance')),
+      appBar: AppBar(
+        title: Text(isDeposit ? 'Pay 50% deposit' : 'Pay final balance'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         child: ListView(

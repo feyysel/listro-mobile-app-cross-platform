@@ -70,14 +70,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _searching = false;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Live orders')),
+      appBar: AppBar(
+        title: const Text('Live orders'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -107,7 +115,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => refreshWithFeedback(context, _load),
               child: FutureBuilder<void>(
                 future: _loading,
                 builder: (context, snapshot) {

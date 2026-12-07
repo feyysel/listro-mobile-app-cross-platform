@@ -22,6 +22,8 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { ConnectionIndicator } from '@/components/ConnectionIndicator';
+import { Toast } from '@/components/ui';
 import {
   api,
   getStoredUser,
@@ -31,6 +33,7 @@ import {
   restoreSession,
   SESSION_EVENT,
 } from '@/lib/api';
+import { CONNECTION_TOAST_EVENT } from '@/lib/connectivity';
 import { useRealtime } from '@/lib/realtime';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 import type { Role, SessionUser } from '@/lib/types';
@@ -81,9 +84,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [dark, setDark] = useState(false);
+  const [connectionToast, setConnectionToast] = useState<{
+    message: string;
+    error?: boolean;
+  } | null>(null);
 
   useEffect(() => {
     setDark(themeIsDark(readThemePreference()));
+  }, []);
+
+  useEffect(() => {
+    let clearTimer: number | null = null;
+    const onToast = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ message?: string; error?: boolean }>
+      ).detail;
+      if (!detail?.message) return;
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      setConnectionToast({ message: detail.message, error: detail.error });
+      clearTimer = window.setTimeout(() => setConnectionToast(null), 3200);
+    };
+
+    window.addEventListener(CONNECTION_TOAST_EVENT, onToast);
+    return () => {
+      window.removeEventListener(CONNECTION_TOAST_EVENT, onToast);
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+    };
   }, []);
 
   useEffect(() => {
@@ -239,6 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="topbar-actions">
+            <ConnectionIndicator />
             <button
               className="icon-button"
               onClick={() => setDark(toggleTheme())}
@@ -297,6 +324,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="page">{children}</main>
       </div>
+      {connectionToast ? <Toast {...connectionToast} /> : null}
     </div>
   );
 }

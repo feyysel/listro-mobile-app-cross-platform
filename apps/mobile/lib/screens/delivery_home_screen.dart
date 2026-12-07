@@ -52,7 +52,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _initialLoading = false);
     }
@@ -111,7 +111,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
       await _load();
       _showMessage('$label confirmed');
     } catch (error) {
-      _showMessage(error.toString(), error: true);
+      _showMessage(friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _pending.remove(delivery.id));
     }
@@ -140,13 +140,19 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => refreshWithFeedback(context, _load),
         child: CustomScrollView(
           slivers: [
             SliverAppBar(
               expandedHeight: 170,
               floating: false,
               pinned: false,
+              actions: const [
+                Padding(
+                  padding: EdgeInsets.only(right: 14),
+                  child: ConnectionIndicator(onDark: true),
+                ),
+              ],
               flexibleSpace: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(

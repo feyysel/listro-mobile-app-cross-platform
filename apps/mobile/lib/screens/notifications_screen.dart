@@ -47,7 +47,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     }
   }
 
@@ -71,7 +71,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _load();
       _showMessage('All updates marked as read');
     } catch (error) {
-      _showMessage(error.toString(), error: true);
+      _showMessage(friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _pending.remove('all'));
     }
@@ -84,7 +84,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await ApiClient.instance.markNotificationRead(item.id);
       if (mounted) setState(() => item.isRead = true);
     } catch (error) {
-      _showMessage(error.toString(), error: true);
+      _showMessage(friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _pending.remove('read:${item.id}'));
     }
@@ -97,6 +97,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       appBar: AppBar(
         title: const Text('Updates'),
         actions: [
+          const Padding(
+            padding: EdgeInsets.only(right: 4),
+            child: ConnectionIndicator(),
+          ),
           if (unread > 0)
             TextButton(
               onPressed: _pending.contains('all') ? null : _markAll,
@@ -111,7 +115,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => refreshWithFeedback(context, _load),
         child: FutureBuilder<void>(
           future: _loading,
           builder: (context, snapshot) {

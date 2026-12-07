@@ -61,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = friendlyError(error));
     }
   }
 
@@ -126,13 +126,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () => refreshWithFeedback(context, _load),
         child: CustomScrollView(
           slivers: [
             SliverAppBar(
               expandedHeight: 210,
               floating: false,
               pinned: false,
+              actions: const [
+                Padding(
+                  padding: EdgeInsets.only(right: 14),
+                  child: ConnectionIndicator(onDark: true),
+                ),
+              ],
               flexibleSpace: Stack(
                 fit: StackFit.expand,
                 children: [

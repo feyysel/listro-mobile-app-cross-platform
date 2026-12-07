@@ -15,6 +15,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { api, ApiError, getToken, setSession } from '@/lib/api';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 
@@ -79,6 +80,7 @@ export default function LoginPage() {
       >
         {dark ? <Sun size={18} /> : <Moon size={18} />}
       </button>
+      <ConnectionIndicator className="connection-floating" />
       <section className="login-side">
         <div className="brand">
           <div className="brand-mark">
