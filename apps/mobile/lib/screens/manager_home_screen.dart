@@ -334,7 +334,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                     ),
                                     FilledButton.tonal(
                                       onPressed: _pending.contains('task:${task.id}') ||
-                                              operator == null
+                                              operator == null ||
+                                              !task.canAssignOperator
                                           ? null
                                           : () => _run(
                                               () => ApiClient.instance.assignTask(task.id, operator.id),
@@ -347,7 +348,13 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                               width: 18,
                                               child: CircularProgressIndicator(strokeWidth: 2),
                                             )
-                                          : Text(operator == null ? 'No operator' : 'Assign'),
+                                          : Text(
+                                              operator == null
+                                                  ? 'No operator'
+                                                  : task.canAssignOperator
+                                                      ? 'Assign'
+                                                      : 'At center first',
+                                            ),
                                     ),
                                   ],
                                 ),

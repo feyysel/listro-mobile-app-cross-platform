@@ -421,6 +421,7 @@ class WashingTaskModel {
   final String id;
   final String orderId;
   final String status;
+  final String orderStatus;
   final String serviceName;
   final String shoeCategory;
   final int quantity;
@@ -431,6 +432,7 @@ class WashingTaskModel {
     required this.id,
     required this.orderId,
     required this.status,
+    required this.orderStatus,
     required this.serviceName,
     required this.shoeCategory,
     required this.quantity,
@@ -439,6 +441,7 @@ class WashingTaskModel {
   });
 
   bool get isCompleted => status == 'COMPLETED';
+  bool get canAssignOperator => orderStatus == 'RECEIVED_AT_CENTER';
 
   factory WashingTaskModel.fromJson(Map<String, dynamic> json) {
     final item = json['orderItem'] as Map<String, dynamic>? ?? {};
@@ -447,6 +450,7 @@ class WashingTaskModel {
       id: json['id'] as String? ?? '',
       orderId: json['orderId'] as String? ?? '',
       status: json['status'] as String? ?? 'PENDING',
+      orderStatus: order['status'] as String? ?? '',
       serviceName: item['serviceName'] as String? ?? 'Cleaning service',
       shoeCategory: item['shoeCategory'] as String? ?? 'Shoes',
       quantity: int.tryParse(item['quantity']?.toString() ?? '1') ?? 1,

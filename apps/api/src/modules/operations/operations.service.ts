@@ -542,8 +542,16 @@ export class OperationsService {
   }
 
   async assignTask(taskId: string, operatorId: string, actor: AuthenticatedUser) {
-    const task = await this.prisma.washingTask.findUnique({ where: { id: taskId } });
+    const task = await this.prisma.washingTask.findUnique({
+      where: { id: taskId },
+      include: { order: { select: { status: true, bookingCode: true } } },
+    });
     if (!task) throw new NotFoundException('Washing task not found');
+    if (task.order.status !== OrderStatus.RECEIVED_AT_CENTER) {
+      throw new BadRequestException(
+        'Assign an operator only after the order is received at the center',
+      );
+    }
     await this.employeeUser(operatorId);
 
     const updated = await this.prisma.washingTask.update({

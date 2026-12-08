@@ -175,27 +175,33 @@ export default function WashingPage() {
                   <td className="cell-right">
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                       {isManager && !task.operator ? (
-                        <>
-                          <select
-                            className="filter-input"
-                            style={{ minWidth: 140, padding: '7px 9px' }}
-                            value={assignments[task.id] ?? ''}
-                            onChange={(event) => setAssignments((current) => ({ ...current, [task.id]: event.target.value }))}
-                          >
-                            <option value="">Operator</option>
-                            {operators.map((operator) => (
-                              <option key={operator.id} value={operator.id}>{operator.name}</option>
-                            ))}
-                          </select>
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            disabled={!assignments[task.id] || Boolean(pending[task.id])}
-                            onClick={() => void assign(task.id)}
-                          >
-                            {pending[task.id] ? <span className="spinner spinner-sm" /> : null}
-                            Assign
-                          </button>
-                        </>
+                        task.order.status === 'RECEIVED_AT_CENTER' ? (
+                          <>
+                            <select
+                              className="filter-input"
+                              style={{ minWidth: 140, padding: '7px 9px' }}
+                              value={assignments[task.id] ?? ''}
+                              onChange={(event) => setAssignments((current) => ({ ...current, [task.id]: event.target.value }))}
+                            >
+                              <option value="">Operator</option>
+                              {operators.map((operator) => (
+                                <option key={operator.id} value={operator.id}>{operator.name}</option>
+                              ))}
+                            </select>
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              disabled={!assignments[task.id] || Boolean(pending[task.id])}
+                              onClick={() => void assign(task.id)}
+                            >
+                              {pending[task.id] ? <span className="spinner spinner-sm" /> : null}
+                              Assign
+                            </button>
+                          </>
+                        ) : (
+                          <span className="cell-muted" style={{ fontSize: 12 }}>
+                            Waiting for center handoff
+                          </span>
+                        )
                       ) : null}
                       {task.operator && ['PENDING', 'ASSIGNED'].includes(task.status) ? (
                         <button
