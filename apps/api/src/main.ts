@@ -27,6 +27,7 @@ async function bootstrap() {
     }),
   );
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+  app.use('/api/v1/uploads', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '10mb' }));
 
   app.useGlobalFilters(new AllExceptionsFilter());
 

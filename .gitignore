@@ -9,3 +9,5 @@ out/
 coverage/
 *.tsbuildinfo
 .DS_Store
+
+apps/api/uploads-data/

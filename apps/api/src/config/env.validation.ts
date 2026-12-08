@@ -17,6 +17,7 @@ export const envSchema = z.object({
   S3_REGION: z.string().optional().default('us-east-1'),
   S3_ACCESS_KEY: z.string().optional().default(''),
   S3_SECRET_KEY: z.string().optional().default(''),
+  S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).optional().default('false'),
   S3_PUBLIC_BASE_URL: z.string().optional().default(''),
   PAYMENT_WEBHOOK_SECRET: z.string().default('local-webhook-secret-change-me'),
   SUPPORT_CONTACT_EMAIL: z.string().email().default('support@listro.com'),
