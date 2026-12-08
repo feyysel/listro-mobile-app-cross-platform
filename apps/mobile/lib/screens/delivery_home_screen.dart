@@ -132,7 +132,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
           item.isPickup ? 'Pickup' : 'Return delivery',
           item.order?.customerName ?? item.assigneeName ?? '',
           item.location,
-        ].where((value) => value.isNotEmpty).join(' · '),
+        ].where((value) => value.isNotEmpty).join(' Â· '),
         amount: item.order?.totalAmount,
         currency: item.order?.currency ?? 'ETB',
       ),
@@ -171,13 +171,13 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                         Text('${greeting()}, ${user?.firstName ?? 'partner'}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        const Text('Your delivery tasks',
+                        const Text('Your delivery overview',
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
                         else
-                          Text('${active.length} active · ${done.length} completed',
+                          Text('${active.length} active Â· ${done.length} completed',
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),

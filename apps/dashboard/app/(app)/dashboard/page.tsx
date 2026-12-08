@@ -59,8 +59,39 @@ const roleLiveSubtitles: Record<Role, string> = {
   CUSTOMER: 'Your orders that are still in progress',
   OPERATOR: 'Orders assigned to you at the cleaning bench',
   DELIVERY: 'Pickups and returns assigned to your route',
-  MANAGER: 'Active work across the branch',
+  MANAGER: 'Active work across your branch',
   ADMIN: 'Active work across all branches',
+};
+
+const roleOverviewCopy: Record<
+  Role,
+  { eyebrow: string; title: string; subtitle: string }
+> = {
+  CUSTOMER: {
+    eyebrow: 'My overview',
+    title: 'Track your orders at a glance.',
+    subtitle: 'See what is active and what needs your attention.',
+  },
+  OPERATOR: {
+    eyebrow: 'Cleaning overview',
+    title: 'Your bench, clearly laid out.',
+    subtitle: 'Focus on assigned shoes, in-progress work, and what needs finishing.',
+  },
+  DELIVERY: {
+    eyebrow: 'Delivery overview',
+    title: 'Your route at a glance.',
+    subtitle: 'Pickups and returns that need your attention.',
+  },
+  MANAGER: {
+    eyebrow: 'Branch overview',
+    title: 'Good work starts with a clear view.',
+    subtitle: 'Live status across orders, cleaning, pickups and revenue for your branch.',
+  },
+  ADMIN: {
+    eyebrow: 'Operations overview',
+    title: 'Good work starts with a clear view.',
+    subtitle: 'Live status across orders, cleaning, pickups and revenue across all branches.',
+  },
 };
 
 function liveOrdersForRole(orders: OrderSummary[], role?: Role) {
@@ -85,19 +116,26 @@ export default function DashboardPage() {
   }, []);
 
   const refresh = useCallback(async (silent = false) => {
+    const currentRole = getStoredUser<SessionUser>()?.role;
+    setRole(currentRole);
     if (!silent) {
       setLoading(true);
       setError(null);
     }
     try {
+      const canViewBusinessReports = currentRole === 'MANAGER' || currentRole === 'ADMIN';
       const [metricData, orderData, revenueData, serviceData] = await Promise.all([
         api<DashboardMetrics>('/reports/dashboard'),
         api<PageType<OrderSummary>>('/orders?limit=40').catch(() => ({
           items: [],
           meta: { page: 1, limit: 40, total: 0, pages: 0 },
         })),
-        api<RevenueData>('/reports/revenue').catch(() => ({ byDay: {}, total: 0, count: 0 })),
-        api<ServiceDatum[]>('/reports/services').catch(() => []),
+        canViewBusinessReports
+          ? api<RevenueData>('/reports/revenue').catch(() => ({ byDay: {}, total: 0, count: 0 }))
+          : Promise.resolve({ byDay: {}, total: 0, count: 0 }),
+        canViewBusinessReports
+          ? api<ServiceDatum[]>('/reports/services').catch(() => [])
+          : Promise.resolve([]),
       ]);
       setMetrics(metricData);
       setOrders(orderData.items);
@@ -113,10 +151,6 @@ export default function DashboardPage() {
   }, [notify]);
 
   useEffect(() => {
-    setRole(getStoredUser<SessionUser>()?.role);
-  }, []);
-
-  useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(true), 15000);
     return () => window.clearInterval(timer);
@@ -130,10 +164,18 @@ export default function DashboardPage() {
         .reduce((sum, [, count]) => sum + count, 0)
     : 0;
   const liveOrders = liveOrdersForRole(orders, role);
-  const isOperatorView = role === 'OPERATOR';
+  const isOperator = role === 'OPERATOR';
+  const isManagerOrAdmin = role === 'MANAGER' || role === 'ADMIN';
+  const copy = role ? roleOverviewCopy[role] : roleOverviewCopy.ADMIN;
+
+  const operatorAssigned =
+    (metrics?.washingCounts.PENDING ?? 0) + (metrics?.washingCounts.ASSIGNED ?? 0);
+  const operatorInProgress = metrics?.washingCounts.WASHING_IN_PROGRESS ?? metrics?.washingCounts.IN_PROGRESS ?? 0;
+  const operatorCompleted = metrics?.washingCounts.COMPLETED ?? 0;
+
   const liveOrdersCard = (
     <Card
-      title="Live orders"
+      title={isOperator ? 'My active work' : 'Live orders'}
       subtitle={role ? roleLiveSubtitles[role] : 'Active work across your workspace'}
       action={
         <button
@@ -146,7 +188,14 @@ export default function DashboardPage() {
       bodyClassName="live-order-body"
     >
       {liveOrders.length === 0 ? (
-        <Empty title="Nothing needs attention" message="Live orders for your role will appear here." />
+        <Empty
+          title={isOperator ? 'No active cleaning tasks' : 'Nothing needs attention'}
+          message={
+            isOperator
+              ? 'Orders assigned to you will appear here when they are ready for cleaning.'
+              : 'Live orders for your role will appear here.'
+          }
+        />
       ) : (
         <div className="live-order-list">
           {liveOrders.map((order) => (
@@ -159,8 +208,8 @@ export default function DashboardPage() {
               <div className="live-order-main">
                 <span className="live-order-code">{order.bookingCode}</span>
                 <span className="live-order-meta">
-                  {order.customer.user.firstName} {order.customer.user.lastName ?? ''} ·{' '}
-                  {order._count.items} item(s) · {dateTime(order.placedAt)}
+                  {order.customer.user.firstName} {order.customer.user.lastName ?? ''} -{' '}
+                  {order._count.items} item(s) - {dateTime(order.placedAt)}
                 </span>
               </div>
               <StatusBadge status={order.status} />
@@ -172,13 +221,13 @@ export default function DashboardPage() {
     </Card>
   );
 
-  if (loading) return <Loader label="Preparing your workspace…" />;
+  if (loading) return <Loader label="Preparing your workspace..." />;
 
   if (!metrics) {
     return (
       <div className="page-header">
         <div>
-          <div className="eyebrow">Operations overview</div>
+          <div className="eyebrow">{copy.eyebrow}</div>
           <h1 className="title">Overview unavailable</h1>
           <p className="subtitle">{error ?? 'Unable to load dashboard data.'}</p>
           <button className="btn btn-primary" onClick={() => void refresh()}>Try again</button>
@@ -191,76 +240,162 @@ export default function DashboardPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Operations overview</div>
-          <h1 className="title">Good work starts with a clear view.</h1>
-          <p className="subtitle">
-            Live status across orders, cleaning benches, pickups and revenue.
-          </p>
+          <div className="eyebrow">{copy.eyebrow}</div>
+          <h1 className="title">{copy.title}</h1>
+          <p className="subtitle">{copy.subtitle}</p>
         </div>
         <div className="header-actions">
-          <Link className="btn btn-secondary" href="/orders">View all orders</Link>
-          <Link className="btn btn-primary" href="/reports">
-            Reports <ArrowUpRight size={16} />
-          </Link>
+          {isOperator ? (
+            <Link className="btn btn-primary" href="/washing">
+              Open cleaning queue <ArrowUpRight size={16} />
+            </Link>
+          ) : isManagerOrAdmin ? (
+            <>
+              <Link className="btn btn-secondary" href="/orders">View all orders</Link>
+              <Link className="btn btn-primary" href="/reports">
+                Reports <ArrowUpRight size={16} />
+              </Link>
+            </>
+          ) : (
+            <Link className="btn btn-primary" href="/orders">
+              View all orders <ArrowUpRight size={16} />
+            </Link>
+          )}
         </div>
       </div>
 
-      {isOperatorView ? null : liveOrdersCard}
+      {isOperator ? null : liveOrdersCard}
 
       <div className="stat-grid">
-        <StatCard
-          label="Active orders"
-          value={activeOrders}
-          hint={`${metrics.todayOrders} placed today`}
-          icon={<Package size={20} />}
-        />
-        <StatCard
-          label="Collected revenue"
-          value={money(metrics.collectedRevenue)}
-          hint={`${metrics.completedPayments} completed payments`}
-          icon={<Banknote size={20} />}
-          tone="teal"
-        />
-        <StatCard
-          label="Cleaning in progress"
-          value={metrics.washingCounts.WASHING_IN_PROGRESS ?? 0}
-          hint={`${metrics.overdueTasks} tasks older than 48h`}
-          icon={<Droplets size={20} />}
-          tone="amber"
-        />
-        <StatCard
-          label="Pickups in motion"
-          value={metrics.activePickups + metrics.activeReturns}
-          hint={`${metrics.failedDeliveries} failed deliveries`}
-          icon={<Truck size={20} />}
-          tone="rose"
-        />
+        {isOperator ? (
+          <>
+            <StatCard
+              label="Waiting for me"
+              value={operatorAssigned}
+              hint="Pending or assigned to you"
+              icon={<Package size={20} />}
+            />
+            <StatCard
+              label="In progress"
+              value={operatorInProgress}
+              hint="Currently on your bench"
+              icon={<Droplets size={20} />}
+              tone="teal"
+            />
+            <StatCard
+              label="Completed"
+              value={operatorCompleted}
+              hint="Cleaning tasks finished"
+              icon={<CircleCheck size={20} />}
+              tone="amber"
+            />
+            <StatCard
+              label="Aging tasks"
+              value={metrics.overdueTasks}
+              hint="Older than 48 hours"
+              icon={<Clock3 size={20} />}
+              tone="rose"
+            />
+          </>
+        ) : (
+          <>
+            <StatCard
+              label="Active orders"
+              value={activeOrders}
+              hint={`${metrics.todayOrders} placed today`}
+              icon={<Package size={20} />}
+            />
+            <StatCard
+              label="Collected revenue"
+              value={money(metrics.collectedRevenue)}
+              hint={`${metrics.completedPayments} completed payments`}
+              icon={<Banknote size={20} />}
+              tone="teal"
+            />
+            <StatCard
+              label="Cleaning in progress"
+              value={metrics.washingCounts.WASHING_IN_PROGRESS ?? metrics.washingCounts.IN_PROGRESS ?? 0}
+              hint={`${metrics.overdueTasks} tasks older than 48h`}
+              icon={<Droplets size={20} />}
+              tone="amber"
+            />
+            <StatCard
+              label="Pickups in motion"
+              value={metrics.activePickups + metrics.activeReturns}
+              hint={`${metrics.failedDeliveries} failed deliveries`}
+              icon={<Truck size={20} />}
+              tone="rose"
+            />
+          </>
+        )}
       </div>
 
-      {isOperatorView ? liveOrdersCard : null}
+      {isOperator ? liveOrdersCard : null}
 
-      <div className="grid two" style={{ marginBottom: 18 }}>
-        <Card
-          title="Revenue trend"
-          subtitle="Completed payments by day"
-          action={<span className="badge green">{money(revenue.total)} total</span>}
-        >
-          <RevenueChart byDay={revenue.byDay} />
-        </Card>
-        <Card title="Order mix" subtitle="Current order status distribution">
-          <StatusDonut counts={metrics.orderCounts} />
-        </Card>
-      </div>
+      {isOperator ? (
+        <div className="grid two" style={{ marginBottom: 18 }}>
+          <Card title="My cleaning throughput" subtitle="Your task status snapshot">
+            <MiniBars
+              values={[
+                metrics.washingCounts.PENDING ?? 0,
+                metrics.washingCounts.ASSIGNED ?? 0,
+                operatorInProgress,
+                operatorCompleted,
+                metrics.orderCounts.READY_FOR_DELIVERY ?? 0,
+              ]}
+            />
+            <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
+              Pending - Assigned - In progress - Completed - Ready for delivery
+            </div>
+          </Card>
+          <Card title="What needs attention" subtitle="Keep the bench moving">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <span className="stat-icon teal"><Droplets size={19} /></span>
+              <div>
+                <strong>{operatorInProgress} item(s) in progress</strong>
+                <div className="cell-muted">Finish and mark items completed when done</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <span className="stat-icon amber"><Clock3 size={19} /></span>
+              <div>
+                <strong>{metrics.overdueTasks} aging task(s)</strong>
+                <div className="cell-muted">Tasks older than 48 hours need review</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span className="stat-icon"><CircleCheck size={19} /></span>
+              <div>
+                <strong>{operatorCompleted} completed</strong>
+                <div className="cell-muted">Good progress on your assigned work</div>
+              </div>
+            </div>
+          </Card>
+        </div>
+      ) : (
+        <div className="grid two" style={{ marginBottom: 18 }}>
+          <Card
+            title="Revenue trend"
+            subtitle="Completed payments by day"
+            action={<span className="badge green">{money(revenue.total)} total</span>}
+          >
+            <RevenueChart byDay={revenue.byDay} />
+          </Card>
+          <Card title="Order mix" subtitle="Current order status distribution">
+            <StatusDonut counts={metrics.orderCounts} />
+          </Card>
+        </div>
+      )}
 
       <div className="grid two">
         <Card
           title="Recent orders"
-          subtitle={isOperatorView ? 'Orders assigned to you' : 'Latest activity across your branch'}
-          action={<Link className="link-button" href="/orders">Open orders →</Link>}
+          subtitle={isOperator ? 'Orders related to your work' : 'Latest activity across your workspace'}
+          action={<Link className="link-button" href="/orders">Open orders ?</Link>}
           bodyClassName="table-wrap"
         >
           {orders.length === 0 ? (
-            <Empty title="No orders yet" message="New customer orders will appear here." />
+            <Empty title="No orders yet" message="Orders will appear here when available." />
           ) : (
             <table>
               <thead>
@@ -290,60 +425,95 @@ export default function DashboardPage() {
           )}
         </Card>
 
-        <div className="grid" style={{ alignContent: 'start' }}>
-          <Card title="Service demand" subtitle="Most requested services">
-            {services.length === 0 ? (
-              <Empty title="No service data" message="Service demand appears after the first orders." />
-            ) : (
-              services.slice(0, 5).map((service) => (
-                <div className="progress-row" key={service.name}>
-                  <div className="progress-meta">
-                    <strong>{service.name}</strong>
-                    <span className="cell-muted">{service.orders} orders</span>
-                  </div>
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${(service.orders / Math.max(services[0].orders, 1)) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              ))
-            )}
-          </Card>
-
-          <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
-            <MiniBars
-              values={[
-                metrics.washingCounts.PENDING ?? 0,
-                metrics.washingCounts.ASSIGNED ?? 0,
-                metrics.washingCounts.IN_PROGRESS ?? 0,
-                metrics.washingCounts.COMPLETED ?? 0,
-                metrics.orderCounts.READY_FOR_DELIVERY ?? 0,
-              ]}
-            />
-            <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-              Pending · Assigned · In progress · Completed · Ready
-            </div>
-          </Card>
-
-          <Card title="Team rhythm" subtitle="What needs attention now">
+        {isOperator ? (
+          <Card title="Quick actions" subtitle="Jump to the work that matters">
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-              <span className="stat-icon teal"><CircleCheck size={19} /></span>
+              <span className="stat-icon teal"><Sparkles size={19} /></span>
               <div>
-                <strong>{metrics.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
-                <div className="cell-muted">Waiting for return dispatch</div>
+                <Link className="link-button" href="/washing">Open cleaning queue</Link>
+                <div className="cell-muted">Update item status as you work</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <span className="stat-icon"><Package size={19} /></span>
+              <div>
+                <Link className="link-button" href="/orders">View orders</Link>
+                <div className="cell-muted">Check order details and item notes</div>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon amber"><Clock3 size={19} /></span>
               <div>
-                <strong>{metrics.overdueTasks} aging tasks</strong>
-                <div className="cell-muted">Review the cleaning queue</div>
+                <Link className="link-button" href="/history">View history</Link>
+                <div className="cell-muted">See completed work</div>
               </div>
             </div>
           </Card>
-        </div>
+        ) : (
+          <div className="grid" style={{ alignContent: 'start' }}>
+            <Card title="Service demand" subtitle="Most requested services">
+              {services.length === 0 ? (
+                <Empty title="No service data" message="Service demand appears after the first orders." />
+              ) : (
+                services.slice(0, 5).map((service) => (
+                  <div className="progress-row" key={service.name}>
+                    <div className="progress-meta">
+                      <strong>{service.name}</strong>
+                      <span className="cell-muted">{service.orders} orders</span>
+                    </div>
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${(service.orders / Math.max(services[0].orders, 1)) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+            </Card>
+
+            <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
+              <MiniBars
+                values={[
+                  metrics.washingCounts.PENDING ?? 0,
+                  metrics.washingCounts.ASSIGNED ?? 0,
+                  metrics.washingCounts.IN_PROGRESS ?? 0,
+                  metrics.washingCounts.COMPLETED ?? 0,
+                  metrics.orderCounts.READY_FOR_DELIVERY ?? 0,
+                ]}
+              />
+              <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
+                Pending - Assigned - In progress - Completed - Ready
+              </div>
+            </Card>
+
+            <Card title="Team rhythm" subtitle="What needs attention now">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <span className="stat-icon teal"><CircleCheck size={19} /></span>
+                <div>
+                  <strong>{metrics.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
+                  <div className="cell-muted">Waiting for return dispatch</div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <span className="stat-icon amber"><Clock3 size={19} /></span>
+                <div>
+                  <strong>{metrics.overdueTasks} aging tasks</strong>
+                  <div className="cell-muted">Review the cleaning queue</div>
+                </div>
+              </div>
+              {isManagerOrAdmin ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="stat-icon rose"><Truck size={19} /></span>
+                  <div>
+                    <strong>{metrics.failedDeliveries} failed deliveries</strong>
+                    <div className="cell-muted">Needs follow-up with customers</div>
+                  </div>
+                </div>
+              ) : null}
+            </Card>
+          </div>
+        )}
       </div>
 
       <OrderDrawer

@@ -41,9 +41,9 @@ class AppRole {
   static String liveTitle(String role) {
     switch (role) {
       case operator:
-        return 'Live cleaning queue';
+        return 'My active cleaning';
       case delivery:
-        return 'Live delivery queue';
+        return 'My active deliveries';
       case manager:
       case admin:
         return 'Live branch orders';
@@ -55,9 +55,9 @@ class AppRole {
   static String liveSubtitle(String role) {
     switch (role) {
       case operator:
-        return 'Shoes currently moving through your bench';
+        return 'Shoes assigned to you and in progress';
       case delivery:
-        return 'Pickups and returns that need your attention';
+        return 'Pickups and returns that need your action';
       case manager:
       case admin:
         return 'Active work across the branch';

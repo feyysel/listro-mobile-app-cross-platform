@@ -105,7 +105,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
-    final activeOrders = _orders.where((order) => !['DELIVERED', 'CANCELLED', 'REJECTED'].contains(order.status)).toList();
+    final activeOrders = _orders
+        .where((order) => !['DELIVERED', 'CANCELLED', 'REJECTED'].contains(order.status))
+        .toList();
+    final deliveredCount = _orders.where((order) => order.status == 'DELIVERED').length;
+    final readyCount = _orders
+        .where((order) => ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY'].contains(order.status))
+        .length;
     final latest = activeOrders.isNotEmpty ? activeOrders.first : null;
     final role = user?.role ?? AppRole.customer;
     final liveOrders = _orders
@@ -116,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
             orderId: order.id,
             code: order.bookingCode,
             status: order.status,
-            detail: '${order.itemCount} item(s) · ${order.customerName}',
+            detail: '${order.itemCount} item(s) · ${order.branchName}',
             placedAt: order.placedAt,
             amount: order.totalAmount,
             currency: order.currency,
@@ -194,7 +200,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         const SizedBox(height: 3),
                                         const Text(
-                                          'Let’s make your shoes shine.',
+                                          'Your shoe care overview.',
                                           style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
                                         ),
                                       ],
@@ -228,6 +234,37 @@ class _HomeScreenState extends State<HomeScreen> {
                             message: _error!,
                             onRetry: () => setState(() => _loading = _load()),
                           ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _OverviewStat(
+                                label: 'Active',
+                                value: '${activeOrders.length}',
+                                icon: Icons.local_mall_rounded,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _OverviewStat(
+                                label: 'On the way',
+                                value: '$readyCount',
+                                icon: Icons.local_shipping_rounded,
+                                color: AppColors.teal,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _OverviewStat(
+                                label: 'Delivered',
+                                value: '$deliveredCount',
+                                icon: Icons.check_circle_rounded,
+                                color: AppColors.green,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         LiveOrderCard(
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
@@ -297,6 +334,43 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _OverviewStat extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const _OverviewStat({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.outline.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(height: 10),
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
+        ],
       ),
     );
   }
@@ -420,17 +494,17 @@ class _ActiveOrderCard extends StatelessWidget {
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
               const SizedBox(height: 16),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: workflowProgress(order.status),
-                    minHeight: 7,
-                    backgroundColor: AppThemeController.isDark(context)
-                        ? const Color(0xFF26314A)
-                        : const Color(0xFFEEF0F5),
-                    color: AppColors.primary,
-                  ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: workflowProgress(order.status),
+                  minHeight: 7,
+                  backgroundColor: AppThemeController.isDark(context)
+                      ? const Color(0xFF26314A)
+                      : const Color(0xFFEEF0F5),
+                  color: AppColors.primary,
                 ),
+              ),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
