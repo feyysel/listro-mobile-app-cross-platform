@@ -112,7 +112,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final readyCount = _orders
         .where((order) => ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY'].contains(order.status))
         .length;
-    final latest = activeOrders.isNotEmpty ? activeOrders.first : null;
     final role = user?.role ?? AppRole.customer;
     final liveOrders = _orders
         .where((order) => AppRole.liveStatuses(role).contains(order.status))
@@ -122,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
             orderId: order.id,
             code: order.bookingCode,
             status: order.status,
-            detail: '${order.itemCount} item(s) · ${order.branchName}',
+            detail: '${order.itemCount} item(s) Â· ${order.branchName}',
             placedAt: order.placedAt,
             amount: order.totalAmount,
             currency: order.currency,
@@ -288,33 +287,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 22),
                         if (loading) ...[
-                          const SectionHeader(title: 'Active order'),
-                          const SizedBox(height: 10),
-                          const _HomeOrderSkeleton(),
-                          const SizedBox(height: 22),
                           const SectionHeader(title: 'Cleaning services'),
                           const SizedBox(height: 10),
                           const _HomeServiceSkeleton(),
                           const _HomeServiceSkeleton(),
                         ] else ...[
-                          if (latest != null) ...[
-                            SectionHeader(
-                              title: 'Active order',
-                              action: 'See all',
-                              onAction: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                              ),
-                            ),
-                            _ActiveOrderCard(
-                              order: latest,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => OrderDetailScreen(orderId: latest.id),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                          ],
                           const SectionHeader(title: 'Cleaning services'),
                           const SizedBox(height: 10),
                           for (final service in _services)
@@ -464,63 +441,6 @@ class _ActionTile extends StatelessWidget {
   }
 }
 
-class _ActiveOrderCard extends StatelessWidget {
-  final OrderModel order;
-  final VoidCallback onTap;
-
-  const _ActiveOrderCard({required this.order, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(order.bookingCode, style: const TextStyle(fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  StatusPill(status: order.status),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '${order.itemCount} item(s) · ${order.branchName}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
-              ),
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: workflowProgress(order.status),
-                  minHeight: 7,
-                  backgroundColor: AppThemeController.isDark(context)
-                      ? const Color(0xFF26314A)
-                      : const Color(0xFFEEF0F5),
-                  color: AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(shortDate(order.placedAt), style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-                  Text(money(order.totalAmount, currency: order.currency), style: const TextStyle(fontWeight: FontWeight.w800)),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ServiceCard extends StatelessWidget {
   final ServiceModel service;
   final VoidCallback onTap;
@@ -583,38 +503,6 @@ class _ServiceCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HomeOrderSkeleton extends StatelessWidget {
-  const _HomeOrderSkeleton();
-
-  @override
-  Widget build(BuildContext context) => const SkeletonCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                SkeletonLine(width: 110),
-                Spacer(),
-                SkeletonBox(width: 74, height: 24, radius: 999),
-              ],
-            ),
-            SizedBox(height: 14),
-            SkeletonLine(width: 150),
-            SizedBox(height: 16),
-            SkeletonBox(height: 7, radius: 999),
-            SizedBox(height: 10),
-            Row(
-              children: [
-                SkeletonLine(width: 70),
-                Spacer(),
-                SkeletonLine(width: 80),
-              ],
-            ),
-          ],
-        ),
-      );
 }
 
 class _HomeServiceSkeleton extends StatelessWidget {

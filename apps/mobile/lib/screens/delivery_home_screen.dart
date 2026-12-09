@@ -121,7 +121,6 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
     final active = _deliveries.where((item) => !item.isDone).toList();
-    final done = _deliveries.where((item) => item.isDone).toList();
     final role = AppRole.delivery;
     final liveOrders = active.take(3).map(
       (item) => LiveOrderItem(
@@ -132,7 +131,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
           item.isPickup ? 'Pickup' : 'Return delivery',
           item.order?.customerName ?? item.assigneeName ?? '',
           item.location,
-        ].where((value) => value.isNotEmpty).join(' Â· '),
+        ].where((value) => value.isNotEmpty).join(' � '),
         amount: item.order?.totalAmount,
         currency: item.order?.currency ?? 'ETB',
       ),
@@ -177,7 +176,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
                         else
-                          Text('${active.length} active Â· ${done.length} completed',
+                          Text('${active.length} active task(s)',
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),
@@ -216,7 +215,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                         if (loading)
                           const _DeliverySkeleton()
                         else if (active.isEmpty)
-                          const _EmptyCard(text: 'No active pickups or returns right now.')
+                          const _EmptyCard(text: 'No active pickups or returns right now. Completed tasks are in History.')
                         else
                           for (final delivery in active)
                             _DeliveryCard(
@@ -224,16 +223,6 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                               busy: _pending.contains(delivery.id),
                               onAdvance: () => _advance(delivery),
                             ),
-                        const SizedBox(height: 22),
-                        const SectionHeader(title: 'Completed'),
-                        const SizedBox(height: 10),
-                        if (loading)
-                          const _DeliverySkeleton(short: true)
-                        else if (done.isEmpty)
-                          const _EmptyCard(text: 'Completed deliveries will appear here.')
-                        else
-                          for (final delivery in done.take(8))
-                            _DeliveryCard(delivery: delivery, busy: false, onAdvance: null),
                       ],
                     );
                   },
@@ -357,17 +346,15 @@ class _EmptyCard extends StatelessWidget {
 }
 
 class _DeliverySkeleton extends StatelessWidget {
-  final bool short;
-
-  const _DeliverySkeleton({this.short = false});
+  const _DeliverySkeleton();
 
   @override
-  Widget build(BuildContext context) => SkeletonCard(
-        margin: const EdgeInsets.only(bottom: 12),
+  Widget build(BuildContext context) => const SkeletonCard(
+        margin: EdgeInsets.only(bottom: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 SkeletonBox(width: 18, height: 18, radius: 6),
                 SizedBox(width: 10),
@@ -376,20 +363,18 @@ class _DeliverySkeleton extends StatelessWidget {
                 SkeletonBox(width: 76, height: 24, radius: 999),
               ],
             ),
-            const SizedBox(height: 14),
-            const SkeletonLine(width: 140),
-            const SizedBox(height: 8),
-            SkeletonLine(width: short ? 110 : 180),
-            if (!short) ...[
-              const SizedBox(height: 16),
-              const Row(
-                children: [
-                  Expanded(child: SkeletonBox(height: 40, radius: 12)),
-                  SizedBox(width: 10),
-                  Expanded(child: SkeletonBox(height: 40, radius: 12)),
-                ],
-              ),
-            ],
+            SizedBox(height: 14),
+            SkeletonLine(width: 140),
+            SizedBox(height: 8),
+            SkeletonLine(width: 180),
+            SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(child: SkeletonBox(height: 40, radius: 12)),
+                SizedBox(width: 10),
+                Expanded(child: SkeletonBox(height: 40, radius: 12)),
+              ],
+            ),
           ],
         ),
       );

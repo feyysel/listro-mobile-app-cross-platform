@@ -1,10 +1,11 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../models.dart';
 import '../realtime.dart';
+import '../roles.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'order_detail_screen.dart';
@@ -23,8 +24,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
   List<OrderModel> _orders = [];
+  List<_DeliveryHistoryEntry> _deliveryEntries = [];
   String? _error;
   bool _searching = false;
+
+  bool get _isDelivery => (ApiClient.instance.user?.role ?? AppRole.customer) == AppRole.delivery;
 
   @override
   void initState() {
@@ -59,17 +63,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   Future<void> _load() async {
     try {
-      final orders = await ApiClient.instance.orders(
-        search: _searchController.text,
-        status: 'DELIVERED',
-        includePayments: true,
-      );
-      if (!mounted) return;
-      setState(() {
-        _orders = orders;
-        _error = null;
-        _searching = false;
-      });
+      if (_isDelivery) {
+        final deliveries = await ApiClient.instance.myDeliveries();
+        final q = _searchController.text.trim().toLowerCase();
+        final completed = deliveries.where((d) => d.isDone).toList();
+        final byOrder = <String, List<DeliveryModel>>{};
+        for (final d in completed) {
+          byOrder.putIfAbsent(d.orderId, () => <DeliveryModel>[]).add(d);
+        }
+        final entries = <_DeliveryHistoryEntry>[];
+        for (final group in byOrder.values) {
+          final hasPickup = group.any((d) => d.isPickup);
+          final hasReturn = group.any((d) => !d.isPickup);
+          final order = group.first.order;
+          final fullyCompletedByMe = hasPickup && hasReturn && (order?.status == 'DELIVERED');
+          if (fullyCompletedByMe) {
+            entries.add(_DeliveryHistoryEntry.order(group.first));
+          } else {
+            for (final d in group) {
+              entries.add(_DeliveryHistoryEntry.task(d));
+            }
+          }
+        }
+        final filtered = entries.where((e) {
+          if (q.isEmpty) return true;
+          final hay = '${e.bookingCode} ${e.title} ${e.orderId} ${e.subtitle}'.toLowerCase();
+          return hay.contains(q);
+        }).toList();
+        if (!mounted) return;
+        setState(() {
+          _deliveryEntries = filtered;
+          _orders = const [];
+          _error = null;
+          _searching = false;
+        });
+      } else {
+        final orders = await ApiClient.instance.orders(
+          search: _searchController.text,
+          status: 'DELIVERED',
+          includePayments: true,
+        );
+        if (!mounted) return;
+        setState(() {
+          _orders = orders;
+          _deliveryEntries = const [];
+          _error = null;
+          _searching = false;
+        });
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -86,9 +127,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDelivery = _isDelivery;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order history'),
+        title: Text(isDelivery ? 'Task history' : 'Order history'),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -103,7 +145,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search completed orders',
+                hintText: isDelivery ? 'Search completed tasks' : 'Search completed orders',
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
@@ -120,8 +162,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
               child: FutureBuilder<void>(
                 future: _loading,
                 builder: (context, snapshot) {
-                  final loading =
-                      snapshot.connectionState == ConnectionState.waiting && _orders.isEmpty;
+                  final loading = snapshot.connectionState == ConnectionState.waiting &&
+                      _orders.isEmpty &&
+                      _deliveryEntries.isEmpty;
+                  final empty = isDelivery ? _deliveryEntries.isEmpty : _orders.isEmpty;
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
                     children: [
@@ -136,35 +180,75 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             padding: EdgeInsets.only(bottom: 12),
                             child: _HistorySkeleton(),
                           ),
-                      if (!loading && !_searching && _orders.isEmpty)
-                        const Card(
+                      if (!loading && !_searching && empty)
+                        Card(
                           child: Padding(
-                            padding: EdgeInsets.all(28),
+                            padding: const EdgeInsets.all(28),
                             child: Column(
                               children: [
-                                Icon(Icons.history_rounded,
-                                    size: 42, color: AppColors.primary),
-                                SizedBox(height: 12),
-                                Text('No completed orders yet',
-                                    style: TextStyle(fontWeight: FontWeight.w800)),
-                                SizedBox(height: 6),
+                                const Icon(Icons.history_rounded, size: 42, color: AppColors.primary),
+                                const SizedBox(height: 12),
                                 Text(
-                                  'Delivered orders will appear here with their payments.',
+                                  isDelivery ? 'No completed tasks yet' : 'No completed orders yet',
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  isDelivery
+                                      ? 'Completed pickups and return deliveries will appear here.'
+                                      : 'Delivered orders will appear here with their payments.',
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      if (!loading && !_searching)
+                      if (!loading && !_searching && isDelivery)
+                        for (final entry in _deliveryEntries)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              child: ListTile(
+                                leading: Icon(entry.icon, color: AppColors.green),
+                                title: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(entry.bookingCode,
+                                          style: const TextStyle(fontWeight: FontWeight.w800)),
+                                    ),
+                                    StatusPill(status: entry.status),
+                                  ],
+                                ),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SizedBox(height: 4),
+                                    Text(entry.title),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      entry.subtitle,
+                                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                                    ),
+                                  ],
+                                ),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => OrderDetailScreen(orderId: entry.orderId),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                      if (!loading && !_searching && !isDelivery)
                         for (final order in _orders)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Card(
                               child: ListTile(
-                                leading: const Icon(Icons.check_circle_outline_rounded,
-                                    color: AppColors.green),
+                                leading: const Icon(Icons.check_circle_outline_rounded, color: AppColors.green),
                                 title: Row(
                                   children: [
                                     Expanded(
@@ -180,15 +264,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     const SizedBox(height: 4),
                                     Text(order.customerName.isEmpty
                                         ? '${order.itemCount} item(s)'
-                                        : '${order.customerName} · ${order.itemCount} item(s)'),
+                                        : '${order.customerName} ï¿½ ${order.itemCount} item(s)'),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${money(_paid(order), currency: order.currency)} paid · '
+                                      '${money(_paid(order), currency: order.currency)} paid ï¿½ '
                                       '${order.payments.where((payment) => payment.isCompleted).length}/'
-                                      '${order.payments.length} payments · '
+                                      '${order.payments.length} payments ï¿½ '
                                       '${shortDate(order.completedAt ?? order.placedAt)}',
-                                      style: const TextStyle(
-                                          color: AppColors.muted, fontSize: 11),
+                                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
                                     ),
                                   ],
                                 ),
@@ -214,6 +297,51 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
+class _DeliveryHistoryEntry {
+  final String orderId;
+  final String bookingCode;
+  final String title;
+  final String subtitle;
+  final String status;
+  final IconData icon;
+
+  const _DeliveryHistoryEntry({
+    required this.orderId,
+    required this.bookingCode,
+    required this.title,
+    required this.subtitle,
+    required this.status,
+    required this.icon,
+  });
+
+  factory _DeliveryHistoryEntry.task(DeliveryModel delivery) {
+    final isPickup = delivery.isPickup;
+    final customer = delivery.order?.customerName ?? '';
+    return _DeliveryHistoryEntry(
+      orderId: delivery.orderId,
+      bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
+      title: isPickup
+          ? (customer.isEmpty ? 'Pickup completed' : 'Pickup completed ï¿½ $customer')
+          : (customer.isEmpty ? 'Return delivery completed' : 'Return delivery completed ï¿½ $customer'),
+      subtitle: delivery.location.isEmpty ? 'Completed task' : delivery.location,
+      status: delivery.status,
+      icon: isPickup ? Icons.local_shipping_rounded : Icons.delivery_dining_rounded,
+    );
+  }
+
+  factory _DeliveryHistoryEntry.order(DeliveryModel delivery) {
+    final customer = delivery.order?.customerName ?? '';
+    return _DeliveryHistoryEntry(
+      orderId: delivery.orderId,
+      bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
+      title: customer.isEmpty ? 'Pickup & delivery completed' : 'Pickup & delivery completed ï¿½ $customer',
+      subtitle: 'Completed order',
+      status: 'DELIVERED',
+      icon: Icons.check_circle_outline_rounded,
+    );
+  }
+}
+
 class _HistorySkeleton extends StatelessWidget {
   const _HistorySkeleton();
 
@@ -234,3 +362,4 @@ class _HistorySkeleton extends StatelessWidget {
     );
   }
 }
+
