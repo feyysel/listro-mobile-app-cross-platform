@@ -115,7 +115,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
         orderId: task.orderId,
         code: task.bookingCode ?? task.orderId,
         status: task.status,
-        detail: '${task.serviceName} Â· ${task.shoeCategory} Â· Qty ${task.quantity}',
+        detail: '${task.serviceName} · ${task.shoeCategory} · Qty ${task.quantity}',
       ),
     ).toList();
     final readyOrders = <String>{};
@@ -166,7 +166,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
                         else
-                          Text('${active.length} active Â· ${completed.length} finished',
+                          Text('${active.length} active · ${completed.length} finished',
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),
@@ -194,6 +194,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
                           items: liveOrders,
+                          loading: loading,
                           onTap: (orderId) => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => OrderDetailScreen(orderId: orderId),
@@ -321,7 +322,7 @@ class _TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              '${task.shoeCategory} Â· Qty ${task.quantity} Â· ${task.bookingCode ?? task.orderId}',
+              '${task.shoeCategory} · Qty ${task.quantity} · ${task.bookingCode ?? task.orderId}',
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             if (task.notes != null && task.notes!.isNotEmpty) ...[

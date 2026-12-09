@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Droplets, Play, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Loader, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, Skeleton, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch, post } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
@@ -145,13 +145,25 @@ export default function WashingPage() {
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <Card title="Queued" subtitle="Waiting for an operator">
-          <div className="stat-value">{tasks.filter((task) => task.status === 'PENDING').length}</div>
+          {loading ? (
+            <Skeleton width="35%" height={28} />
+          ) : (
+            <div className="stat-value">{tasks.filter((task) => task.status === 'PENDING').length}</div>
+          )}
         </Card>
         <Card title="In progress" subtitle="Currently on the bench">
-          <div className="stat-value" style={{ color: 'var(--brand)' }}>{active}</div>
+          {loading ? (
+            <Skeleton width="35%" height={28} />
+          ) : (
+            <div className="stat-value" style={{ color: 'var(--brand)' }}>{active}</div>
+          )}
         </Card>
         <Card title="Completed" subtitle="Ready for quality check">
-          <div className="stat-value" style={{ color: 'var(--green)' }}>{completed}</div>
+          {loading ? (
+            <Skeleton width="35%" height={28} />
+          ) : (
+            <div className="stat-value" style={{ color: 'var(--green)' }}>{completed}</div>
+          )}
         </Card>
       </div>
 
@@ -176,7 +188,20 @@ export default function WashingPage() {
 
       <Card title="Cleaning queue" subtitle={isManager ? 'All tasks in your branch scope' : 'Tasks assigned to you'} bodyClassName="table-wrap">
         {loading ? (
-          <Loader />
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Shoe</th>
+                <th>Customer</th>
+                <th>Operator</th>
+                <th>Status</th>
+                <th className="cell-right">Created</th>
+                <th className="cell-right">Action</th>
+              </tr>
+            </thead>
+            <SkeletonRows rows={7} columns={7} />
+          </table>
         ) : visible.length === 0 ? (
           <Empty
             title="Queue is clear"

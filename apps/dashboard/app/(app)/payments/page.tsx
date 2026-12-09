@@ -4,7 +4,7 @@ import { CheckCircle2, RotateCcw, Search, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart } from '@/components/Charts';
 import { OrderDrawer } from '@/components/OrderDrawer';
-import { Card, Empty, Loader, money, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, post } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { PaymentRecord } from '@/lib/types';
@@ -150,14 +150,32 @@ export default function PaymentsPage() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-        <Card title="Collected" subtitle="Completed payments"><div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div></Card>
-        <Card title="Transactions" subtitle="Completed count"><div className="stat-value">{revenue.count}</div></Card>
-        <Card title="Awaiting verification" subtitle="Pending records"><div className="stat-value" style={{ color: 'var(--amber)' }}>{pending}</div></Card>
+        <Card title="Collected" subtitle="Completed payments">
+          {loading && payments.length === 0 ? (
+            <Skeleton width="70%" height={28} />
+          ) : (
+            <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>
+          )}
+        </Card>
+        <Card title="Transactions" subtitle="Completed count">
+          {loading && payments.length === 0 ? (
+            <Skeleton width="40%" height={28} />
+          ) : (
+            <div className="stat-value">{revenue.count}</div>
+          )}
+        </Card>
+        <Card title="Awaiting verification" subtitle="Pending records">
+          {loading && payments.length === 0 ? (
+            <Skeleton width="35%" height={28} />
+          ) : (
+            <div className="stat-value" style={{ color: 'var(--amber)' }}>{pending}</div>
+          )}
+        </Card>
       </div>
 
       <div style={{ marginBottom: 18 }}>
         <Card title="Revenue by day" subtitle="Completed collections">
-          <RevenueChart byDay={revenue.byDay} />
+          {loading && payments.length === 0 ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
         </Card>
       </div>
 
@@ -181,8 +199,25 @@ export default function PaymentsPage() {
             </span>
           ) : null}
         </div>
-        {loading ? (
-          <Loader />
+        {loading && payments.length === 0 ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Method</th>
+                  <th>Reference</th>
+                  <th>Receipt</th>
+                  <th>Status</th>
+                  <th className="cell-right">Amount</th>
+                  <th className="cell-right">Date</th>
+                  <th className="cell-right">Action</th>
+                </tr>
+              </thead>
+              <SkeletonRows rows={6} columns={9} />
+            </table>
+          </div>
         ) : payments.length === 0 ? (
           <Empty title="No payments recorded" message="Payment activity appears here." />
         ) : filteredPayments.length === 0 ? (

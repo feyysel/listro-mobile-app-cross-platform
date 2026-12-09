@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
-import { Card, dateTime, Empty, Loader, money, StatusBadge, Toast } from '@/components/ui';
+import { Card, dateTime, Empty, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
@@ -85,7 +85,20 @@ export default function HistoryPage() {
 
       <Card title="Completed orders" subtitle="Click a row to view the full order and payment history" bodyClassName="table-wrap">
         {loading && !data ? (
-          <Loader />
+          <table>
+            <thead>
+              <tr>
+                <th>Booking</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Payments</th>
+                <th className="cell-right">Paid</th>
+                <th className="cell-right">Delivered</th>
+              </tr>
+            </thead>
+            <SkeletonRows rows={6} columns={7} />
+          </table>
         ) : !data || data.items.length === 0 ? (
           <Empty title="No completed orders" message="Delivered orders will appear here with their payments." />
         ) : (

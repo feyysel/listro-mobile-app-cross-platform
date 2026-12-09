@@ -2,7 +2,7 @@
 
 import { CheckCircle2, MapPin, Play, Search, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Loader, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { Delivery } from '@/lib/types';
@@ -137,7 +137,7 @@ export default function DeliveriesPage() {
 
       <div className="grid three">
         {loading ? (
-          <Card title="Loading" subtitle="Fetching routes"><Loader /></Card>
+          Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : visible.length === 0 ? (
           <Card title="No routes" subtitle="Nothing matches this filter">
             <Empty

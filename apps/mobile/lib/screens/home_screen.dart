@@ -65,6 +65,110 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _chooseService() async {
+    if (_services.isEmpty) {
+      await _load();
+      if (!mounted) return;
+    }
+    if (_services.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No cleaning services are available right now.')),
+        );
+      return;
+    }
+    final selected = await showModalBottomSheet<ServiceModel>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colors = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Choose a cleaning service',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pick the care level that fits this order.',
+                    style: TextStyle(
+                      color: colors.onSurface.withValues(alpha: 0.6),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _services.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final service = _services[index];
+                        return Card(
+                          margin: EdgeInsets.zero,
+                          child: ListTile(
+                            onTap: () => Navigator.of(sheetContext).pop(service),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            leading: CircleAvatar(
+                              backgroundColor: colors.primary.withValues(alpha: 0.12),
+                              child: Icon(Icons.cleaning_services_rounded, color: colors.primary),
+                            ),
+                            title: Text(
+                              service.name,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                service.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.35),
+                              ),
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  money(service.price),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                ),
+                                if (service.durationMinutes != null) ...[
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '~${service.durationMinutes} min',
+                                    style: const TextStyle(color: AppColors.teal, fontSize: 10),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null && mounted) await _openBooking(selected);
+  }
+
   Future<void> _openBooking(ServiceModel service) async {
     final created = await Navigator.of(context).push<OrderModel>(
       MaterialPageRoute(
@@ -121,7 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
             orderId: order.id,
             code: order.bookingCode,
             status: order.status,
-            detail: '${order.itemCount} item(s) Â· ${order.branchName}',
+            detail: '${order.itemCount} item(s) · ${order.branchName}',
             placedAt: order.placedAt,
             amount: order.totalAmount,
             currency: order.currency,
@@ -241,6 +345,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 value: '${activeOrders.length}',
                                 icon: Icons.local_mall_rounded,
                                 color: AppColors.primary,
+                                loading: loading,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -250,6 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 value: '$readyCount',
                                 icon: Icons.local_shipping_rounded,
                                 color: AppColors.teal,
+                                loading: loading,
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -259,6 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 value: '$deliveredCount',
                                 icon: Icons.check_circle_rounded,
                                 color: AppColors.green,
+                                loading: loading,
                               ),
                             ),
                           ],
@@ -268,6 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
                           items: liveOrders,
+                          loading: loading,
                           onSeeAll: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const OrdersScreen()),
                           ),
@@ -278,9 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         _QuickActions(
-                          onBook: () {
-                            if (_services.isNotEmpty) _openBooking(_services.first);
-                          },
+                          onBook: _chooseService,
                           onTrack: () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const OrdersScreen()),
                           ),
@@ -321,12 +427,14 @@ class _OverviewStat extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
+  final bool loading;
 
   const _OverviewStat({
     required this.label,
     required this.value,
     required this.icon,
     required this.color,
+    this.loading = false,
   });
 
   @override
@@ -344,7 +452,10 @@ class _OverviewStat extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: color),
           const SizedBox(height: 10),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          if (loading)
+            const SkeletonBox(width: 34, height: 22, radius: 6)
+          else
+            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 11)),
         ],

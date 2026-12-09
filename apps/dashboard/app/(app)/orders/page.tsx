@@ -3,7 +3,7 @@
 import { Boxes, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
-import { Card, dateTime, Empty, Loader, money, StatusBadge, Toast } from '@/components/ui';
+import { Card, dateTime, Empty, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
@@ -106,7 +106,20 @@ export default function OrdersPage() {
 
       <Card title="Order queue" subtitle="Click a row to inspect and act" bodyClassName="table-wrap">
         {loading && !data ? (
-          <Loader />
+          <table>
+            <thead>
+              <tr>
+                <th>Booking</th>
+                <th>Customer</th>
+                <th>Branch</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th className="cell-right">Total</th>
+                <th className="cell-right">Placed</th>
+              </tr>
+            </thead>
+            <SkeletonRows rows={8} columns={7} />
+          </table>
         ) : !data || data.items.length === 0 ? (
           <Empty title="No matching orders" message="Try a different status or search term." />
         ) : (

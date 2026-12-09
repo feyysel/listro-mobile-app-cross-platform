@@ -2,7 +2,7 @@
 
 import { Search, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Loader, money, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, money, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api } from '@/lib/api';
 
 interface CustomerRow {
@@ -68,7 +68,20 @@ export default function CustomersPage() {
 
       <Card title="Customer directory" subtitle="Sorted by most recent signup" bodyClassName="table-wrap">
         {loading && customers.length === 0 ? (
-          <Loader />
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th className="cell-right">Orders</th>
+                <th className="cell-right">Active</th>
+                <th className="cell-right">Lifetime value</th>
+                <th className="cell-right">Joined</th>
+              </tr>
+            </thead>
+            <SkeletonRows rows={6} columns={7} />
+          </table>
         ) : customers.length === 0 ? (
           <Empty title="No customers found" message="Try another search term." />
         ) : (

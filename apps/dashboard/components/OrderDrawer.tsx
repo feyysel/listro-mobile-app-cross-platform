@@ -22,7 +22,7 @@ import type {
   SessionUser,
   SupportContact,
 } from '@/lib/types';
-import { Card, dateTime, Empty, money, StatusBadge } from './ui';
+import { Card, dateTime, Empty, money, Skeleton, StatusBadge } from './ui';
 
 interface Employee {
   id: string;
@@ -284,10 +284,10 @@ export function OrderDrawer({
         <div className="drawer-header">
           <div>
             <div className="eyebrow">Order workspace</div>
-            <h2 className="title" style={{ fontSize: 24 }}>{order?.bookingCode ?? 'Loading…'}</h2>
+            <h2 className="title" style={{ fontSize: 24 }}>{order ? order.bookingCode : <Skeleton width={160} height={24} />}</h2>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              {order ? <StatusBadge status={order.status} /> : null}
-              {order ? <span className="cell-muted">{dateTime(order.placedAt)}</span> : null}
+              {order ? <StatusBadge status={order.status} /> : <Skeleton width={90} height={22} radius={999} />}
+              {order ? <span className="cell-muted">{dateTime(order.placedAt)}</span> : <Skeleton width={110} height={12} />}
             </div>
           </div>
           <button className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -295,7 +295,31 @@ export function OrderDrawer({
 
         <div className="drawer-body">
           {!order ? (
-            <div className="loader"><div><div className="spinner" />Fetching order…</div></div>
+            <div aria-hidden>
+              <div className="drawer-section">
+                <Skeleton width="40%" height={13} />
+                <div className="detail-grid" style={{ marginTop: 14 }}>
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <div className="detail-box" key={index}>
+                      <Skeleton width="45%" height={10} />
+                      <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="drawer-section">
+                <Skeleton width="25%" height={13} />
+                {Array.from({ length: 2 }).map((_, index) => (
+                  <div className="detail-box" key={index} style={{ marginTop: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                      <Skeleton width="45%" height={13} />
+                      <Skeleton width={64} height={13} />
+                    </div>
+                    <div style={{ marginTop: 8 }}><Skeleton width="65%" height={10} /></div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : (
             <>
               <div className="drawer-section">

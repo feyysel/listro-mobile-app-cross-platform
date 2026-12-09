@@ -159,6 +159,7 @@ class LiveOrderCard extends StatelessWidget {
   final List<LiveOrderItem> items;
   final ValueChanged<String> onTap;
   final VoidCallback? onSeeAll;
+  final bool loading;
 
   const LiveOrderCard({
     super.key,
@@ -167,6 +168,7 @@ class LiveOrderCard extends StatelessWidget {
     required this.items,
     required this.onTap,
     this.onSeeAll,
+    this.loading = false,
   });
 
   @override
@@ -209,7 +211,13 @@ class LiveOrderCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            if (items.isEmpty)
+            if (loading)
+              for (var index = 0; index < 3; index++)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: _LiveOrderSkeletonRow(),
+                )
+            else if (items.isEmpty)
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 decoration: BoxDecoration(
@@ -230,6 +238,47 @@ class LiveOrderCard extends StatelessWidget {
                 ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _LiveOrderSkeletonRow extends StatelessWidget {
+  const _LiveOrderSkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.onSurface.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SkeletonBox(width: 18, height: 18, radius: 6),
+              SizedBox(width: 8),
+              Expanded(child: SkeletonLine(width: 120)),
+              SkeletonBox(width: 76, height: 24, radius: 999),
+            ],
+          ),
+          SizedBox(height: 10),
+          SkeletonLine(),
+          SizedBox(height: 10),
+          SkeletonBox(height: 5, radius: 999),
+          SizedBox(height: 10),
+          Row(
+            children: [
+              SkeletonLine(width: 60),
+              Spacer(),
+              SkeletonLine(width: 70),
+            ],
+          ),
+        ],
       ),
     );
   }

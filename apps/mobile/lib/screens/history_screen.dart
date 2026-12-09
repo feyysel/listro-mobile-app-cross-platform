@@ -264,12 +264,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     const SizedBox(height: 4),
                                     Text(order.customerName.isEmpty
                                         ? '${order.itemCount} item(s)'
-                                        : '${order.customerName} ï¿½ ${order.itemCount} item(s)'),
+                                        : '${order.customerName} · ${order.itemCount} item(s)'),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${money(_paid(order), currency: order.currency)} paid ï¿½ '
+                                      '${money(_paid(order), currency: order.currency)} paid · '
                                       '${order.payments.where((payment) => payment.isCompleted).length}/'
-                                      '${order.payments.length} payments ï¿½ '
+                                      '${order.payments.length} payments · '
                                       '${shortDate(order.completedAt ?? order.placedAt)}',
                                       style: const TextStyle(color: AppColors.muted, fontSize: 11),
                                     ),
@@ -321,8 +321,8 @@ class _DeliveryHistoryEntry {
       orderId: delivery.orderId,
       bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
       title: isPickup
-          ? (customer.isEmpty ? 'Pickup completed' : 'Pickup completed ï¿½ $customer')
-          : (customer.isEmpty ? 'Return delivery completed' : 'Return delivery completed ï¿½ $customer'),
+          ? (customer.isEmpty ? 'Pickup completed' : 'Pickup completed · $customer')
+          : (customer.isEmpty ? 'Return delivery completed' : 'Return delivery completed · $customer'),
       subtitle: delivery.location.isEmpty ? 'Completed task' : delivery.location,
       status: delivery.status,
       icon: isPickup ? Icons.local_shipping_rounded : Icons.delivery_dining_rounded,
@@ -334,7 +334,7 @@ class _DeliveryHistoryEntry {
     return _DeliveryHistoryEntry(
       orderId: delivery.orderId,
       bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
-      title: customer.isEmpty ? 'Pickup & delivery completed' : 'Pickup & delivery completed ï¿½ $customer',
+      title: customer.isEmpty ? 'Pickup & delivery completed' : 'Pickup & delivery completed · $customer',
       subtitle: 'Completed order',
       status: 'DELIVERED',
       icon: Icons.check_circle_outline_rounded,
@@ -347,17 +347,22 @@ class _HistorySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 12, width: double.infinity),
-            SizedBox(height: 8),
-            SizedBox(height: 10, width: 140),
-          ],
-        ),
+    return const SkeletonCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SkeletonLine(width: 120),
+              Spacer(),
+              SkeletonBox(width: 76, height: 24, radius: 999),
+            ],
+          ),
+          SizedBox(height: 10),
+          SkeletonLine(width: 160),
+          SizedBox(height: 8),
+          SkeletonLine(width: 220),
+        ],
       ),
     );
   }

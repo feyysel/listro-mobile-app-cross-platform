@@ -3,7 +3,7 @@
 import { LogOut, Mail, MessageSquare, Phone, Save, Server, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Loader, Toast } from '@/components/ui';
+import { Card, Skeleton, Toast } from '@/components/ui';
 import { api, logout, patch } from '@/lib/api';
 import { useStoredUser } from '@/lib/session';
 import type { SessionUser, SupportContact } from '@/lib/types';
@@ -126,7 +126,16 @@ export default function SettingsPage() {
           action={<StatusBadge status={isAdmin ? 'ADMIN EDITABLE' : 'READ ONLY'} />}
         >
           {loadingContact ? (
-            <Loader label="Loading support contact…" />
+            <div className="grid three">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div className="field" key={index}>
+                  <Skeleton width="45%" height={11} />
+                  <div style={{ marginTop: 10 }}>
+                    <Skeleton width="100%" height={38} radius={10} />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : isAdmin ? (
             <form onSubmit={saveSupportContact}>
               <div className="grid three">

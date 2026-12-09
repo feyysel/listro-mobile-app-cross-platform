@@ -15,7 +15,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { MiniBars, RevenueChart, StatusDonut } from '@/components/Charts';
-import { Card, dateTime, Empty, Loader, money, StatusBadge, StatCard, Toast } from '@/components/ui';
+import { Card, dateTime, Empty, money, Skeleton, SkeletonBars, SkeletonList, SkeletonRows, StatusBadge, StatCard, Toast } from '@/components/ui';
 import { api, getStoredUser } from '@/lib/api';
 import { runSyncFeedback } from '@/lib/connectivity';
 import { useLiveRefresh } from '@/lib/realtime';
@@ -167,6 +167,7 @@ export default function DashboardPage() {
   const isOperator = role === 'OPERATOR';
   const isManagerOrAdmin = role === 'MANAGER' || role === 'ADMIN';
   const copy = role ? roleOverviewCopy[role] : roleOverviewCopy.ADMIN;
+  const pending = loading && !metrics;
 
   const operatorAssigned =
     (metrics?.washingCounts.PENDING ?? 0) + (metrics?.washingCounts.ASSIGNED ?? 0);
@@ -187,7 +188,9 @@ export default function DashboardPage() {
       }
       bodyClassName="live-order-body"
     >
-      {liveOrders.length === 0 ? (
+      {pending ? (
+        <SkeletonList rows={3} />
+      ) : liveOrders.length === 0 ? (
         <Empty
           title={isOperator ? 'No active cleaning tasks' : 'Nothing needs attention'}
           message={
@@ -221,9 +224,7 @@ export default function DashboardPage() {
     </Card>
   );
 
-  if (loading) return <Loader label="Preparing your workspace..." />;
-
-  if (!metrics) {
+  if (!loading && !metrics) {
     return (
       <div className="page-header">
         <div>
@@ -274,6 +275,7 @@ export default function DashboardPage() {
               value={operatorAssigned}
               hint="Pending or assigned to you"
               icon={<Package size={20} />}
+              loading={pending}
             />
             <StatCard
               label="In progress"
@@ -281,6 +283,7 @@ export default function DashboardPage() {
               hint="Currently on your bench"
               icon={<Droplets size={20} />}
               tone="teal"
+              loading={pending}
             />
             <StatCard
               label="Completed"
@@ -288,13 +291,15 @@ export default function DashboardPage() {
               hint="Cleaning tasks finished"
               icon={<CircleCheck size={20} />}
               tone="amber"
+              loading={pending}
             />
             <StatCard
               label="Aging tasks"
-              value={metrics.overdueTasks}
+              value={metrics?.overdueTasks ?? 0}
               hint="Older than 48 hours"
               icon={<Clock3 size={20} />}
               tone="rose"
+              loading={pending}
             />
           </>
         ) : (
@@ -302,29 +307,33 @@ export default function DashboardPage() {
             <StatCard
               label="Active orders"
               value={activeOrders}
-              hint={`${metrics.todayOrders} placed today`}
+              hint={`${metrics?.todayOrders ?? 0} placed today`}
               icon={<Package size={20} />}
+              loading={pending}
             />
             <StatCard
               label="Collected revenue"
-              value={money(metrics.collectedRevenue)}
-              hint={`${metrics.completedPayments} completed payments`}
+              value={money(metrics?.collectedRevenue ?? 0)}
+              hint={`${metrics?.completedPayments ?? 0} completed payments`}
               icon={<Banknote size={20} />}
               tone="teal"
+              loading={pending}
             />
             <StatCard
               label="Cleaning in progress"
-              value={metrics.washingCounts.WASHING_IN_PROGRESS ?? metrics.washingCounts.IN_PROGRESS ?? 0}
-              hint={`${metrics.overdueTasks} tasks older than 48h`}
+              value={metrics?.washingCounts.WASHING_IN_PROGRESS ?? metrics?.washingCounts.IN_PROGRESS ?? 0}
+              hint={`${metrics?.overdueTasks ?? 0} tasks older than 48h`}
               icon={<Droplets size={20} />}
               tone="amber"
+              loading={pending}
             />
             <StatCard
               label="Pickups in motion"
-              value={metrics.activePickups + metrics.activeReturns}
-              hint={`${metrics.failedDeliveries} failed deliveries`}
+              value={(metrics?.activePickups ?? 0) + (metrics?.activeReturns ?? 0)}
+              hint={`${metrics?.failedDeliveries ?? 0} failed deliveries`}
               icon={<Truck size={20} />}
               tone="rose"
+              loading={pending}
             />
           </>
         )}
@@ -335,41 +344,63 @@ export default function DashboardPage() {
       {isOperator ? (
         <div className="grid two" style={{ marginBottom: 18 }}>
           <Card title="My cleaning throughput" subtitle="Your task status snapshot">
-            <MiniBars
-              values={[
-                metrics.washingCounts.PENDING ?? 0,
-                metrics.washingCounts.ASSIGNED ?? 0,
-                operatorInProgress,
-                operatorCompleted,
-                metrics.orderCounts.READY_FOR_DELIVERY ?? 0,
-              ]}
-            />
-            <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-              Pending - Assigned - In progress - Completed - Ready for delivery
-            </div>
+            {pending ? (
+              <SkeletonBars bars={5} height={150} />
+            ) : (
+              <>
+                <MiniBars
+                  values={[
+                    metrics?.washingCounts.PENDING ?? 0,
+                    metrics?.washingCounts.ASSIGNED ?? 0,
+                    operatorInProgress,
+                    operatorCompleted,
+                    metrics?.orderCounts.READY_FOR_DELIVERY ?? 0,
+                  ]}
+                />
+                <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
+                  Pending - Assigned - In progress - Completed - Ready for delivery
+                </div>
+              </>
+            )}
           </Card>
           <Card title="What needs attention" subtitle="Keep the bench moving">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-              <span className="stat-icon teal"><Droplets size={19} /></span>
-              <div>
-                <strong>{operatorInProgress} item(s) in progress</strong>
-                <div className="cell-muted">Finish and mark items completed when done</div>
+            {pending ? (
+              <div style={{ display: 'grid', gap: 14 }}>
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <Skeleton width={40} height={40} radius={12} />
+                    <div style={{ flex: 1 }}>
+                      <Skeleton width="55%" height={13} />
+                      <div style={{ marginTop: 8 }}><Skeleton width="75%" height={10} /></div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-              <span className="stat-icon amber"><Clock3 size={19} /></span>
-              <div>
-                <strong>{metrics.overdueTasks} aging task(s)</strong>
-                <div className="cell-muted">Tasks older than 48 hours need review</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span className="stat-icon"><CircleCheck size={19} /></span>
-              <div>
-                <strong>{operatorCompleted} completed</strong>
-                <div className="cell-muted">Good progress on your assigned work</div>
-              </div>
-            </div>
+            ) : (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                  <span className="stat-icon teal"><Droplets size={19} /></span>
+                  <div>
+                    <strong>{operatorInProgress} item(s) in progress</strong>
+                    <div className="cell-muted">Finish and mark items completed when done</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                  <span className="stat-icon amber"><Clock3 size={19} /></span>
+                  <div>
+                    <strong>{metrics?.overdueTasks ?? 0} aging task(s)</strong>
+                    <div className="cell-muted">Tasks older than 48 hours need review</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="stat-icon"><CircleCheck size={19} /></span>
+                  <div>
+                    <strong>{operatorCompleted} completed</strong>
+                    <div className="cell-muted">Good progress on your assigned work</div>
+                  </div>
+                </div>
+              </>
+            )}
           </Card>
         </div>
       ) : (
@@ -377,12 +408,12 @@ export default function DashboardPage() {
           <Card
             title="Revenue trend"
             subtitle="Completed payments by day"
-            action={<span className="badge green">{money(revenue.total)} total</span>}
+            action={pending ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green">{money(revenue.total)} total</span>}
           >
-            <RevenueChart byDay={revenue.byDay} />
+            {pending ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
           </Card>
           <Card title="Order mix" subtitle="Current order status distribution">
-            <StatusDonut counts={metrics.orderCounts} />
+            {pending ? <SkeletonBars height={200} /> : <StatusDonut counts={metrics?.orderCounts ?? {}} />}
           </Card>
         </div>
       )}
@@ -394,7 +425,20 @@ export default function DashboardPage() {
           action={<Link className="link-button" href="/orders">Open orders ?</Link>}
           bodyClassName="table-wrap"
         >
-          {orders.length === 0 ? (
+          {pending ? (
+            <table>
+              <thead>
+                <tr>
+                  <th>Booking</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th className="cell-right">Total</th>
+                  <th className="cell-right">Placed</th>
+                </tr>
+              </thead>
+              <SkeletonRows rows={6} columns={5} />
+            </table>
+          ) : orders.length === 0 ? (
             <Empty title="No orders yet" message="Orders will appear here when available." />
           ) : (
             <table>
@@ -452,7 +496,19 @@ export default function DashboardPage() {
         ) : (
           <div className="grid" style={{ alignContent: 'start' }}>
             <Card title="Service demand" subtitle="Most requested services">
-              {services.length === 0 ? (
+              {pending ? (
+                <div style={{ display: 'grid', gap: 16 }}>
+                  {Array.from({ length: 4 }).map((_, index) => (
+                    <div key={index}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                        <Skeleton width="45%" height={12} />
+                        <Skeleton width={60} height={10} />
+                      </div>
+                      <div style={{ marginTop: 8 }}><Skeleton width="100%" height={8} radius={999} /></div>
+                    </div>
+                  ))}
+                </div>
+              ) : services.length === 0 ? (
                 <Empty title="No service data" message="Service demand appears after the first orders." />
               ) : (
                 services.slice(0, 5).map((service) => (
@@ -473,44 +529,66 @@ export default function DashboardPage() {
             </Card>
 
             <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
-              <MiniBars
-                values={[
-                  metrics.washingCounts.PENDING ?? 0,
-                  metrics.washingCounts.ASSIGNED ?? 0,
-                  metrics.washingCounts.IN_PROGRESS ?? 0,
-                  metrics.washingCounts.COMPLETED ?? 0,
-                  metrics.orderCounts.READY_FOR_DELIVERY ?? 0,
-                ]}
-              />
-              <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-                Pending - Assigned - In progress - Completed - Ready
-              </div>
+              {pending ? (
+                <SkeletonBars bars={5} height={150} />
+              ) : (
+                <>
+                  <MiniBars
+                    values={[
+                      metrics?.washingCounts.PENDING ?? 0,
+                      metrics?.washingCounts.ASSIGNED ?? 0,
+                      metrics?.washingCounts.IN_PROGRESS ?? 0,
+                      metrics?.washingCounts.COMPLETED ?? 0,
+                      metrics?.orderCounts.READY_FOR_DELIVERY ?? 0,
+                    ]}
+                  />
+                  <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
+                    Pending - Assigned - In progress - Completed - Ready
+                  </div>
+                </>
+              )}
             </Card>
 
             <Card title="Team rhythm" subtitle="What needs attention now">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <span className="stat-icon teal"><CircleCheck size={19} /></span>
-                <div>
-                  <strong>{metrics.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
-                  <div className="cell-muted">Waiting for return dispatch</div>
+              {pending ? (
+                <div style={{ display: 'grid', gap: 14 }}>
+                  {Array.from({ length: isManagerOrAdmin ? 3 : 2 }).map((_, index) => (
+                    <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <Skeleton width={40} height={40} radius={12} />
+                      <div style={{ flex: 1 }}>
+                        <Skeleton width="55%" height={13} />
+                        <div style={{ marginTop: 8 }}><Skeleton width="70%" height={10} /></div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <span className="stat-icon amber"><Clock3 size={19} /></span>
-                <div>
-                  <strong>{metrics.overdueTasks} aging tasks</strong>
-                  <div className="cell-muted">Review the cleaning queue</div>
-                </div>
-              </div>
-              {isManagerOrAdmin ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span className="stat-icon rose"><Truck size={19} /></span>
-                  <div>
-                    <strong>{metrics.failedDeliveries} failed deliveries</strong>
-                    <div className="cell-muted">Needs follow-up with customers</div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <span className="stat-icon teal"><CircleCheck size={19} /></span>
+                    <div>
+                      <strong>{metrics?.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
+                      <div className="cell-muted">Waiting for return dispatch</div>
+                    </div>
                   </div>
-                </div>
-              ) : null}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <span className="stat-icon amber"><Clock3 size={19} /></span>
+                    <div>
+                      <strong>{metrics?.overdueTasks ?? 0} aging tasks</strong>
+                      <div className="cell-muted">Review the cleaning queue</div>
+                    </div>
+                  </div>
+                  {isManagerOrAdmin ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <span className="stat-icon rose"><Truck size={19} /></span>
+                      <div>
+                        <strong>{metrics?.failedDeliveries ?? 0} failed deliveries</strong>
+                        <div className="cell-muted">Needs follow-up with customers</div>
+                      </div>
+                    </div>
+                  ) : null}
+                </>
+              )}
             </Card>
           </div>
         )}

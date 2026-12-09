@@ -3,7 +3,7 @@
 import { BarChart3, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart, StatusDonut } from '@/components/Charts';
-import { Card, Empty, Loader, money, StatusBadge, Toast } from '@/components/ui';
+import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { DashboardMetrics } from '@/lib/types';
 
@@ -45,8 +45,6 @@ export default function ReportsPage() {
       .finally(() => setLoading(false));
   }, [notify]);
 
-  if (loading || !metrics) return <Loader label="Building reports…" />;
-
   return (
     <>
       <div className="page-header">
@@ -58,24 +56,37 @@ export default function ReportsPage() {
       </div>
 
       <div className="stat-grid">
-        <Card title="Gross collections" subtitle="Completed payments"><div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div></Card>
-        <Card title="Transactions" subtitle="Verified payments"><div className="stat-value">{revenue.count}</div></Card>
-        <Card title="Orders delivered" subtitle="Fulfilled successfully"><div className="stat-value">{metrics.orderCounts.DELIVERED ?? 0}</div></Card>
-        <Card title="Failed deliveries" subtitle="Needs attention"><div className="stat-value" style={{ color: 'var(--rose)' }}>{metrics.failedDeliveries}</div></Card>
+        <Card title="Gross collections" subtitle="Completed payments">
+          {loading ? <Skeleton width="70%" height={28} /> : <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>}
+        </Card>
+        <Card title="Transactions" subtitle="Verified payments">
+          {loading ? <Skeleton width="40%" height={28} /> : <div className="stat-value">{revenue.count}</div>}
+        </Card>
+        <Card title="Orders delivered" subtitle="Fulfilled successfully">
+          {loading ? <Skeleton width="45%" height={28} /> : <div className="stat-value">{metrics?.orderCounts.DELIVERED ?? 0}</div>}
+        </Card>
+        <Card title="Failed deliveries" subtitle="Needs attention">
+          {loading ? <Skeleton width="35%" height={28} /> : <div className="stat-value" style={{ color: 'var(--rose)' }}>{metrics?.failedDeliveries ?? 0}</div>}
+        </Card>
       </div>
 
       <div className="grid two" style={{ marginBottom: 18 }}>
-        <Card title="Revenue trend" subtitle="Daily completed payments" action={<span className="badge green"><TrendingUp size={12} /> {money(revenue.total)}</span>}>
-          <RevenueChart byDay={revenue.byDay} />
+        <Card title="Revenue trend" subtitle="Daily completed payments" action={loading ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green"><TrendingUp size={12} /> {money(revenue.total)}</span>}>
+          {loading ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
         </Card>
         <Card title="Order status" subtitle="Current book distribution">
-          <StatusDonut counts={metrics.orderCounts} />
+          {loading ? <SkeletonBars height={200} /> : <StatusDonut counts={metrics?.orderCounts ?? {}} />}
         </Card>
       </div>
 
       <div className="grid two">
         <Card title="Service performance" subtitle="Demand and revenue by service" bodyClassName="table-wrap">
-          {services.length === 0 ? (
+          {loading ? (
+            <table>
+              <thead><tr><th>Service</th><th className="cell-right">Orders</th><th className="cell-right">Revenue</th></tr></thead>
+              <SkeletonRows rows={5} columns={3} />
+            </table>
+          ) : services.length === 0 ? (
             <Empty title="No services yet" message="Service performance appears after orders." />
           ) : (
             <table>
@@ -94,7 +105,12 @@ export default function ReportsPage() {
         </Card>
 
         <Card title="Team workload" subtitle="Completed work by employee" bodyClassName="table-wrap">
-          {workload.length === 0 ? (
+          {loading ? (
+            <table>
+              <thead><tr><th>Employee</th><th>Role</th><th className="cell-right">Deliveries</th><th className="cell-right">Cleaning</th></tr></thead>
+              <SkeletonRows rows={5} columns={4} />
+            </table>
+          ) : workload.length === 0 ? (
             <Empty title="No completed work yet" message="Workload appears as tasks are finished." />
           ) : (
             <table>
@@ -116,14 +132,27 @@ export default function ReportsPage() {
 
       <div style={{ marginTop: 18 }}>
         <Card title="Payment methods" subtitle="Collected value by method">
-          <div className="grid three">
-            {Object.entries(revenue.byMethod).map(([method, amount]) => (
-              <div className="detail-box" key={method}>
-                <span>{method.replaceAll('_', ' ')}</span>
-                <strong>{money(amount)}</strong>
-              </div>
-            ))}
-          </div>
+          {loading ? (
+            <div className="grid three">
+              {Array.from({ length: 3 }).map((_, index) => (
+                <div className="detail-box" key={index}>
+                  <Skeleton width="55%" height={11} />
+                  <div style={{ marginTop: 8 }}><Skeleton width="70%" height={16} /></div>
+                </div>
+              ))}
+            </div>
+          ) : Object.keys(revenue.byMethod).length === 0 ? (
+            <Empty title="No completed payments" message="Collected value appears by payment method." />
+          ) : (
+            <div className="grid three">
+              {Object.entries(revenue.byMethod).map(([method, amount]) => (
+                <div className="detail-box" key={method}>
+                  <span>{method.replaceAll('_', ' ')}</span>
+                  <strong>{money(amount)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
       </div>
       {toast ? <Toast {...toast} /> : null}

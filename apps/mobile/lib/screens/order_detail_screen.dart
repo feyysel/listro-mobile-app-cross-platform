@@ -658,7 +658,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${payment.method.replaceAll('_', ' ')} A� ${payment.reference ?? 'No reference'}',
+                            '${payment.method.replaceAll('_', ' ')} · ${payment.reference ?? 'No reference'}',
                             style: const TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
                           const SizedBox(height: 6),

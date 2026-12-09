@@ -131,7 +131,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
           item.isPickup ? 'Pickup' : 'Return delivery',
           item.order?.customerName ?? item.assigneeName ?? '',
           item.location,
-        ].where((value) => value.isNotEmpty).join(' � '),
+        ].where((value) => value.isNotEmpty).join(' · '),
         amount: item.order?.totalAmount,
         currency: item.order?.currency ?? 'ETB',
       ),
@@ -204,6 +204,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
                           items: liveOrders,
+                          loading: loading,
                           onTap: (orderId) => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => OrderDetailScreen(orderId: orderId),

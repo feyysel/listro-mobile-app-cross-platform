@@ -2,7 +2,7 @@
 
 import { KeyRound, Power, Users } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Loader, StatusBadge, Toast } from '@/components/ui';
+import { Card, Empty, SkeletonCard, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useStoredUser } from '@/lib/session';
 import type { Role, SessionUser } from '@/lib/types';
@@ -157,7 +157,7 @@ export default function TeamPage() {
 
       <div className="grid three">
         {loading ? (
-          <Card title="Loading" subtitle="Fetching team"><Loader /></Card>
+          Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : employees.length === 0 ? (
           <Card title="No team members" subtitle="Add employees from the API"><Empty title="Empty team" message="Employee accounts will appear here." /></Card>
         ) : (

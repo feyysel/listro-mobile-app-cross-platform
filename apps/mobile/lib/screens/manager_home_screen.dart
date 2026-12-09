@@ -227,6 +227,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
                           items: liveOrders,
+                          loading: loading,
                           onTap: (orderId) => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => OrderDetailScreen(orderId: orderId),
