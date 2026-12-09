@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Roles } from '../../common/decorators.js';
@@ -58,5 +58,12 @@ export class ServicesController {
     @Body({ schema: updateSchema }) body: Partial<z.infer<typeof createSchema>>,
   ) {
     return this.servicesService.update(id, body, user.id);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Remove a cleaning service from the customer catalog' })
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.servicesService.deactivate(id, user.id);
   }
 }

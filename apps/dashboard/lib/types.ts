@@ -104,6 +104,23 @@ export interface SupportContact {
   verificationNote: string;
 }
 
+export interface CleaningService {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  estimatedDurationMinutes: number | null;
+  createdAt: string;
+  updatedAt: string;
+  branchServices: Array<{
+    id: string;
+    branchId: string;
+    price: string | number;
+    isActive: boolean;
+    branch: { id: string; name: string; code: string };
+  }>;
+}
+
 export interface DashboardMetrics {
   orderCounts: Record<string, number>;
   todayOrders: number;

@@ -14,6 +14,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Tag,
   Truck,
   Users,
   X,
@@ -64,6 +65,7 @@ const mainNav: NavItem[] = [
 
 const manageNav: NavItem[] = [
   { label: 'Customers', href: '/customers', icon: CircleUserRound, roles: ['ADMIN'] },
+  { label: 'Services', href: '/services', icon: Tag, roles: ['ADMIN'] },
   { label: 'Team', href: '/team', icon: Users, roles: ['MANAGER', 'ADMIN'] },
   { label: 'Reports', href: '/reports', icon: BarChart3, roles: ['MANAGER', 'ADMIN'] },
   { label: 'Settings', href: '/settings', icon: Settings },

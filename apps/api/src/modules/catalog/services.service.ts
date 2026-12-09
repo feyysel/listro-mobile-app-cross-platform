@@ -134,4 +134,22 @@ export class ServicesService {
     });
     return service;
   }
+
+  async deactivate(id: string, actorUserId: string) {
+    const existing = await this.findOne(id);
+    const service = await this.prisma.service.update({
+      where: { id },
+      data: { isActive: false },
+    });
+
+    await this.auditService.record({
+      actorUserId,
+      action: 'SERVICE_DEACTIVATE',
+      entityType: 'Service',
+      entityId: id,
+      description: 'Cleaning service removed from the customer catalog',
+      metadata: { name: existing.name },
+    });
+    return service;
+  }
 }
