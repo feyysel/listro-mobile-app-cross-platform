@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../realtime.dart';
 import '../roles.dart';
 import 'delivery_home_screen.dart';
@@ -82,6 +83,7 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final role = ApiClient.instance.user?.role ?? AppRole.customer;
     final pages = <Widget>[
       _homeFor(role),
@@ -96,19 +98,27 @@ class _MainShellState extends State<MainShell> {
         currentIndex: _index,
         onTap: (index) => setState(() => _index = index),
         items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Home'),
-          const BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_rounded), label: 'Orders'),
-          const BottomNavigationBarItem(icon: Icon(Icons.history_rounded), label: 'History'),
+          BottomNavigationBarItem(icon: const Icon(Icons.home_rounded), label: s.t('Home', 'መነሻ')),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: s.t('Orders', 'ትዕዛዞች'),
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.history_rounded),
+            label: s.t('History', 'ታሪክ'),
+          ),
           BottomNavigationBarItem(
             icon: Badge(
               label: Text('$_unread'),
               isLabelVisible: _unread > 0,
               child: const Icon(Icons.notifications_rounded),
             ),
-            label: 'Updates',
+            label: s.t('Updates', 'ማሳወቂያዎች'),
           ),
-          const BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Profile'),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.person_rounded),
+            label: s.t('Profile', 'መገለጫ'),
+          ),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'connectivity.dart';
+import 'localization.dart';
 import 'models.dart';
 import 'roles.dart';
 import 'theme.dart';
@@ -417,6 +418,7 @@ class SupportContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Card(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
@@ -424,9 +426,9 @@ class SupportContactCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Need help?',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            Text(
+              s.t('Need help?', 'እርዳታ ይፈልጋሉ?'),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
             const SizedBox(height: 6),
             Text(

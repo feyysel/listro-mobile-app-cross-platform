@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -12,11 +13,13 @@ import { UserRole, UserStatus } from '../../generated/prisma/client.js';
 import { hashPassword, verifyPassword } from '../../common/password.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type {
+  ChangePasswordDto,
   EmailDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
   RefreshDto,
+  UpdateProfileDto,
 } from './auth.schemas.js';
 import { TokensService } from './tokens.service.js';
 
@@ -211,6 +214,81 @@ export class AuthService {
       entityType: 'User',
       entityId: stored.userId,
       description: 'Password reset completed',
+      ...context,
+    });
+
+    return { success: true };
+  }
+
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto,
+    context: RequestContext = {},
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
+        ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        role: true,
+      },
+    });
+
+    await this.auditService.record({
+      actorUserId: userId,
+      action: 'AUTH_PROFILE_UPDATE',
+      entityType: 'User',
+      entityId: userId,
+      description: 'Account profile updated',
+      ...context,
+    });
+
+    return updated;
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    context: RequestContext = {},
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true, status: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (!user.passwordHash) {
+      throw new BadRequestException('This account cannot change its password');
+    }
+
+    const valid = await verifyPassword(dto.currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const passwordHash = await hashPassword(dto.newPassword);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+    await this.tokensService.revokeAllForUser(userId);
+
+    await this.auditService.record({
+      actorUserId: userId,
+      action: 'AUTH_PASSWORD_CHANGED',
+      entityType: 'User',
+      entityId: userId,
+      description: 'Account password changed',
       ...context,
     });
 

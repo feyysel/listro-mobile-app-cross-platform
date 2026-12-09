@@ -1,9 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
 import 'connectivity.dart';
+import 'localization.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/splash_screen.dart';
@@ -21,6 +23,7 @@ Future<void> main() async {
   ErrorWidget.builder = (_) => const _UnexpectedError();
   await ApiClient.instance.init();
   await AppThemeController.init();
+  await AppLanguageController.init();
   ConnectivityService.instance.start();
   runApp(const ListroApp());
 }
@@ -69,15 +72,29 @@ class ListroApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: AppThemeController.mode,
       builder: (context, mode, _) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'Listro',
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeMode: mode,
-          home: SplashScreen(
-            next: ApiClient.instance.isSignedIn ? const MainShell() : const LoginScreen(),
-          ),
+        return ValueListenableBuilder<String>(
+          valueListenable: AppLanguageController.code,
+          builder: (context, languageCode, _) {
+            return MaterialApp(
+              debugShowCheckedModeBanner: false,
+              title: 'Listro',
+              locale: Locale(languageCode),
+              supportedLocales: const [Locale('en'), Locale('am')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              themeMode: mode,
+              home: SplashScreen(
+                next: ApiClient.instance.isSignedIn
+                    ? const MainShell()
+                    : const LoginScreen(),
+              ),
+            );
+          },
         );
       },
     );

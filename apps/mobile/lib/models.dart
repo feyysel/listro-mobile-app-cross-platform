@@ -4,6 +4,7 @@ class SessionUser {
   final String lastName;
   final String email;
   final String role;
+  final String phone;
   final String? customerId;
   final String? employeeId;
   final List<String> branchIds;
@@ -14,6 +15,7 @@ class SessionUser {
     required this.lastName,
     required this.email,
     required this.role,
+    this.phone = '',
     this.customerId,
     this.employeeId,
     this.branchIds = const [],
@@ -28,6 +30,7 @@ class SessionUser {
       lastName: json['lastName'] as String? ?? '',
       email: json['email'] as String? ?? '',
       role: json['role'] as String? ?? 'CUSTOMER',
+      phone: json['phone'] as String? ?? '',
       customerId: json['customerId'] as String?,
       employeeId: json['employeeId'] as String?,
       branchIds: (json['branchIds'] as List<dynamic>? ?? [])
@@ -42,6 +45,7 @@ class SessionUser {
         'lastName': lastName,
         'email': email,
         'role': role,
+        'phone': phone,
         'customerId': customerId,
         'employeeId': employeeId,
         'branchIds': branchIds,

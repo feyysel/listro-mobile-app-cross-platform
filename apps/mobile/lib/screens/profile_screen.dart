@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
+import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'about_screen.dart';
+import 'change_password_screen.dart';
+import 'edit_profile_screen.dart';
+import 'privacy_security_screen.dart';
+import 'support_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,19 +20,20 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _logout() async {
+    final s = AppStrings.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('You can sign back in any time.'),
+        title: Text(s.t('Sign out?', 'ውጣ?')),
+        content: Text(s.t('You can sign back in any time.', 'በማንኛውም ጊዜ እንደገና መግባት ይችላሉ።')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Stay'),
+            child: Text(s.t('Stay', 'ቈይ')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out'),
+            child: Text(s.t('Sign out', 'ውጣ')),
           ),
         ],
       ),
@@ -34,13 +42,103 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await ApiClient.instance.logout();
   }
 
+  Future<void> _openEditProfile() async {
+    final updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+    );
+    if (updated == true && mounted) setState(() {});
+  }
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  Future<void> _chooseLanguage() async {
+    final current = AppLanguageController.code.value;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final s = AppStrings.of(sheetContext);
+        final colors = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  s.t('Choose language', 'ቋንቋ ይምረጡ'),
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  s.t(
+                    'Use English or Amharic across your profile.',
+                    'በመገለጫዎ ውስጥ እንግሊዝኛ ወይም አማርኛ ይጠቀሙ።',
+                  ),
+                  style: TextStyle(
+                    color: colors.onSurface.withValues(alpha: 0.6),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  child: Column(
+                    children: [
+                      for (var index = 0; index < appLanguages.length; index++) ...[
+                        if (index > 0) const Divider(height: 1),
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: colors.primary.withValues(alpha: 0.12),
+                            child: Text(
+                              appLanguages[index].code.toUpperCase(),
+                              style: TextStyle(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            appLanguages[index].nativeName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(appLanguages[index].englishName),
+                          trailing: current == appLanguages[index].code
+                              ? Icon(Icons.check_circle_rounded, color: colors.primary)
+                              : null,
+                          onTap: () => Navigator.of(sheetContext).pop(appLanguages[index].code),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null) await AppLanguageController.setLanguage(selected);
+  }
+
+  String _initials(SessionUser? user) {
+    final first = user?.firstName.trim() ?? '';
+    final last = user?.lastName.trim() ?? '';
+    final initials = '${first.isNotEmpty ? first[0] : ''}${last.isNotEmpty ? last[0] : ''}';
+    return initials.isEmpty ? 'L' : initials.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final user = ApiClient.instance.user;
     final dark = AppThemeController.isDark(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(s.t('Profile', 'መገለጫ')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -67,7 +165,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   radius: 32,
                   backgroundColor: Colors.white.withValues(alpha: 0.16),
                   child: Text(
-                    '${user?.firstName[0] ?? 'L'}${user?.lastName[0] ?? ''}',
+                    _initials(user),
                     style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
                   ),
                 ),
@@ -77,7 +175,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        user?.fullName ?? 'Listro customer',
+                        user?.fullName ?? s.t('Listro customer', 'የሊስትሮ ደንበኛ'),
                         style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 4),
@@ -104,53 +202,101 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 22),
-          const Text('Account', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          _SectionTitle(s.t('Account', 'መለያ')),
           Card(
             child: Column(
               children: [
-                const ListTile(
-                  leading: Icon(Icons.badge_outlined, color: AppColors.primary),
-                  title: Text('Customer ID'),
-                  subtitle: Text('Managed securely by Listro'),
+                ListTile(
+                  leading: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                  title: Text(s.t('Edit profile', 'መገለጫ አስተካክል')),
+                  subtitle: Text(s.t('Update your name and phone number', 'ስምዎን እና ስልክ ቁጥርዎን ያዘምኑ')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openEditProfile,
                 ),
                 const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.lock_reset_rounded, color: AppColors.primary),
+                  title: Text(s.t('Change password', 'የይለፍ ቃል ቀይር')),
+                  subtitle: Text(s.t('Keep your account secure', 'መለያዎን ደህንነቱ የተጠበቀ ያድርጉ')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _open(const ChangePasswordScreen()),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          _SectionTitle(s.t('Preferences', 'ምርጫዎች')),
+          Card(
+            child: Column(
+              children: [
                 SwitchListTile(
                   secondary: Icon(
                     dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     color: AppColors.primary,
                   ),
-                  title: const Text('Dark mode'),
-                  subtitle: const Text('Switch between light and dark appearance'),
+                  title: Text(s.t('Dark mode', 'ጨለማ ገጽታ')),
+                  subtitle: Text(
+                    s.t('Switch between light and dark appearance', 'በብሩህ እና ጨለማ ገጽታ መካከል ይቀያይሩ'),
+                  ),
                   value: dark,
                   onChanged: (_) => AppThemeController.setMode(
                     dark ? ThemeMode.light : ThemeMode.dark,
                   ),
                 ),
                 const Divider(height: 1),
-                const ListTile(
-                  leading: Icon(Icons.shield_outlined, color: AppColors.teal),
-                  title: Text('Privacy & security'),
-                  subtitle: Text('Your data is protected'),
+                ListTile(
+                  leading: const Icon(Icons.translate_rounded, color: AppColors.teal),
+                  title: Text(s.t('Language', 'ቋንቋ')),
+                  subtitle: Text(
+                    AppLanguageController.labelFor(AppLanguageController.code.value),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _chooseLanguage,
                 ),
               ],
             ),
           ),
           const SizedBox(height: 22),
-          const Text('About', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          const Card(
+          _SectionTitle(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
+          Card(
             child: ListTile(
-              leading: Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
-              title: Text('Listro for customers'),
-              subtitle: Text('Premium shoe care, tracked end to end.'),
+              leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
+              title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
+              subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና መረጃዎን እንዴት እንጠብቃለን')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const PrivacySecurityScreen()),
+            ),
+          ),
+          const SizedBox(height: 22),
+          _SectionTitle(s.t('About', 'ስለ አፕሊኬሽኑ')),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
+              title: Text(s.t('About Listro', 'ስለ ሊስትሮ')),
+              subtitle: Text(s.t('Our story, features and app details', 'ታሪካችን፣ ባህሪያት እና የአፕሊኬሽኑ መረጃ')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const AboutScreen()),
+            ),
+          ),
+          const SizedBox(height: 22),
+          _SectionTitle(s.t('Support', 'ድጋፍ')),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.support_agent_rounded, color: AppColors.amber),
+              title: Text(s.t('Help & support', 'እርዳታ እና ድጋፍ')),
+              subtitle: Text(s.t('FAQs and ways to reach our team', 'ተደጋጋሚ ጥያቄዎች እና ቡድናችንን የሚያገኙበት መንገድ')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _open(const SupportScreen()),
             ),
           ),
           const SizedBox(height: 28),
           OutlinedButton.icon(
             onPressed: _logout,
             icon: const Icon(Icons.logout_rounded, color: AppColors.rose),
-            label: const Text('Sign out', style: TextStyle(color: AppColors.rose)),
+            label: Text(
+              s.t('Sign out', 'ውጣ'),
+              style: const TextStyle(color: AppColors.rose),
+            ),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               side: const BorderSide(color: AppColors.rose),
@@ -159,6 +305,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String title;
+
+  const _SectionTitle(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     );
   }
 }

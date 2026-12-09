@@ -87,6 +87,7 @@ class ApiClient {
       'lastName': me['lastName'],
       'email': me['email'],
       'role': me['role'],
+      'phone': me['phone'],
       'customerId': customer?['id'],
       'employeeId': employee?['id'],
       'branchIds': memberships
@@ -311,6 +312,40 @@ class ApiClient {
       result['refreshToken'] as String?,
       result,
     );
+  }
+
+  Future<SessionUser?> refreshMe() async {
+    if (!isSignedIn) return null;
+    final me = await get('/me') as Map<String, dynamic>;
+    final user = SessionUser.fromJson(_sessionUserFromMe(me));
+    _user = user;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    sessionRevision.value++;
+    return user;
+  }
+
+  Future<void> updateProfile({
+    required String firstName,
+    String? lastName,
+    String? phone,
+  }) async {
+    await patch('/me', {
+      'firstName': firstName,
+      if (lastName != null) 'lastName': lastName,
+      if (phone != null && phone.isNotEmpty) 'phone': phone,
+    });
+    await refreshMe();
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await post('/auth/change-password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
   }
 
   Future<List<ServiceModel>> services() async {

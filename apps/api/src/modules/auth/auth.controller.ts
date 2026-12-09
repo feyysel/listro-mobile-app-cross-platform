@@ -1,20 +1,24 @@
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req } from '@nestjs/common';
 import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Public } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { AuthService, RequestContext } from './auth.service.js';
 import {
+  changePasswordSchema,
   emailSchema,
   loginSchema,
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  type ChangePasswordDto,
   type EmailDto,
   type LoginDto,
   type RefreshDto,
   type RegisterDto,
   type ResetPasswordDto,
+  type UpdateProfileDto,
 } from './auth.schemas.js';
 
 interface HttpRequest {
@@ -74,6 +78,18 @@ export class AuthController {
     return this.authService.logout(body.refreshToken, user.id);
   }
 
+  @Post('change-password')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Change the signed-in account password' })
+  changePassword(
+    @Body({ schema: changePasswordSchema }) body: ChangePasswordDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: HttpRequest,
+  ) {
+    return this.authService.changePassword(user.id, body, contextOf(request));
+  }
+
   @Post('forgot-password')
   @Public()
   @HttpCode(202)
@@ -105,5 +121,15 @@ export class MeController {
   @ApiOperation({ summary: 'Get the signed-in user profile and permissions' })
   me(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.me(user.id);
+  }
+
+  @Patch()
+  @ApiOperation({ summary: 'Update the signed-in account profile' })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: updateProfileSchema }) body: UpdateProfileDto,
+    @Req() request: HttpRequest,
+  ) {
+    return this.authService.updateProfile(user.id, body, contextOf(request));
   }
 }
