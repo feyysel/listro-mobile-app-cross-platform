@@ -107,20 +107,21 @@ export class EmployeesController {
   @Get()
   @ApiOperation({ summary: 'Search employees with pagination and filters' })
   findAll(
+    @CurrentUser() user: AuthenticatedUser,
     @Query({ schema: employeeListSchema })
     query: z.infer<typeof employeeListSchema>,
   ) {
-    return this.employeesService.findAll(query);
+    return this.employeesService.findAll(query, user);
   }
 
   @Post()
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Create an employee account' })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: employeeSchema }) body: z.infer<typeof employeeSchema>,
   ) {
-    return this.employeesService.create(body, user.id);
+    return this.employeesService.create(body, user);
   }
 
   @Patch(':id')

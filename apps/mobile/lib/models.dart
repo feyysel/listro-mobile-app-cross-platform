@@ -123,6 +123,7 @@ class OrderModel {
   final DateTime placedAt;
   final DateTime? completedAt;
   final String customerName;
+  final String customerPhone;
   final String branchName;
   final int itemCount;
   final List<OrderItemModel> items;
@@ -138,6 +139,7 @@ class OrderModel {
     required this.placedAt,
     this.completedAt,
     required this.customerName,
+    this.customerPhone = '',
     required this.branchName,
     required this.itemCount,
     this.items = const [],
@@ -164,6 +166,7 @@ class OrderModel {
       completedAt: DateTime.tryParse(json['completedAt']?.toString() ?? ''),
       customerName:
           '${customerUser['firstName'] ?? ''} ${customerUser['lastName'] ?? ''}'.trim(),
+      customerPhone: customerUser['phone'] as String? ?? '',
       branchName: branch['name'] as String? ?? 'Branch assignment pending',
       itemCount: count['items'] == null
           ? rawItems.length
@@ -381,7 +384,13 @@ class DeliveryModel {
   final String type;
   final String status;
   final String? addressLine;
+  final String? subCity;
+  final String? woreda;
+  final String? houseNumber;
+  final String? landmark;
   final String? city;
+  final String? recipientName;
+  final String? phone;
   final OrderModel? order;
   final String? assigneeName;
 
@@ -391,7 +400,13 @@ class DeliveryModel {
     required this.type,
     required this.status,
     this.addressLine,
+    this.subCity,
+    this.woreda,
+    this.houseNumber,
+    this.landmark,
     this.city,
+    this.recipientName,
+    this.phone,
     this.order,
     this.assigneeName,
   });
@@ -399,7 +414,26 @@ class DeliveryModel {
   bool get isPickup => type == 'PICKUP';
   bool get isDone => status == 'COMPLETED';
 
-  String get location => [addressLine, city].where((value) => value != null && value.isNotEmpty).join(', ');
+  String get customerName {
+    final fromOrder = order?.customerName ?? '';
+    if (fromOrder.isNotEmpty) return fromOrder;
+    return recipientName ?? '';
+  }
+
+  String get customerPhone {
+    final fromAddress = phone ?? '';
+    if (fromAddress.isNotEmpty) return fromAddress;
+    return order?.customerPhone ?? '';
+  }
+
+  String get location => [
+        addressLine,
+        subCity,
+        woreda,
+        houseNumber,
+        landmark,
+        city,
+      ].where((value) => value != null && value.isNotEmpty).join(', ');
 
   factory DeliveryModel.fromJson(Map<String, dynamic> json) {
     final address = json['address'] as Map<String, dynamic>?;
@@ -412,7 +446,13 @@ class DeliveryModel {
       type: json['type'] as String? ?? 'PICKUP',
       status: json['status'] as String? ?? 'PENDING',
       addressLine: address?['addressLine'] as String?,
+      subCity: address?['subCity'] as String?,
+      woreda: address?['woreda'] as String?,
+      houseNumber: address?['houseNumber'] as String?,
+      landmark: address?['landmark'] as String?,
       city: address?['city'] as String?,
+      recipientName: address?['recipientName'] as String?,
+      phone: address?['phone'] as String?,
       order: order == null ? null : OrderModel.fromJson(order),
       assigneeName: employeeUser == null
           ? null

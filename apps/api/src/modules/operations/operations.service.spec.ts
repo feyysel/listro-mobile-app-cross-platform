@@ -22,6 +22,13 @@ const operator = {
   branchIds: ['branch-1'],
 } as never;
 
+const deliveryPartner = {
+  id: 'user-3',
+  employeeId: 'employee-1',
+  role: UserRole.DELIVERY,
+  branchIds: ['branch-1'],
+} as never;
+
 function serviceWithMocks() {
   const task = {
     id: 'task-1',
@@ -37,6 +44,8 @@ function serviceWithMocks() {
     branchId: 'branch-1',
     pickupAddressId: 'pickup-address',
     returnAddressId: 'return-address',
+    totalAmount: 1000,
+    currency: 'ETB',
   };
 
   const prisma = {
@@ -50,8 +59,18 @@ function serviceWithMocks() {
         select?.customer ? { customer: { userId: 'customer-user' } } : order,
       ),
     },
+    employee: {
+      findUnique: vi.fn().mockResolvedValue({
+        id: 'employee-2',
+        user: { id: 'delivery-user' },
+      }),
+    },
+    payment: {
+      aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 0 } }),
+    },
     delivery: {
       findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       create: vi.fn().mockResolvedValue({ id: 'delivery-1' }),
     },
     user: { findMany: vi.fn().mockResolvedValue([]) },
@@ -76,8 +95,37 @@ function serviceWithMocks() {
     notificationsService as never,
   );
 
-  return { service, prisma, ordersService, order };
+  return { service, prisma, ordersService, order, notificationsService };
 }
+
+describe('OperationsService.createReturn', () => {
+  it('notifies the customer to pay the final balance when a return is assigned', async () => {
+    const { service, prisma, order, notificationsService } = serviceWithMocks();
+    order.status = OrderStatus.READY_FOR_DELIVERY;
+    prisma.delivery.create.mockResolvedValue({ id: 'delivery-return' });
+    prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: 400 } });
+
+    await service.createReturn('order-1', 'employee-2', manager);
+
+    const customerNotice = notificationsService.notify.mock.calls
+      .map(([payload]) => payload as Record<string, unknown>)
+      .find((payload) => payload.userId === 'customer-user');
+
+    expect(customerNotice).toMatchObject({
+      title: 'Your shoes are on the way',
+      data: {
+        deliveryId: 'delivery-return',
+        orderId: 'order-1',
+        requiresPayment: true,
+        outstanding: 600,
+        paymentKind: 'FINAL',
+        action: 'PAY_FINAL_BALANCE',
+      },
+    });
+    expect(customerNotice?.message).toContain('final balance');
+    expect(customerNotice?.message).toContain('ETB 600.00');
+  });
+});
 
 describe('OperationsService.updateTaskStatus', () => {
   it('requires an assigned operator before cleaning can start', async () => {
@@ -125,6 +173,28 @@ describe('OperationsService.markReady', () => {
     await expect(service.markReady('order-1', operator)).rejects.toThrow(
       'This order is not assigned to you',
     );
+  });
+});
+
+describe('OperationsService delivery contact details', () => {
+  it('includes customer name, phone and address for assigned deliveries', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.myDeliveries(deliveryPartner);
+
+    const args = prisma.delivery.findMany.mock.calls[0][0];
+    expect(args.include.address).toBe(true);
+    expect(
+      args.include.order.select.customer.select.user.select,
+    ).toMatchObject({ firstName: true, lastName: true, phone: true });
+  });
+
+  it('includes the delivery address when listing order deliveries', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.orderDeliveries('order-1');
+
+    expect(prisma.delivery.findMany.mock.calls[0][0].include.address).toBe(true);
   });
 });
 

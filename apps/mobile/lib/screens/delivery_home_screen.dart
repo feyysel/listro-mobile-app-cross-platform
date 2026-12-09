@@ -129,7 +129,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
         status: item.status,
         detail: [
           item.isPickup ? 'Pickup' : 'Return delivery',
-          item.order?.customerName ?? item.assigneeName ?? '',
+          item.customerName,
           item.location,
         ].where((value) => value.isNotEmpty).join(' · '),
         amount: item.order?.totalAmount,
@@ -280,16 +280,8 @@ class _DeliveryCard extends StatelessWidget {
               delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
-            const SizedBox(height: 5),
-            Text(
-              delivery.order?.customerName ?? delivery.assigneeName ?? '',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-            if (delivery.location.isNotEmpty) ...[
-              const SizedBox(height: 5),
-              Text(delivery.location,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 11)),
-            ],
+            const SizedBox(height: 12),
+            _DeliveryCustomerDetails(delivery: delivery),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -325,6 +317,102 @@ class _DeliveryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _DeliveryCustomerDetails extends StatelessWidget {
+  final DeliveryModel delivery;
+
+  const _DeliveryCustomerDetails({required this.delivery});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = delivery.customerName;
+    final address = delivery.location;
+    final phone = delivery.customerPhone;
+    if (name.isEmpty && address.isEmpty && phone.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F8FC),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.person_outline_rounded, size: 18, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  name.isEmpty ? 'Customer' : name,
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          if (address.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _DeliveryInfoRow(
+              icon: Icons.location_on_outlined,
+              text: address,
+            ),
+          ],
+          if (phone.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(Icons.phone_outlined, size: 18, color: AppColors.muted),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    phone,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => callPhoneNumber(context, phone),
+                  icon: const Icon(Icons.call_rounded, size: 16),
+                  label: const Text('Call'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DeliveryInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _DeliveryInfoRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.35),
+            ),
+          ),
+        ],
+      );
 }
 
 class _EmptyCard extends StatelessWidget {

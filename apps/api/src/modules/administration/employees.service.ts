@@ -41,23 +41,39 @@ export class EmployeesService {
     branchId?: string;
     page: number;
     limit: number;
-  }) {
-    const where = {
-      ...(options.role ? { user: { role: options.role } } : {}),
-      ...(options.status ? { user: { status: options.status } } : {}),
+  }, actor: Pick<AuthenticatedUser, 'role' | 'branchIds'>) {
+    const userFilter = {
+      ...(options.role ? { role: options.role } : {}),
+      ...(options.status ? { status: options.status } : {}),
       ...(options.search
         ? {
-            user: {
-              OR: [
-                { firstName: { contains: options.search, mode: 'insensitive' as const } },
-                { lastName: { contains: options.search, mode: 'insensitive' as const } },
-                { email: { contains: options.search, mode: 'insensitive' as const } },
-              ],
-            },
+            OR: [
+              { firstName: { contains: options.search, mode: 'insensitive' as const } },
+              { lastName: { contains: options.search, mode: 'insensitive' as const } },
+              { email: { contains: options.search, mode: 'insensitive' as const } },
+            ],
           }
         : {}),
-      ...(options.branchId
-        ? { branchMemberships: { some: { branchId: options.branchId } } }
+    };
+
+    let branchIds = options.branchId ? [options.branchId] : undefined;
+    if (actor.role === UserRole.MANAGER) {
+      const scope = actor.branchIds ?? [];
+      branchIds = branchIds
+        ? branchIds.filter((branchId) => scope.includes(branchId))
+        : scope;
+      if (branchIds.length === 0) {
+        return {
+          items: [],
+          meta: { page: options.page, limit: options.limit, total: 0, pages: 0 },
+        };
+      }
+    }
+
+    const where = {
+      ...(Object.keys(userFilter).length > 0 ? { user: userFilter } : {}),
+      ...(branchIds
+        ? { branchMemberships: { some: { branchId: { in: branchIds } } } }
         : {}),
     };
 
@@ -97,7 +113,43 @@ export class EmployeesService {
     };
   }
 
-  async create(input: EmployeeInput, actorUserId: string) {
+  async create(
+    input: EmployeeInput,
+    actor: Pick<AuthenticatedUser, 'id' | 'role' | 'branchIds'>,
+  ) {
+    const role = input.role as UserRole;
+    const branchIds = [
+      ...new Set(input.branchIds?.length ? input.branchIds : actor.role === UserRole.MANAGER ? actor.branchIds ?? [] : []),
+    ];
+
+    if (actor.role === UserRole.MANAGER) {
+      if (role !== UserRole.OPERATOR && role !== UserRole.DELIVERY) {
+        throw new ForbiddenException(
+          'Managers can only create operator or delivery accounts',
+        );
+      }
+      const scope = actor.branchIds ?? [];
+      if (branchIds.length === 0) {
+        throw new BadRequestException('Assign the new account to a branch');
+      }
+      if (branchIds.some((branchId) => !scope.includes(branchId))) {
+        throw new ForbiddenException(
+          'Managers can only create accounts for their own branches',
+        );
+      }
+    } else if (role !== UserRole.ADMIN && branchIds.length === 0) {
+      throw new BadRequestException('Assign the new account to a branch');
+    }
+
+    if (branchIds.length > 0) {
+      const found = await this.prisma.branch.count({
+        where: { id: { in: branchIds } },
+      });
+      if (found !== branchIds.length) {
+        throw new BadRequestException('One or more branches were not found');
+      }
+    }
+
     const email = input.email.trim().toLowerCase();
     const existingUser = await this.prisma.user.findUnique({ where: { email } });
     if (existingUser) throw new ConflictException('Email is already registered');
@@ -120,24 +172,24 @@ export class EmployeesService {
             email,
             phone: input.phone,
             passwordHash,
-            role: input.role as UserRole,
+            role,
             status: UserStatus.ACTIVE,
           },
         },
         branchMemberships: {
-          create: (input.branchIds ?? []).map((branchId) => ({ branchId })),
+          create: branchIds.map((branchId) => ({ branchId })),
         },
       },
       include: { user: { select: { id: true, email: true, role: true } } },
     });
 
     await this.auditService.record({
-      actorUserId,
+      actorUserId: actor.id,
       action: 'EMPLOYEE_CREATE',
       entityType: 'Employee',
       entityId: employee.id,
       description: 'Employee account created',
-      metadata: { role: input.role, email },
+      metadata: { role: input.role, email, branchIds },
     });
     return employee;
   }
@@ -151,13 +203,24 @@ export class EmployeesService {
       branchIds?: string[];
       notes?: string | null;
     },
-    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+    actor: Pick<AuthenticatedUser, 'id' | 'role' | 'branchIds'>,
   ) {
     const employee = await this.employeeForManagement(id);
     this.assertCanManage(employee, actor);
 
     if (actor.role === UserRole.MANAGER) {
       const isSelf = employee.user.id === actor.id;
+      if (input.branchIds !== undefined) {
+        const scope = actor.branchIds ?? [];
+        if (input.branchIds.length === 0) {
+          throw new BadRequestException('Assign the account to at least one branch');
+        }
+        if (input.branchIds.some((branchId) => !scope.includes(branchId))) {
+          throw new ForbiddenException(
+            'Managers can only assign accounts to their own branches',
+          );
+        }
+      }
       if (
         input.role &&
         !isSelf &&
@@ -218,7 +281,7 @@ export class EmployeesService {
   async resetPassword(
     id: string,
     password: string,
-    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+    actor: Pick<AuthenticatedUser, 'id' | 'role' | 'branchIds'>,
   ) {
     const employee = await this.employeeForManagement(id);
     this.assertCanManage(employee, actor);
@@ -249,15 +312,21 @@ export class EmployeesService {
   private async employeeForManagement(id: string) {
     const employee = await this.prisma.employee.findUnique({
       where: { id },
-      include: { user: { select: { id: true, role: true } } },
+      include: {
+        user: { select: { id: true, role: true } },
+        branchMemberships: { select: { branchId: true } },
+      },
     });
     if (!employee) throw new NotFoundException('Employee not found');
     return employee;
   }
 
   private assertCanManage(
-    employee: { user: { id: string; role: UserRole } },
-    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+    employee: {
+      user: { id: string; role: UserRole };
+      branchMemberships?: Array<{ branchId: string }>;
+    },
+    actor: Pick<AuthenticatedUser, 'id' | 'role' | 'branchIds'>,
   ) {
     if (actor.role === UserRole.ADMIN) return;
     if (actor.role !== UserRole.MANAGER) {
@@ -273,6 +342,16 @@ export class EmployeesService {
     ) {
       throw new ForbiddenException(
         'Managers can only manage operators, delivery partners and their own account',
+      );
+    }
+    const scope = actor.branchIds ?? [];
+    if (
+      !employee.branchMemberships?.some((membership) =>
+        scope.includes(membership.branchId),
+      )
+    ) {
+      throw new ForbiddenException(
+        'Managers can only manage employees in their own branches',
       );
     }
   }

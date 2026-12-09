@@ -316,7 +316,7 @@ class _DeliveryHistoryEntry {
 
   factory _DeliveryHistoryEntry.task(DeliveryModel delivery) {
     final isPickup = delivery.isPickup;
-    final customer = delivery.order?.customerName ?? '';
+    final customer = delivery.customerName;
     return _DeliveryHistoryEntry(
       orderId: delivery.orderId,
       bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',
@@ -330,7 +330,7 @@ class _DeliveryHistoryEntry {
   }
 
   factory _DeliveryHistoryEntry.order(DeliveryModel delivery) {
-    final customer = delivery.order?.customerName ?? '';
+    final customer = delivery.customerName;
     return _DeliveryHistoryEntry(
       orderId: delivery.orderId,
       bookingCode: delivery.order?.bookingCode ?? 'Order ${delivery.orderId}',

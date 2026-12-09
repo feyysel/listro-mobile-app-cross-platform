@@ -61,6 +61,15 @@ export class BranchesService {
   }
 
   async update(id: string, input: Partial<BranchInput>, actorUserId: string) {
+    const existing = await this.prisma.branch.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Branch not found');
+    if (input.code && input.code !== existing.code) {
+      const conflict = await this.prisma.branch.findUnique({
+        where: { code: input.code },
+      });
+      if (conflict) throw new ConflictException('Branch code already exists');
+    }
+
     const branch = await this.prisma.branch.update({
       where: { id },
       data: input,

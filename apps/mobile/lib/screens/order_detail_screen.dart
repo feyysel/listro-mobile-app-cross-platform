@@ -462,6 +462,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 12),
                   Text(_error!, style: const TextStyle(color: AppColors.rose, fontSize: 12)),
                 ],
+                if (role == AppRole.delivery) ...[
+                  const SizedBox(height: 20),
+                  _DeliveryCustomerCard(order: order, deliveries: _deliveries),
+                ],
                 const SizedBox(height: 20),
                 _ActionSection(
                   busy: _busy,
@@ -791,6 +795,98 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _DeliveryCustomerCard extends StatelessWidget {
+  final OrderModel order;
+  final List<DeliveryModel> deliveries;
+
+  const _DeliveryCustomerCard({required this.order, required this.deliveries});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = deliveries.where((delivery) => !delivery.isDone).firstOrNull ??
+        deliveries.firstOrNull;
+    final name = order.customerName.isNotEmpty
+        ? order.customerName
+        : (active?.customerName ?? '');
+    final phone = order.customerPhone.isNotEmpty
+        ? order.customerPhone
+        : (active?.customerPhone ?? '');
+    final address = active?.location ?? '';
+    if (name.isEmpty && phone.isEmpty && address.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'Customer'),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Color(0xFFEEF0FF),
+                      child: Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        name.isEmpty ? 'Customer' : name,
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      ),
+                    ),
+                  ],
+                ),
+                if (address.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.location_on_outlined, color: AppColors.muted, size: 19),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          address,
+                          style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (phone.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.phone_outlined, color: AppColors.muted, size: 19),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          phone,
+                          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                        ),
+                      ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => callPhoneNumber(context, phone),
+                        icon: const Icon(Icons.call_rounded, size: 17),
+                        label: const Text('Call customer'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

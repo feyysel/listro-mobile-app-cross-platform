@@ -6,8 +6,8 @@ import {
 } from '../../generated/prisma/client.js';
 import { EmployeesService } from './employees.service.js';
 
-const manager = { id: 'manager-user', role: UserRole.MANAGER };
-const admin = { id: 'admin-user', role: UserRole.ADMIN };
+const manager = { id: 'manager-user', role: UserRole.MANAGER, branchIds: ['branch-1'] };
+const admin = { id: 'admin-user', role: UserRole.ADMIN, branchIds: [] };
 
 function serviceWithMocks(
   targetRole: UserRole,
@@ -18,18 +18,29 @@ function serviceWithMocks(
     userId: targetUserId,
     status: EmployeeStatus.ACTIVE,
     user: { id: targetUserId, role: targetRole },
+    branchMemberships: [{ branchId: 'branch-1' }],
   };
 
   const prisma = {
     employee: {
       findUnique: vi.fn().mockResolvedValue(employee),
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
+      create: vi.fn().mockResolvedValue({
+        id: 'employee-new',
+        user: { id: 'new-user', email: 'new@listro.test', role: UserRole.OPERATOR },
+      }),
       update: vi.fn().mockResolvedValue({ ...employee, user: { ...employee.user, status: UserStatus.INACTIVE } }),
     },
+    branch: { count: vi.fn().mockResolvedValue(1) },
     branchEmployee: {
       deleteMany: vi.fn().mockResolvedValue({}),
       createMany: vi.fn().mockResolvedValue({}),
     },
-    user: { update: vi.fn().mockResolvedValue({}) },
+    user: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      update: vi.fn().mockResolvedValue({}),
+    },
     refreshToken: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
     $transaction: vi.fn(async (arg: unknown) =>
       Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(prisma),
@@ -41,6 +52,78 @@ function serviceWithMocks(
 }
 
 describe('EmployeesService manager permissions', () => {
+  it('lets a manager create an operator for their branch', async () => {
+    const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
+    prisma.employee.findUnique.mockResolvedValue(null);
+
+    await service.create(
+      {
+        firstName: 'New',
+        lastName: 'Operator',
+        email: 'new@listro.test',
+        password: 'password-123',
+        role: 'OPERATOR',
+        employeeCode: 'OP-001',
+        branchIds: ['branch-1'],
+      },
+      manager,
+    );
+
+    expect(prisma.employee.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          branchMemberships: { create: [{ branchId: 'branch-1' }] },
+        }),
+      }),
+    );
+  });
+
+  it('prevents a manager from creating another manager', async () => {
+    const { service } = serviceWithMocks(UserRole.OPERATOR);
+
+    await expect(
+      service.create(
+        {
+          firstName: 'New',
+          email: 'new@listro.test',
+          password: 'password-123',
+          role: 'MANAGER',
+          employeeCode: 'MG-001',
+          branchIds: ['branch-1'],
+        },
+        manager,
+      ),
+    ).rejects.toThrow('only create operator or delivery accounts');
+  });
+
+  it('prevents a manager from creating accounts outside their branches', async () => {
+    const { service } = serviceWithMocks(UserRole.OPERATOR);
+
+    await expect(
+      service.create(
+        {
+          firstName: 'New',
+          email: 'new@listro.test',
+          password: 'password-123',
+          role: 'DELIVERY',
+          employeeCode: 'DL-001',
+          branchIds: ['branch-2'],
+        },
+        manager,
+      ),
+    ).rejects.toThrow('own branches');
+  });
+
+  it('limits manager employee lists to their branch scope', async () => {
+    const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
+
+    await service.findAll({ page: 1, limit: 20 }, manager);
+
+    expect(prisma.employee.findMany.mock.calls[0][0].where).toMatchObject({
+      branchMemberships: { some: { branchId: { in: ['branch-1'] } } },
+    });
+  });
+
   it('lets a manager deactivate an operator', async () => {
     const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
 

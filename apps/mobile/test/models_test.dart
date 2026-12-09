@@ -30,7 +30,7 @@ void main() {
         'placedAt': '2026-11-24T10:30:00.000Z',
         'branch': {'name': 'Dire Dawa'},
         'customer': {
-          'user': {'firstName': 'Dawa', 'lastName': 'Tesfaye'},
+          'user': {'firstName': 'Dawa', 'lastName': 'Tesfaye', 'phone': '+251911000000'},
         },
         'items': [
           {
@@ -54,9 +54,47 @@ void main() {
     expect(order.bookingCode, 'LST-1001');
     expect(order.branchName, 'Dire Dawa');
     expect(order.customerName, 'Dawa Tesfaye');
+    expect(order.customerPhone, '+251911000000');
     expect(order.itemCount, 1);
     expect(order.items.single.shoeCategory, 'Sneakers');
     expect(order.statusHistory.single.status, 'PLACED');
+  });
+
+  test('delivery model reads customer contact and full address', () {
+    final delivery = DeliveryModel.fromJson({
+      'id': 'del_1',
+      'orderId': 'ord_1',
+      'type': 'PICKUP',
+      'status': 'ASSIGNED',
+      'address': {
+        'addressLine': 'Bole Road',
+        'subCity': 'Bole',
+        'woreda': '03',
+        'houseNumber': '12',
+        'landmark': 'Mall',
+        'city': 'Addis Ababa',
+        'recipientName': 'Dawa',
+        'phone': '+251922000000',
+      },
+      'order': {
+        'id': 'ord_1',
+        'bookingCode': 'LST-1001',
+        'customer': {
+          'user': {
+            'firstName': 'Dawa',
+            'lastName': 'Tesfaye',
+            'phone': '+251911000000',
+          },
+        },
+      },
+    });
+
+    expect(delivery.customerName, 'Dawa Tesfaye');
+    expect(delivery.customerPhone, '+251922000000');
+    expect(
+      delivery.location,
+      'Bole Road, Bole, 03, 12, Mall, Addis Ababa',
+    );
   });
 
   test('money formats ETB amounts', () {

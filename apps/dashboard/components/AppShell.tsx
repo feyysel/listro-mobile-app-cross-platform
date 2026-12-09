@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  Building2,
   CircleUserRound,
   CreditCard,
   History,
@@ -65,6 +66,7 @@ const mainNav: NavItem[] = [
 
 const manageNav: NavItem[] = [
   { label: 'Customers', href: '/customers', icon: CircleUserRound, roles: ['ADMIN'] },
+  { label: 'Branches', href: '/branches', icon: Building2, roles: ['ADMIN'] },
   { label: 'Services', href: '/services', icon: Tag, roles: ['ADMIN'] },
   { label: 'Team', href: '/team', icon: Users, roles: ['MANAGER', 'ADMIN'] },
   { label: 'Reports', href: '/reports', icon: BarChart3, roles: ['MANAGER', 'ADMIN'] },

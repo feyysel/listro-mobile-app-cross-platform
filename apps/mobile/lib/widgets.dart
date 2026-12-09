@@ -398,6 +398,24 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+Future<void> callPhoneNumber(BuildContext context, String phone) async {
+  final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
+  if (cleaned.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No phone number available')),
+    );
+    return;
+  }
+  final opened = await launchUrl(
+    Uri.parse('tel:$cleaned'),
+    mode: LaunchMode.externalApplication,
+  );
+  if (opened || !context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Unable to start a call on this device')),
+  );
+}
+
 class SupportContactCard extends StatelessWidget {
   final SupportContact contact;
   final String? message;

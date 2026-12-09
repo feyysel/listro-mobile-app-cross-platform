@@ -90,6 +90,41 @@ export class OperationsService {
     }
   }
 
+  private async notifyReturnAssigned(orderId: string, deliveryId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { bookingCode: true, totalAmount: true, currency: true },
+    });
+    if (!order) return;
+
+    const paid = await this.prisma.payment.aggregate({
+      where: { orderId, status: PaymentStatus.COMPLETED },
+      _sum: { amount: true },
+    });
+    const outstanding = Math.max(
+      0,
+      Number(order.totalAmount) - Number(paid._sum.amount ?? 0),
+    );
+    const requiresPayment = outstanding > 0.001;
+
+    await this.notifyCustomer(orderId, {
+      type: 'delivery.return_assigned',
+      title: 'Your shoes are on the way',
+      message: requiresPayment
+        ? `A delivery partner is bringing order ${order.bookingCode} back to you. Please pay the remaining ${order.currency} ${outstanding.toFixed(2)} final balance in the app to avoid a delay at handover.`
+        : `A delivery partner is bringing order ${order.bookingCode} back to you.`,
+      data: {
+        deliveryId,
+        orderId,
+        requiresPayment,
+        outstanding,
+        currency: order.currency,
+        paymentKind: 'FINAL',
+        action: requiresPayment ? 'PAY_FINAL_BALANCE' : 'TRACK_DELIVERY',
+      },
+    });
+  }
+
   async myDeliveries(user: AuthenticatedUser, status?: DeliveryStatus) {
     if (!user.employeeId) throw new ForbiddenException('Employee profile required');
     return this.prisma.delivery.findMany({
@@ -122,7 +157,10 @@ export class OperationsService {
   async orderDeliveries(orderId: string) {
     return this.prisma.delivery.findMany({
       where: { orderId },
-      include: { employee: { include: { user: { select: { firstName: true, lastName: true } } } } },
+      include: {
+        employee: { include: { user: { select: { firstName: true, lastName: true } } } },
+        address: true,
+      },
       orderBy: { createdAt: 'asc' },
     });
   }
@@ -252,6 +290,7 @@ export class OperationsService {
         message: `Return delivery assigned for order ${order.bookingCode}.`,
         data: { deliveryId: delivery.id, orderId },
       });
+      await this.notifyReturnAssigned(orderId, delivery.id);
     } else {
       await this.notifyRoles([UserRole.MANAGER, UserRole.ADMIN, UserRole.DELIVERY], {
         type: 'delivery.unassigned',
@@ -259,13 +298,13 @@ export class OperationsService {
         message: `Order ${order.bookingCode} is ready and has no return delivery partner.`,
         data: { deliveryId: delivery.id, orderId },
       });
+      await this.notifyCustomer(orderId, {
+        type: 'delivery.assigned',
+        title: 'Ready for return',
+        message: `Your order ${order.bookingCode} is ready and a return delivery is being arranged.`,
+        data: { deliveryId: delivery.id, orderId },
+      });
     }
-    await this.notifyCustomer(orderId, {
-      type: 'delivery.assigned',
-      title: 'Ready for return',
-      message: `Your order ${order.bookingCode} is ready and a return delivery is being arranged.`,
-      data: { deliveryId: delivery.id, orderId },
-    });
     return delivery;
   }
 
@@ -498,6 +537,9 @@ export class OperationsService {
       message: `${delivery.type} delivery reassigned for order ${delivery.orderId}.`,
       data: { deliveryId, orderId: delivery.orderId },
     });
+    if (delivery.type === DeliveryType.RETURN) {
+      await this.notifyReturnAssigned(delivery.orderId, deliveryId);
+    }
     return updated;
   }
 
