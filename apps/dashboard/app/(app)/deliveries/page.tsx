@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, MapPin, Play, Truck } from 'lucide-react';
+import { CheckCircle2, MapPin, Play, Search, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Loader, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch } from '@/lib/api';
@@ -12,6 +12,7 @@ const tabs = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'FAILED'];
 export default function DeliveriesPage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [status, setStatus] = useState('ALL');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
@@ -81,7 +82,29 @@ export default function DeliveriesPage() {
     void update(delivery.id, 'FAILED', 'Delivery marked failed', reason.trim());
   }
 
-  const visible = status === 'ALL' ? deliveries : deliveries.filter((delivery) => delivery.status === status);
+  const query = search.trim().toLowerCase();
+  const visible = deliveries
+    .filter((delivery) => status === 'ALL' || delivery.status === status)
+    .filter((delivery) => {
+      if (!query) return true;
+      const customer = `${delivery.order.customer.user.firstName} ${delivery.order.customer.user.lastName ?? ''}`.trim();
+      const employee = delivery.employee
+        ? `${delivery.employee.user.firstName} ${delivery.employee.user.lastName ?? ''}`.trim()
+        : '';
+      const address = String((delivery.address as Record<string, unknown> | null)?.addressLine ?? '');
+      return [
+        delivery.order.bookingCode,
+        delivery.type,
+        delivery.status,
+        delivery.order.status,
+        customer,
+        employee,
+        address,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
+    });
 
   return (
     <>
@@ -101,13 +124,27 @@ export default function DeliveriesPage() {
             </button>
           ))}
         </div>
+        <div className="search" style={{ width: 300 }}>
+          <Search size={16} />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Booking, customer, partner or address"
+            aria-label="Search delivery routes"
+          />
+        </div>
       </div>
 
       <div className="grid three">
         {loading ? (
           <Card title="Loading" subtitle="Fetching routes"><Loader /></Card>
         ) : visible.length === 0 ? (
-          <Card title="No routes" subtitle="Nothing matches this filter"><Empty title="Clear roads" message="No deliveries to show." /></Card>
+          <Card title="No routes" subtitle="Nothing matches this filter">
+            <Empty
+              title="Clear roads"
+              message={query ? `No routes match "${search.trim()}".` : 'No deliveries to show.'}
+            />
+          </Card>
         ) : (
           visible.map((delivery) => {
             const customerName = `${delivery.order.customer.user.firstName} ${delivery.order.customer.user.lastName ?? ''}`.trim();

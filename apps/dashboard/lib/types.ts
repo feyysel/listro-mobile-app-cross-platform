@@ -160,6 +160,7 @@ export interface Delivery {
 
 export interface PaymentRecord {
   id: string;
+  orderId: string;
   amount: string | number;
   currency: string;
   kind: string;

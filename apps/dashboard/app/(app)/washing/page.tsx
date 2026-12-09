@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Droplets, Play, Sparkles } from 'lucide-react';
+import { CheckCircle2, Droplets, Play, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Loader, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch, post } from '@/lib/api';
@@ -14,6 +14,7 @@ export default function WashingPage() {
   const [tasks, setTasks] = useState<WashingTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('ALL');
+  const [search, setSearch] = useState('');
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
   const [operators, setOperators] = useState<Array<{ id: string; name: string }>>([]);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
@@ -104,7 +105,31 @@ export default function WashingPage() {
     }
   }
 
-  const visible = status === 'ALL' ? tasks : tasks.filter((task) => task.status === status);
+  const query = search.trim().toLowerCase();
+  const visible = tasks
+    .filter((task) => status === 'ALL' || task.status === status)
+    .filter((task) => {
+      if (!query) return true;
+      const customer = task.order.customer?.user
+        ? `${task.order.customer.user.firstName} ${task.order.customer.user.lastName ?? ''}`.trim()
+        : '';
+      const operator = task.operator?.user
+        ? `${task.operator.user.firstName} ${task.operator.user.lastName ?? ''}`.trim()
+        : '';
+      return [
+        task.order.bookingCode,
+        task.orderItem.serviceName,
+        task.orderItem.shoeBrand ?? '',
+        task.orderItem.shoeCategory,
+        customer,
+        operator,
+        task.status,
+        task.instructions ?? '',
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
+    });
   const completed = tasks.filter((task) => task.status === 'COMPLETED').length;
   const active = tasks.filter((task) => task.status === 'IN_PROGRESS').length;
 
@@ -138,13 +163,25 @@ export default function WashingPage() {
             </button>
           ))}
         </div>
+        <div className="search" style={{ width: 300 }}>
+          <Search size={16} />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Booking, shoe, customer or operator"
+            aria-label="Search cleaning queue"
+          />
+        </div>
       </div>
 
       <Card title="Cleaning queue" subtitle={isManager ? 'All tasks in your branch scope' : 'Tasks assigned to you'} bodyClassName="table-wrap">
         {loading ? (
           <Loader />
         ) : visible.length === 0 ? (
-          <Empty title="Queue is clear" message="No cleaning tasks match this filter." />
+          <Empty
+            title="Queue is clear"
+            message={query ? `No cleaning tasks match "${search.trim()}".` : 'No cleaning tasks match this filter.'}
+          />
         ) : (
           <table>
             <thead>

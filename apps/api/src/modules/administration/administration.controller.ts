@@ -85,6 +85,10 @@ const employeeUpdateSchema = z.object({
   notes: z.string().trim().max(1000).nullish(),
 });
 
+const employeePasswordSchema = z.object({
+  password: z.string().min(8).max(128),
+});
+
 const employeeListSchema = z.object({
   role: z.nativeEnum(UserRole).optional(),
   status: z.nativeEnum(UserStatus).optional(),
@@ -120,7 +124,6 @@ export class EmployeesController {
   }
 
   @Patch(':id')
-  @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update employee status, role, or branch scope' })
   update(
     @Param('id') id: string,
@@ -128,6 +131,16 @@ export class EmployeesController {
     @Body({ schema: employeeUpdateSchema })
     body: z.infer<typeof employeeUpdateSchema>,
   ) {
-    return this.employeesService.update(id, body, user.id);
+    return this.employeesService.update(id, body, user);
+  }
+
+  @Post(':id/reset-password')
+  @ApiOperation({ summary: 'Reset an employee password' })
+  resetPassword(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: employeePasswordSchema }) body: z.infer<typeof employeePasswordSchema>,
+  ) {
+    return this.employeesService.resetPassword(id, body.password, user);
   }
 }

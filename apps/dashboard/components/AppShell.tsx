@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   Moon,
-  PackageCheck,
   Settings,
   Sparkles,
   Sun,
@@ -79,7 +78,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -247,21 +245,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button className="menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
               <Menu size={21} />
             </button>
-            <form
-              className="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                router.push(`/orders?search=${encodeURIComponent(search)}`);
-              }}
-            >
-              <PackageCheck size={17} />
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search booking code or customer…"
-                aria-label="Search orders"
-              />
-            </form>
           </div>
 
           <div className="topbar-actions">

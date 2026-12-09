@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,6 +11,7 @@ import {
   UserStatus,
 } from '../../generated/prisma/client.js';
 import { hashPassword } from '../../common/password.js';
+import type { AuthenticatedUser } from '../../common/decorators.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 
@@ -148,13 +151,34 @@ export class EmployeesService {
       branchIds?: string[];
       notes?: string | null;
     },
-    actorUserId: string,
+    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
   ) {
-    const employee = await this.prisma.employee.findUnique({
-      where: { id },
-      include: { user: { select: { id: true } } },
-    });
-    if (!employee) throw new NotFoundException('Employee not found');
+    const employee = await this.employeeForManagement(id);
+    this.assertCanManage(employee, actor);
+
+    if (actor.role === UserRole.MANAGER) {
+      const isSelf = employee.user.id === actor.id;
+      if (
+        input.role &&
+        !isSelf &&
+        input.role !== UserRole.OPERATOR &&
+        input.role !== UserRole.DELIVERY
+      ) {
+        throw new ForbiddenException(
+          'Managers can only assign operator or delivery roles',
+        );
+      }
+      if (input.role && isSelf) {
+        throw new ForbiddenException('Managers cannot change their own role');
+      }
+      if (
+        isSelf &&
+        ((input.status && input.status !== EmployeeStatus.ACTIVE) ||
+          (input.userStatus && input.userStatus !== UserStatus.ACTIVE))
+      ) {
+        throw new BadRequestException('You cannot deactivate your own account');
+      }
+    }
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (input.branchIds) {
@@ -181,7 +205,7 @@ export class EmployeesService {
     });
 
     await this.auditService.record({
-      actorUserId,
+      actorUserId: actor.id,
       action: 'EMPLOYEE_UPDATE',
       entityType: 'Employee',
       entityId: id,
@@ -189,5 +213,67 @@ export class EmployeesService {
       metadata: input as Record<string, unknown>,
     });
     return updated;
+  }
+
+  async resetPassword(
+    id: string,
+    password: string,
+    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+  ) {
+    const employee = await this.employeeForManagement(id);
+    this.assertCanManage(employee, actor);
+
+    const passwordHash = await hashPassword(password);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: employee.user.id },
+        data: { passwordHash },
+      }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId: employee.user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.auditService.record({
+      actorUserId: actor.id,
+      action: 'EMPLOYEE_PASSWORD_RESET',
+      entityType: 'Employee',
+      entityId: id,
+      description: 'Employee password reset by staff',
+      metadata: { userId: employee.user.id },
+    });
+    return { success: true };
+  }
+
+  private async employeeForManagement(id: string) {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id },
+      include: { user: { select: { id: true, role: true } } },
+    });
+    if (!employee) throw new NotFoundException('Employee not found');
+    return employee;
+  }
+
+  private assertCanManage(
+    employee: { user: { id: string; role: UserRole } },
+    actor: Pick<AuthenticatedUser, 'id' | 'role'>,
+  ) {
+    if (actor.role === UserRole.ADMIN) return;
+    if (actor.role !== UserRole.MANAGER) {
+      throw new ForbiddenException('You cannot manage this account');
+    }
+    if (employee.user.role === UserRole.ADMIN) {
+      throw new ForbiddenException('Managers cannot manage admin accounts');
+    }
+    if (employee.user.id === actor.id) return;
+    if (
+      employee.user.role !== UserRole.OPERATOR &&
+      employee.user.role !== UserRole.DELIVERY
+    ) {
+      throw new ForbiddenException(
+        'Managers can only manage operators, delivery partners and their own account',
+      );
+    }
   }
 }
