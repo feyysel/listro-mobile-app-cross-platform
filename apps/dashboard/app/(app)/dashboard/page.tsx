@@ -95,9 +95,9 @@ const roleOverviewCopy: Record<
     subtitle: 'Live status across orders, cleaning, pickups and revenue for your branch.',
   },
   ADMIN: {
-    eyebrow: 'Operations overview',
-    title: 'Good work starts with a clear view.',
-    subtitle: 'Live status across orders, cleaning, pickups and revenue across all branches.',
+    eyebrow: 'Network overview',
+    title: 'Every branch, one clear view.',
+    subtitle: 'Switch branches, spot pressure points, and keep the whole network moving.',
   },
 };
 
@@ -135,10 +135,15 @@ export default function DashboardPage() {
       const canViewBusinessReports = currentRole === 'MANAGER' || currentRole === 'ADMIN';
       const [metricData, orderData, revenueData, serviceData, branchData] = await Promise.all([
         api<DashboardMetrics>('/reports/dashboard'),
-        api<PageType<OrderSummary>>('/orders?limit=40').catch(() => ({
-          items: [],
-          meta: { page: 1, limit: 40, total: 0, pages: 0 },
-        })),
+        currentRole === 'ADMIN'
+          ? Promise.resolve({
+              items: [],
+              meta: { page: 1, limit: 40, total: 0, pages: 0 },
+            } as PageType<OrderSummary>)
+          : api<PageType<OrderSummary>>('/orders?limit=40').catch(() => ({
+              items: [],
+              meta: { page: 1, limit: 40, total: 0, pages: 0 },
+            })),
         canViewBusinessReports
           ? api<RevenueData>('/reports/revenue').catch(() => ({ byDay: {}, total: 0, count: 0 }))
           : Promise.resolve({ byDay: {}, total: 0, count: 0 }),
@@ -241,6 +246,158 @@ export default function DashboardPage() {
     </Card>
   );
 
+  const recentOrdersCard = (
+    <Card
+      title="Recent orders"
+      subtitle={isOperator ? 'Orders related to your work' : 'Latest activity across your workspace'}
+      action={<Link className="link-button" href="/orders">Open orders</Link>}
+      bodyClassName="table-wrap"
+    >
+      {pending ? (
+        <table>
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th className="cell-right">Total</th>
+              <th className="cell-right">Placed</th>
+            </tr>
+          </thead>
+          <SkeletonRows rows={6} columns={5} />
+        </table>
+      ) : orders.length === 0 ? (
+        <Empty title="No orders yet" message="Orders will appear here when available." />
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th className="cell-right">Total</th>
+              <th className="cell-right">Placed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.slice(0, 6).map((order) => (
+              <tr key={order.id} onClick={() => setDrawerId(order.id)} style={{ cursor: 'pointer' }}>
+                <td className="cell-strong">{order.bookingCode}</td>
+                <td>
+                  <div className="cell-strong">{order.customer.user.firstName} {order.customer.user.lastName ?? ''}</div>
+                  <div className="cell-muted">{order._count.items} item(s)</div>
+                </td>
+                <td><StatusBadge status={order.status} /></td>
+                <td className="cell-right cell-strong">{money(order.totalAmount, order.currency)}</td>
+                <td className="cell-right cell-muted">{dateTime(order.placedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+
+  const insightCards = (
+    <>
+      <Card title="Service demand" subtitle="Most requested services">
+        {pending ? (
+          <div style={{ display: 'grid', gap: 16 }}>
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                  <Skeleton width="45%" height={12} />
+                  <Skeleton width={60} height={10} />
+                </div>
+                <div style={{ marginTop: 8 }}><Skeleton width="100%" height={8} radius={999} /></div>
+              </div>
+            ))}
+          </div>
+        ) : services.length === 0 ? (
+          <Empty title="No service data" message="Service demand appears after the first orders." />
+        ) : (
+          services.slice(0, 5).map((service) => (
+            <div className="progress-row" key={service.name}>
+              <div className="progress-meta">
+                <strong>{service.name}</strong>
+                <span className="cell-muted">{service.orders} orders</span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${(service.orders / Math.max(services[0].orders, 1)) * 100}%` }}
+                />
+              </div>
+            </div>
+          ))
+        )}
+      </Card>
+
+      <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
+        {pending ? (
+          <SkeletonBars bars={5} height={150} />
+        ) : (
+          <>
+            <MiniBars
+              values={[
+                metrics?.washingCounts.PENDING ?? 0,
+                metrics?.washingCounts.ASSIGNED ?? 0,
+                metrics?.washingCounts.IN_PROGRESS ?? 0,
+                metrics?.washingCounts.COMPLETED ?? 0,
+                metrics?.orderCounts.READY_FOR_DELIVERY ?? 0,
+              ]}
+            />
+            <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
+              Pending - Assigned - In progress - Completed - Ready
+            </div>
+          </>
+        )}
+      </Card>
+
+      <Card title="Team rhythm" subtitle="What needs attention now">
+        {pending ? (
+          <div style={{ display: 'grid', gap: 14 }}>
+            {Array.from({ length: isManagerOrAdmin ? 3 : 2 }).map((_, index) => (
+              <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Skeleton width={40} height={40} radius={12} />
+                <div style={{ flex: 1 }}>
+                  <Skeleton width="55%" height={13} />
+                  <div style={{ marginTop: 8 }}><Skeleton width="70%" height={10} /></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <span className="stat-icon teal"><CircleCheck size={19} /></span>
+              <div>
+                <strong>{metrics?.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
+                <div className="cell-muted">Waiting for return dispatch</div>
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+              <span className="stat-icon amber"><Clock3 size={19} /></span>
+              <div>
+                <strong>{metrics?.overdueTasks ?? 0} aging tasks</strong>
+                <div className="cell-muted">Review the cleaning queue</div>
+              </div>
+            </div>
+            {isManagerOrAdmin ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span className="stat-icon rose"><Truck size={19} /></span>
+                <div>
+                  <strong>{metrics?.failedDeliveries ?? 0} failed deliveries</strong>
+                  <div className="cell-muted">Needs follow-up with customers</div>
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </Card>
+    </>
+  );
+
   if (!loading && !metrics) {
     return (
       <div className="page-header">
@@ -266,6 +423,10 @@ export default function DashboardPage() {
           {isOperator ? (
             <Link className="btn btn-primary" href="/washing">
               Open cleaning queue <ArrowUpRight size={16} />
+            </Link>
+          ) : isAdmin ? (
+            <Link className="btn btn-primary" href="/reports">
+              Reports <ArrowUpRight size={16} />
             </Link>
           ) : isManagerOrAdmin ? (
             <>
@@ -308,35 +469,6 @@ export default function DashboardPage() {
                   <Building2 size={14} /> All branches
                 </button>
               ) : null}
-            </div>
-          </div>
-
-          <div className="branch-monitor-summary">
-            <div>
-              <span>Active orders</span>
-              <strong>{branchOverview.totals.activeOrders}</strong>
-            </div>
-            <div>
-              <span>Collected revenue</span>
-              <strong>{money(branchOverview.totals.collectedRevenue)}</strong>
-            </div>
-            <div>
-              <span>Cleaning in progress</span>
-              <strong>{branchOverview.totals.washingInProgress}</strong>
-            </div>
-            <div>
-              <span>Pickups &amp; returns</span>
-              <strong>
-                {branchOverview.totals.activePickups + branchOverview.totals.activeReturns}
-              </strong>
-            </div>
-            <div>
-              <span>Overdue tasks</span>
-              <strong>{branchOverview.totals.overdueTasks}</strong>
-            </div>
-            <div>
-              <span>Failed deliveries</span>
-              <strong>{branchOverview.totals.failedDeliveries}</strong>
             </div>
           </div>
 
@@ -405,7 +537,7 @@ export default function DashboardPage() {
         </section>
       ) : null}
 
-      {isOperator ? null : liveOrdersCard}
+      {isOperator || isAdmin ? null : liveOrdersCard}
 
       <div className="stat-grid">
         {isOperator ? (
@@ -558,56 +690,8 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="grid two">
-        <Card
-          title="Recent orders"
-          subtitle={isOperator ? 'Orders related to your work' : 'Latest activity across your workspace'}
-          action={<Link className="link-button" href="/orders">Open orders ?</Link>}
-          bodyClassName="table-wrap"
-        >
-          {pending ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Booking</th>
-                  <th>Customer</th>
-                  <th>Status</th>
-                  <th className="cell-right">Total</th>
-                  <th className="cell-right">Placed</th>
-                </tr>
-              </thead>
-              <SkeletonRows rows={6} columns={5} />
-            </table>
-          ) : orders.length === 0 ? (
-            <Empty title="No orders yet" message="Orders will appear here when available." />
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Booking</th>
-                  <th>Customer</th>
-                  <th>Status</th>
-                  <th className="cell-right">Total</th>
-                  <th className="cell-right">Placed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.slice(0, 6).map((order) => (
-                  <tr key={order.id} onClick={() => setDrawerId(order.id)} style={{ cursor: 'pointer' }}>
-                    <td className="cell-strong">{order.bookingCode}</td>
-                    <td>
-                      <div className="cell-strong">{order.customer.user.firstName} {order.customer.user.lastName ?? ''}</div>
-                      <div className="cell-muted">{order._count.items} item(s)</div>
-                    </td>
-                    <td><StatusBadge status={order.status} /></td>
-                    <td className="cell-right cell-strong">{money(order.totalAmount, order.currency)}</td>
-                    <td className="cell-right cell-muted">{dateTime(order.placedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
+      <div className={isAdmin ? 'grid three' : 'grid two'}>
+        {isAdmin ? null : recentOrdersCard}
 
         {isOperator ? (
           <Card title="Quick actions" subtitle="Jump to the work that matters">
@@ -633,103 +717,11 @@ export default function DashboardPage() {
               </div>
             </div>
           </Card>
+        ) : isAdmin ? (
+          insightCards
         ) : (
           <div className="grid" style={{ alignContent: 'start' }}>
-            <Card title="Service demand" subtitle="Most requested services">
-              {pending ? (
-                <div style={{ display: 'grid', gap: 16 }}>
-                  {Array.from({ length: 4 }).map((_, index) => (
-                    <div key={index}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-                        <Skeleton width="45%" height={12} />
-                        <Skeleton width={60} height={10} />
-                      </div>
-                      <div style={{ marginTop: 8 }}><Skeleton width="100%" height={8} radius={999} /></div>
-                    </div>
-                  ))}
-                </div>
-              ) : services.length === 0 ? (
-                <Empty title="No service data" message="Service demand appears after the first orders." />
-              ) : (
-                services.slice(0, 5).map((service) => (
-                  <div className="progress-row" key={service.name}>
-                    <div className="progress-meta">
-                      <strong>{service.name}</strong>
-                      <span className="cell-muted">{service.orders} orders</span>
-                    </div>
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${(service.orders / Math.max(services[0].orders, 1)) * 100}%` }}
-                      />
-                    </div>
-                  </div>
-                ))
-              )}
-            </Card>
-
-            <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
-              {pending ? (
-                <SkeletonBars bars={5} height={150} />
-              ) : (
-                <>
-                  <MiniBars
-                    values={[
-                      metrics?.washingCounts.PENDING ?? 0,
-                      metrics?.washingCounts.ASSIGNED ?? 0,
-                      metrics?.washingCounts.IN_PROGRESS ?? 0,
-                      metrics?.washingCounts.COMPLETED ?? 0,
-                      metrics?.orderCounts.READY_FOR_DELIVERY ?? 0,
-                    ]}
-                  />
-                  <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-                    Pending - Assigned - In progress - Completed - Ready
-                  </div>
-                </>
-              )}
-            </Card>
-
-            <Card title="Team rhythm" subtitle="What needs attention now">
-              {pending ? (
-                <div style={{ display: 'grid', gap: 14 }}>
-                  {Array.from({ length: isManagerOrAdmin ? 3 : 2 }).map((_, index) => (
-                    <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <Skeleton width={40} height={40} radius={12} />
-                      <div style={{ flex: 1 }}>
-                        <Skeleton width="55%" height={13} />
-                        <div style={{ marginTop: 8 }}><Skeleton width="70%" height={10} /></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <span className="stat-icon teal"><CircleCheck size={19} /></span>
-                    <div>
-                      <strong>{metrics?.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
-                      <div className="cell-muted">Waiting for return dispatch</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <span className="stat-icon amber"><Clock3 size={19} /></span>
-                    <div>
-                      <strong>{metrics?.overdueTasks ?? 0} aging tasks</strong>
-                      <div className="cell-muted">Review the cleaning queue</div>
-                    </div>
-                  </div>
-                  {isManagerOrAdmin ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span className="stat-icon rose"><Truck size={19} /></span>
-                      <div>
-                        <strong>{metrics?.failedDeliveries ?? 0} failed deliveries</strong>
-                        <div className="cell-muted">Needs follow-up with customers</div>
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </Card>
+            {insightCards}
           </div>
         )}
       </div>
