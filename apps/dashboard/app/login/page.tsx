@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { api, ApiError, getToken, setSession } from '@/lib/api';
+import { clearSelectedBranch } from '@/lib/branch';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 
 interface LoginResponse {
@@ -56,6 +57,7 @@ export default function LoginPage() {
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
+      clearSelectedBranch();
       setSession(result.accessToken, result.user, result.refreshToken);
       router.replace('/dashboard');
     } catch (caught) {

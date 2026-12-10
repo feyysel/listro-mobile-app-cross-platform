@@ -12,6 +12,7 @@ export interface ServiceInput {
   isActive?: boolean;
   estimatedDurationMinutes?: number | null;
   price?: number;
+  branchId?: string | null;
 }
 
 @Injectable()
@@ -56,10 +57,14 @@ export class ServicesService {
   async create(input: ServiceInput, actorUserId: string) {
     const branch =
       input.price !== undefined
-        ? await this.prisma.branch.findFirst({
-            where: { status: 'ACTIVE' },
-            orderBy: { createdAt: 'asc' },
-          })
+        ? input.branchId
+          ? await this.prisma.branch.findFirst({
+              where: { id: input.branchId, status: 'ACTIVE' },
+            })
+          : await this.prisma.branch.findFirst({
+              where: { status: 'ACTIVE' },
+              orderBy: { createdAt: 'asc' },
+            })
         : null;
 
     const service = await this.prisma.service.create({
@@ -103,10 +108,14 @@ export class ServicesService {
       });
 
       if (input.price !== undefined) {
-        const primaryBranch = await tx.branch.findFirst({
-          where: { status: 'ACTIVE' },
-          orderBy: { createdAt: 'asc' },
-        });
+        const primaryBranch = input.branchId
+          ? await tx.branch.findFirst({
+              where: { id: input.branchId, status: 'ACTIVE' },
+            })
+          : await tx.branch.findFirst({
+              where: { status: 'ACTIVE' },
+              orderBy: { createdAt: 'asc' },
+            });
         if (!primaryBranch) {
           throw new ConflictException('No active branch available for pricing');
         }

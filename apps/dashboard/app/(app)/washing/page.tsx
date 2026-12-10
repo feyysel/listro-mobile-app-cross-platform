@@ -4,6 +4,7 @@ import { CheckCircle2, Droplets, Play, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch, post } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
 import type { Role, SessionUser, WashingTask } from '@/lib/types';
@@ -63,6 +64,9 @@ export default function WashingPage() {
   }, [refresh, isManager]);
 
   useLiveRefresh(() => refresh());
+  useBranchRefresh(() => {
+    void refresh(true);
+  });
 
   function markPending(taskId: string, value: boolean) {
     setPending((current) => {

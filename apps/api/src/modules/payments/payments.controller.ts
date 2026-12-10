@@ -78,8 +78,8 @@ export class PaymentsController {
   @Get('payments')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List recent payments across the organization' })
-  findAll() {
-    return this.paymentsService.findAll();
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.paymentsService.findAll(user);
   }
 
   @Post('payments/:id/verify')

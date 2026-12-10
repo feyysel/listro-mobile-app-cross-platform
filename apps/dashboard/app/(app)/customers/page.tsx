@@ -4,6 +4,7 @@ import { Bell, KeyRound, Pencil, Plus, Power, Search, Trash2, UserPlus } from 'l
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, money, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch, post } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 
 interface CustomerRow {
   id: string;
@@ -74,6 +75,10 @@ export default function CustomersPage() {
     const timer = window.setTimeout(() => void refresh(), 300);
     return () => window.clearTimeout(timer);
   }, [refresh]);
+
+  useBranchRefresh(() => {
+    void refresh();
+  });
 
   function markPending(id: string, value: boolean) {
     setPending((current) => {

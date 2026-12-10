@@ -21,6 +21,8 @@ export interface AuthenticatedUser {
   employeeId?: string | null;
   customerId?: string | null;
   branchIds?: string[];
+  activeBranchId?: string | null;
+  allBranches?: boolean;
 }
 
 export const CurrentUser = createParamDecorator(

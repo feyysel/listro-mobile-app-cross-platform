@@ -4,6 +4,7 @@ import { Pencil, Plus, RotateCcw, Tag, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, Toast, money } from '@/components/ui';
 import { api, patch, post } from '@/lib/api';
+import { useSelectedBranchId } from '@/lib/branch';
 import { useStoredUser } from '@/lib/session';
 import type { CleaningService, SessionUser } from '@/lib/types';
 
@@ -32,6 +33,7 @@ function priceLabel(service: CleaningService) {
 
 export default function ServicesPage() {
   const user = useStoredUser<SessionUser>();
+  const selectedBranchId = useSelectedBranchId();
 
   const [services, setServices] = useState<CleaningService[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,14 +51,17 @@ export default function ServicesPage() {
 
   const load = useCallback(async () => {
     try {
-      const result = await api<CleaningService[]>('/services?includeInactive=true');
+      const query = selectedBranchId
+        ? `/services?includeInactive=true&branchId=${encodeURIComponent(selectedBranchId)}`
+        : '/services?includeInactive=true';
+      const result = await api<CleaningService[]>(query);
       setServices(result);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load services', true);
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, selectedBranchId]);
 
   useEffect(() => {
     void load();
@@ -122,6 +127,7 @@ export default function ServicesPage() {
         description: form.description.trim() || null,
         estimatedDurationMinutes: duration,
         price,
+        ...(selectedBranchId ? { branchId: selectedBranchId } : {}),
       };
       if (editingId) {
         await patch<CleaningService>(`/services/${editingId}`, payload);

@@ -12,6 +12,7 @@ const createSchema = z.object({
   isActive: z.boolean().optional(),
   estimatedDurationMinutes: z.number().int().positive().max(10080).nullish(),
   price: z.number().positive().max(1000000),
+  branchId: z.string().min(1).optional(),
 });
 
 const updateSchema = createSchema.partial();

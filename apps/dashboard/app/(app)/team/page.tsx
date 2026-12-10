@@ -4,6 +4,7 @@ import { KeyRound, Plus, Power, UserPlus, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, Empty, SkeletonCard, StatusBadge, Toast } from '@/components/ui';
 import { api, post } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import { useStoredUser } from '@/lib/session';
 import type { Role, SessionUser } from '@/lib/types';
 
@@ -127,6 +128,10 @@ export default function TeamPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useBranchRefresh(() => {
+    void load();
+  });
 
   function markPending(id: string, value: boolean) {
     setPending((current) => {

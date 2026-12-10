@@ -3,6 +3,7 @@
 import {
   ArrowUpRight,
   Banknote,
+  Building2,
   CircleCheck,
   Clock3,
   Droplets,
@@ -17,9 +18,15 @@ import { OrderDrawer } from '@/components/OrderDrawer';
 import { MiniBars, RevenueChart, StatusDonut } from '@/components/Charts';
 import { Card, dateTime, Empty, money, Skeleton, SkeletonBars, SkeletonList, SkeletonRows, StatusBadge, StatCard, Toast } from '@/components/ui';
 import { api, getStoredUser } from '@/lib/api';
+import {
+  setSelectedBranchId,
+  useBranchRefresh,
+  useSelectedBranchId,
+} from '@/lib/branch';
 import { runSyncFeedback } from '@/lib/connectivity';
 import { useLiveRefresh } from '@/lib/realtime';
 import type {
+  BranchOverview,
   DashboardMetrics,
   OrderSummary,
   Page as PageType,
@@ -104,11 +111,13 @@ export default function DashboardPage() {
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [revenue, setRevenue] = useState<RevenueData>({ byDay: {}, total: 0, count: 0 });
   const [services, setServices] = useState<ServiceDatum[]>([]);
+  const [branchOverview, setBranchOverview] = useState<BranchOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
   const [role, setRole] = useState<Role | undefined>(undefined);
+  const selectedBranchId = useSelectedBranchId();
 
   const notify = useCallback((message: string, error?: boolean) => {
     setToast({ message, error });
@@ -124,7 +133,7 @@ export default function DashboardPage() {
     }
     try {
       const canViewBusinessReports = currentRole === 'MANAGER' || currentRole === 'ADMIN';
-      const [metricData, orderData, revenueData, serviceData] = await Promise.all([
+      const [metricData, orderData, revenueData, serviceData, branchData] = await Promise.all([
         api<DashboardMetrics>('/reports/dashboard'),
         api<PageType<OrderSummary>>('/orders?limit=40').catch(() => ({
           items: [],
@@ -136,11 +145,15 @@ export default function DashboardPage() {
         canViewBusinessReports
           ? api<ServiceDatum[]>('/reports/services').catch(() => [])
           : Promise.resolve([]),
+        currentRole === 'ADMIN'
+          ? api<BranchOverview>('/reports/branches').catch(() => null)
+          : Promise.resolve(null),
       ]);
       setMetrics(metricData);
       setOrders(orderData.items);
       setRevenue(revenueData);
       setServices(serviceData);
+      setBranchOverview(branchData);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unable to load dashboard';
       setError(message);
@@ -157,6 +170,9 @@ export default function DashboardPage() {
   }, [refresh]);
 
   useLiveRefresh(() => refresh(true));
+  useBranchRefresh(() => {
+    void refresh(true);
+  });
 
   const activeOrders = metrics
     ? Object.entries(metrics.orderCounts)
@@ -165,6 +181,7 @@ export default function DashboardPage() {
     : 0;
   const liveOrders = liveOrdersForRole(orders, role);
   const isOperator = role === 'OPERATOR';
+  const isAdmin = role === 'ADMIN';
   const isManagerOrAdmin = role === 'MANAGER' || role === 'ADMIN';
   const copy = role ? roleOverviewCopy[role] : roleOverviewCopy.ADMIN;
   const pending = loading && !metrics;
@@ -264,6 +281,129 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {isAdmin && branchOverview ? (
+        <section className="branch-monitor">
+          <div className="branch-monitor-head">
+            <div>
+              <div className="eyebrow">Network monitor</div>
+              <h2 className="branch-monitor-title">
+                {selectedBranchId ? 'Focused branch performance' : 'All branches at a glance'}
+              </h2>
+              <p className="subtitle">
+                {selectedBranchId
+                  ? 'Every page is now scoped to this branch. Switch back to all branches to compare the full network.'
+                  : 'Monitor orders, revenue, cleaning and deliveries across every cleaning center.'}
+              </p>
+            </div>
+            <div className="branch-monitor-actions">
+              <span className="badge green">
+                {branchOverview.totals.activeBranches} active of {branchOverview.totals.branches}
+              </span>
+              {selectedBranchId ? (
+                <button
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSelectedBranchId(null)}
+                >
+                  <Building2 size={14} /> All branches
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="branch-monitor-summary">
+            <div>
+              <span>Active orders</span>
+              <strong>{branchOverview.totals.activeOrders}</strong>
+            </div>
+            <div>
+              <span>Collected revenue</span>
+              <strong>{money(branchOverview.totals.collectedRevenue)}</strong>
+            </div>
+            <div>
+              <span>Cleaning in progress</span>
+              <strong>{branchOverview.totals.washingInProgress}</strong>
+            </div>
+            <div>
+              <span>Pickups &amp; returns</span>
+              <strong>
+                {branchOverview.totals.activePickups + branchOverview.totals.activeReturns}
+              </strong>
+            </div>
+            <div>
+              <span>Overdue tasks</span>
+              <strong>{branchOverview.totals.overdueTasks}</strong>
+            </div>
+            <div>
+              <span>Failed deliveries</span>
+              <strong>{branchOverview.totals.failedDeliveries}</strong>
+            </div>
+          </div>
+
+          <div className="branch-card-grid">
+            {branchOverview.branches.map((branch) => {
+              const isSelected = branch.id === selectedBranchId;
+              return (
+                <button
+                  key={branch.id}
+                  type="button"
+                  className={`branch-card${isSelected ? ' selected' : ''}`}
+                  onClick={() => setSelectedBranchId(branch.id)}
+                  title={`Switch to ${branch.name}`}
+                >
+                  <div className="branch-card-top">
+                    <div>
+                      <div className="branch-card-name">
+                        <Building2 size={15} /> {branch.name}
+                      </div>
+                      <div className="branch-card-code">
+                        {branch.code} · {branch.city}
+                      </div>
+                    </div>
+                    <StatusBadge status={branch.status} />
+                  </div>
+                  <div className="branch-card-metrics">
+                    <div>
+                      <span>Active orders</span>
+                      <strong>{branch.activeOrders}</strong>
+                    </div>
+                    <div>
+                      <span>Today</span>
+                      <strong>{branch.todayOrders}</strong>
+                    </div>
+                    <div>
+                      <span>Revenue</span>
+                      <strong>{money(branch.collectedRevenue)}</strong>
+                    </div>
+                    <div>
+                      <span>Cleaning</span>
+                      <strong>{branch.washingInProgress}</strong>
+                    </div>
+                    <div>
+                      <span>Deliveries</span>
+                      <strong>{branch.activePickups + branch.activeReturns}</strong>
+                    </div>
+                    <div>
+                      <span>Overdue</span>
+                      <strong className={branch.overdueTasks > 0 ? 'branch-alert' : undefined}>
+                        {branch.overdueTasks}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="branch-card-foot">
+                    <span>
+                      {branch.employees} team · {branch.orders} orders
+                    </span>
+                    <span className={isSelected ? 'branch-selected-label' : undefined}>
+                      {isSelected ? 'Viewing branch' : 'Switch branch'}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {isOperator ? null : liveOrdersCard}
 

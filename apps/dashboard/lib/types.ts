@@ -134,6 +134,46 @@ export interface DashboardMetrics {
   generatedAt: string;
 }
 
+export interface BranchOverviewRow {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  status: string;
+  employees: number;
+  orders: number;
+  todayOrders: number;
+  activeOrders: number;
+  orderCounts: Record<string, number>;
+  collectedRevenue: number;
+  completedPayments: number;
+  washingInProgress: number;
+  overdueTasks: number;
+  activePickups: number;
+  activeReturns: number;
+  failedDeliveries: number;
+}
+
+export interface BranchOverview {
+  generatedAt: string;
+  totals: {
+    branches: number;
+    activeBranches: number;
+    employees: number;
+    todayOrders: number;
+    activeOrders: number;
+    collectedRevenue: number;
+    completedPayments: number;
+    washingInProgress: number;
+    overdueTasks: number;
+    activePickups: number;
+    activeReturns: number;
+    failedDeliveries: number;
+    orderCounts: Record<string, number>;
+  };
+  branches: BranchOverviewRow[];
+}
+
 export interface Page<T> {
   items: T[];
   meta: { page: number; limit: number; total: number; pages: number };

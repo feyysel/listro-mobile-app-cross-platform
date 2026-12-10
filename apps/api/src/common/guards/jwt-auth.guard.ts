@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { UserRole } from '../../generated/prisma/client.js';
 import { PUBLIC_KEY } from '../decorators.js';
 
 export interface JwtPayload {
@@ -34,10 +37,13 @@ export class JwtAuthGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<{
-      headers: Record<string, string | undefined>;
+      headers: Record<string, string | string[] | undefined>;
       user?: unknown;
     }>();
-    const header = request.headers.authorization;
+    const authorizationHeader = request.headers.authorization;
+    const header = Array.isArray(authorizationHeader)
+      ? authorizationHeader[0]
+      : authorizationHeader;
     if (!header?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Authentication required');
     }
@@ -73,6 +79,40 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Account is not active');
     }
 
+    const membershipIds =
+      user.employee?.branchMemberships.map((b: { branchId: string }) => b.branchId) ?? [];
+    const branchHeader = request.headers['x-branch-id'];
+    const requestedBranchId =
+      typeof branchHeader === 'string' && branchHeader.trim()
+        ? branchHeader.trim()
+        : null;
+
+    let branchIds = membershipIds;
+    let activeBranchId: string | null = null;
+    let allBranches = user.role === UserRole.ADMIN;
+
+    if (requestedBranchId) {
+      if (user.role === UserRole.ADMIN) {
+        const branch = await this.prisma.branch.findUnique({
+          where: { id: requestedBranchId },
+          select: { id: true },
+        });
+        if (!branch) throw new BadRequestException('Selected branch was not found');
+        branchIds = [requestedBranchId];
+        activeBranchId = requestedBranchId;
+        allBranches = false;
+      } else if (user.role === UserRole.MANAGER) {
+        if (!membershipIds.includes(requestedBranchId)) {
+          throw new ForbiddenException('Branch is outside your scope');
+        }
+        branchIds = [requestedBranchId];
+        activeBranchId = requestedBranchId;
+        allBranches = false;
+      }
+    } else if (user.role === UserRole.ADMIN) {
+      branchIds = [];
+    }
+
     request.user = {
       id: user.id,
       email: user.email,
@@ -82,8 +122,9 @@ export class JwtAuthGuard implements CanActivate {
       status: user.status,
       employeeId: user.employee?.id ?? null,
       customerId: user.customer?.id ?? null,
-      branchIds:
-        user.employee?.branchMemberships.map((b: { branchId: string }) => b.branchId) ?? [],
+      branchIds,
+      activeBranchId,
+      allBranches,
     };
 
     return true;

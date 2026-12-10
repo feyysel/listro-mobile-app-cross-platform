@@ -1,3 +1,4 @@
+import { clearSelectedBranch, getSelectedBranchId } from './branch';
 import { reportApiFailure, reportApiResponse } from './connectivity';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
@@ -158,6 +159,7 @@ export async function restoreSession(): Promise<boolean> {
 export async function logout(): Promise<void> {
   const token = getToken();
   const refreshToken = getRefreshToken();
+  clearSelectedBranch();
   if (token && refreshToken) {
     try {
       await fetch(`${API_BASE}/auth/logout`, {
@@ -215,6 +217,11 @@ export async function api<T>(
     if (authenticated) {
       const token = getToken();
       if (token) headers.set('Authorization', `Bearer ${token}`);
+      const role = getStoredUser<{ role?: string }>()?.role;
+      const branchId = getSelectedBranchId();
+      if (branchId && (role === 'ADMIN' || role === 'MANAGER')) {
+        headers.set('x-branch-id', branchId);
+      }
     }
 
     const startedAt = Date.now();

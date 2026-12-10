@@ -4,6 +4,7 @@ import { CheckCircle2, MapPin, Play, Search, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, patch } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { Delivery } from '@/lib/types';
 
@@ -41,6 +42,9 @@ export default function DeliveriesPage() {
   }, [refresh]);
 
   useLiveRefresh(() => refresh());
+  useBranchRefresh(() => {
+    void refresh(true);
+  });
 
   function markPending(id: string, value: boolean) {
     setPending((current) => {

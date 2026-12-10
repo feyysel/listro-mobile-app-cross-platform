@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { Card, dateTime, Empty, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
 
@@ -62,6 +63,7 @@ export default function OrdersPage() {
   }, [refresh]);
 
   useLiveRefresh(refresh);
+  useBranchRefresh(refresh);
 
   return (
     <>

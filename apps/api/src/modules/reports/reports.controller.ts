@@ -23,13 +23,22 @@ export class ReportsController {
     return this.reportsService.dashboard(user);
   }
 
+  @Get('branches')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Per-branch operational metrics for network monitoring' })
+  branches(@CurrentUser() user: AuthenticatedUser) {
+    return this.reportsService.branchOverview(user);
+  }
+
   @Get('revenue')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Revenue by payment method and day' })
   revenue(
+    @CurrentUser() user: AuthenticatedUser,
     @Query({ schema: dateRangeSchema }) query: z.infer<typeof dateRangeSchema>,
   ) {
     return this.reportsService.revenue(
+      user,
       query.from ? new Date(query.from) : undefined,
       query.to ? new Date(query.to) : undefined,
     );
@@ -38,14 +47,14 @@ export class ReportsController {
   @Get('services')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Most popular services' })
-  services() {
-    return this.reportsService.popularServices();
+  services(@CurrentUser() user: AuthenticatedUser) {
+    return this.reportsService.popularServices(user);
   }
 
   @Get('workload')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'Completed deliveries and cleaning tasks by employee' })
-  workload() {
-    return this.reportsService.employeeWorkload();
+  workload(@CurrentUser() user: AuthenticatedUser) {
+    return this.reportsService.employeeWorkload(user);
   }
 }

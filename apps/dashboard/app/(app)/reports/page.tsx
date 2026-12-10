@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart, StatusDonut } from '@/components/Charts';
 import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import type { DashboardMetrics } from '@/lib/types';
 
 interface WorkloadRow {
@@ -28,8 +29,8 @@ export default function ReportsPage() {
     window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  useEffect(() => {
-    Promise.all([
+  const load = useCallback(() => {
+    return Promise.all([
       api<DashboardMetrics>('/reports/dashboard'),
       api<{ byDay: Record<string, number>; total: number; count: number; byMethod: Record<string, number> }>('/reports/revenue'),
       api<Array<{ name: string; orders: number; revenue: number }>>('/reports/services'),
@@ -44,6 +45,15 @@ export default function ReportsPage() {
       .catch((error) => notify(error instanceof Error ? error.message : 'Unable to load reports', true))
       .finally(() => setLoading(false));
   }, [notify]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useBranchRefresh(() => {
+    setLoading(true);
+    void load();
+  });
 
   return (
     <>

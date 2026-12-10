@@ -96,8 +96,11 @@ export class PaymentsService {
     }));
   }
 
-  async findAll() {
+  async findAll(user: AuthenticatedUser) {
     const payments = await this.prisma.payment.findMany({
+      where: user.branchIds?.length
+        ? { order: { branchId: { in: user.branchIds } } }
+        : {},
       include: {
         order: {
           select: {

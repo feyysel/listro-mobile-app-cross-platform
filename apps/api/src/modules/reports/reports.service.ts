@@ -18,6 +18,13 @@ export class ReportsService {
     return {};
   }
 
+  private branchFilter(user: AuthenticatedUser) {
+    if (user.role !== UserRole.ADMIN && user.branchIds?.length) {
+      return { id: { in: user.branchIds } };
+    }
+    return {};
+  }
+
   async dashboard(user: AuthenticatedUser) {
     const where = this.whereFor(user);
     const todayStart = new Date();
@@ -128,10 +135,223 @@ export class ReportsService {
     };
   }
 
-  async revenue(from?: Date, to?: Date) {
+  async branchOverview(user: AuthenticatedUser) {
+    const orderScope = this.whereFor(user);
+    const branchWhere = this.branchFilter(user);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const overdueCutoff = new Date(Date.now() - 48 * 60 * 60 * 1000);
+
+    const [
+      branches,
+      ordersByStatus,
+      todayOrdersByBranch,
+      washingByStatus,
+      overdueByBranch,
+      deliveriesByStatus,
+      employeesByBranch,
+      payments,
+    ] = await this.prisma.$transaction([
+      this.prisma.branch.findMany({
+        where: branchWhere,
+        select: { id: true, name: true, code: true, city: true, status: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.order.groupBy({
+        by: ['branchId', 'status'],
+        where: orderScope,
+        _count: { _all: true },
+      }),
+      this.prisma.order.groupBy({
+        by: ['branchId'],
+        where: { ...orderScope, placedAt: { gte: todayStart } },
+        _count: { _all: true },
+      }),
+      this.prisma.washingTask.groupBy({
+        by: ['branchId', 'status'],
+        where: orderScope,
+        _count: { _all: true },
+      }),
+      this.prisma.washingTask.groupBy({
+        by: ['branchId'],
+        where: {
+          ...orderScope,
+          status: { not: WashingStatus.COMPLETED },
+          createdAt: { lt: overdueCutoff },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.delivery.groupBy({
+        by: ['branchId', 'type', 'status'],
+        where: orderScope,
+        _count: { _all: true },
+      }),
+      this.prisma.branchEmployee.groupBy({
+        by: ['branchId'],
+        _count: { _all: true },
+      }),
+      this.prisma.payment.findMany({
+        where: { status: PaymentStatus.COMPLETED, order: orderScope },
+        select: {
+          amount: true,
+          order: { select: { branchId: true } },
+        },
+      }),
+    ]);
+
+    const finalStatuses: OrderStatus[] = [
+      OrderStatus.DELIVERED,
+      OrderStatus.CANCELLED,
+      OrderStatus.REJECTED,
+    ];
+
+    const rows = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        code: string;
+        city: string;
+        status: string;
+        employees: number;
+        orders: number;
+        todayOrders: number;
+        activeOrders: number;
+        orderCounts: Record<string, number>;
+        collectedRevenue: number;
+        completedPayments: number;
+        washingInProgress: number;
+        overdueTasks: number;
+        activePickups: number;
+        activeReturns: number;
+        failedDeliveries: number;
+      }
+    >();
+
+    for (const branch of branches) {
+      rows.set(branch.id, {
+        ...branch,
+        status: branch.status,
+        employees: 0,
+        orders: 0,
+        todayOrders: 0,
+        activeOrders: 0,
+        orderCounts: {},
+        collectedRevenue: 0,
+        completedPayments: 0,
+        washingInProgress: 0,
+        overdueTasks: 0,
+        activePickups: 0,
+        activeReturns: 0,
+        failedDeliveries: 0,
+      });
+    }
+
+    for (const row of ordersByStatus) {
+      if (!row.branchId) continue;
+      const branch = rows.get(row.branchId);
+      if (!branch) continue;
+      const count = row._count._all;
+      branch.orders += count;
+      branch.orderCounts[row.status] = (branch.orderCounts[row.status] ?? 0) + count;
+      if (!finalStatuses.includes(row.status)) branch.activeOrders += count;
+    }
+
+    for (const row of todayOrdersByBranch) {
+      if (!row.branchId) continue;
+      const branch = rows.get(row.branchId);
+      if (branch) branch.todayOrders = row._count._all;
+    }
+
+    for (const row of washingByStatus) {
+      if (!row.branchId) continue;
+      const branch = rows.get(row.branchId);
+      if (!branch) continue;
+      if (row.status === WashingStatus.IN_PROGRESS) {
+        branch.washingInProgress += row._count._all;
+      }
+    }
+
+    for (const row of overdueByBranch) {
+      if (!row.branchId) continue;
+      const branch = rows.get(row.branchId);
+      if (branch) branch.overdueTasks = row._count._all;
+    }
+
+    for (const row of deliveriesByStatus) {
+      const branch = rows.get(row.branchId);
+      if (!branch) continue;
+      const count = row._count._all;
+      const active =
+        row.status === DeliveryStatus.ASSIGNED ||
+        row.status === DeliveryStatus.IN_PROGRESS;
+      if (row.status === DeliveryStatus.FAILED) {
+        branch.failedDeliveries += count;
+      }
+      if (active && row.type === 'PICKUP') branch.activePickups += count;
+      if (active && row.type === 'RETURN') branch.activeReturns += count;
+    }
+
+    for (const row of employeesByBranch) {
+      const branch = rows.get(row.branchId);
+      if (branch) branch.employees = row._count._all;
+    }
+
+    for (const payment of payments) {
+      const branchId = payment.order?.branchId;
+      if (!branchId) continue;
+      const branch = rows.get(branchId);
+      if (!branch) continue;
+      branch.collectedRevenue += Number(payment.amount);
+      branch.completedPayments += 1;
+    }
+
+    const branchRows = [...rows.values()];
+    const totals = branchRows.reduce(
+      (acc, branch) => {
+        acc.todayOrders += branch.todayOrders;
+        acc.activeOrders += branch.activeOrders;
+        acc.collectedRevenue += branch.collectedRevenue;
+        acc.completedPayments += branch.completedPayments;
+        acc.washingInProgress += branch.washingInProgress;
+        acc.overdueTasks += branch.overdueTasks;
+        acc.activePickups += branch.activePickups;
+        acc.activeReturns += branch.activeReturns;
+        acc.failedDeliveries += branch.failedDeliveries;
+        for (const [status, count] of Object.entries(branch.orderCounts)) {
+          acc.orderCounts[status] = (acc.orderCounts[status] ?? 0) + count;
+        }
+        return acc;
+      },
+      {
+        branches: branchRows.length,
+        activeBranches: branchRows.filter((branch) => branch.status === 'ACTIVE').length,
+        employees: branchRows.reduce((sum, branch) => sum + branch.employees, 0),
+        todayOrders: 0,
+        activeOrders: 0,
+        collectedRevenue: 0,
+        completedPayments: 0,
+        washingInProgress: 0,
+        overdueTasks: 0,
+        activePickups: 0,
+        activeReturns: 0,
+        failedDeliveries: 0,
+        orderCounts: {} as Record<string, number>,
+      },
+    );
+
+    return {
+      generatedAt: new Date().toISOString(),
+      totals,
+      branches: branchRows,
+    };
+  }
+
+  async revenue(user: AuthenticatedUser, from?: Date, to?: Date) {
     const payments = await this.prisma.payment.findMany({
       where: {
         status: PaymentStatus.COMPLETED,
+        order: this.whereFor(user),
         ...(from || to
           ? {
               paidAt: {
@@ -164,9 +384,10 @@ export class ReportsService {
     };
   }
 
-  async popularServices() {
+  async popularServices(user: AuthenticatedUser) {
     const groups = await this.prisma.orderItem.groupBy({
       by: ['serviceName'],
+      where: { order: this.whereFor(user) },
       _count: { _all: true },
       _sum: { totalPrice: true },
       orderBy: { _count: { serviceName: 'desc' } },
@@ -179,16 +400,17 @@ export class ReportsService {
     }));
   }
 
-  async employeeWorkload() {
+  async employeeWorkload(user: AuthenticatedUser) {
+    const scope = this.whereFor(user);
     const deliveries = await this.prisma.delivery.groupBy({
       by: ['employeeId'],
       _count: { _all: true },
-      where: { status: DeliveryStatus.COMPLETED, employeeId: { not: null } },
+      where: { ...scope, status: DeliveryStatus.COMPLETED, employeeId: { not: null } },
     });
     const tasks = await this.prisma.washingTask.groupBy({
       by: ['operatorId'],
       _count: { _all: true },
-      where: { status: WashingStatus.COMPLETED, operatorId: { not: null } },
+      where: { ...scope, status: WashingStatus.COMPLETED, operatorId: { not: null } },
     });
     const ids = [
       ...new Set([

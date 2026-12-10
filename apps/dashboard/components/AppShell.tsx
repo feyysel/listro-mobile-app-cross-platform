@@ -25,6 +25,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { Toast } from '@/components/ui';
+import { setSelectedBranchId, useSelectedBranchId } from '@/lib/branch';
 import {
   api,
   getStoredUser,
@@ -44,6 +45,14 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ size?: number }>;
   roles?: Role[];
+}
+
+interface BranchOption {
+  id: string;
+  name: string;
+  code: string;
+  city: string;
+  status: string;
 }
 
 interface NotificationItem {
@@ -86,6 +95,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [dark, setDark] = useState(false);
+  const [branches, setBranches] = useState<BranchOption[]>([]);
+  const selectedBranchId = useSelectedBranchId();
   const [connectionToast, setConnectionToast] = useState<{
     message: string;
     error?: boolean;
@@ -137,6 +148,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener(SESSION_EVENT, syncSession);
     };
   }, [router]);
+
+  useEffect(() => {
+    if (user?.role !== 'ADMIN' && user?.role !== 'MANAGER') {
+      setBranches([]);
+      return;
+    }
+    let active = true;
+    api<BranchOption[]>('/branches')
+      .then((result) => {
+        if (!active) return;
+        const scope = user.role === 'ADMIN' ? result : result.filter((branch) =>
+          (user.branchIds ?? []).includes(branch.id),
+        );
+        setBranches(scope);
+      })
+      .catch(() => {
+        if (active) setBranches([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.role, user?.branchIds]);
 
   const loadNotifications = useCallback(async () => {
     if (!getToken()) return;
@@ -190,6 +223,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'L';
+  const canSwitchBranch = user?.role === 'ADMIN' || user?.role === 'MANAGER';
+  const selectedBranch = branches.find((branch) => branch.id === selectedBranchId) ?? null;
 
   function signOut() {
     void logout().then(() => router.replace('/login'));
@@ -237,8 +272,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="sidebar-footer">
           <div className="branch-chip">
-            <strong>Dire Dawa Cleaning Center</strong>
-            <span>DIRE-01 · Dire Dawa</span>
+            <strong>{selectedBranch?.name ?? (canSwitchBranch ? 'All branches' : 'Listro workspace')}</strong>
+            <span>
+              {selectedBranch
+                ? `${selectedBranch.code} · ${selectedBranch.city}`
+                : canSwitchBranch
+                  ? 'Network overview'
+                  : 'Operations'}
+            </span>
           </div>
         </div>
       </aside>
@@ -249,6 +290,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button className="menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
               <Menu size={21} />
             </button>
+            {canSwitchBranch ? (
+              <div className="branch-switcher">
+                <Building2 size={16} />
+                <select
+                  className="branch-select"
+                  aria-label="Switch branch"
+                  value={selectedBranchId ?? ''}
+                  onChange={(event) => setSelectedBranchId(event.target.value || null)}
+                >
+                  <option value="">All branches</option>
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name} ({branch.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
           </div>
 
           <div className="topbar-actions">

@@ -6,6 +6,7 @@ import { RevenueChart } from '@/components/Charts';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
 import { api, post } from '@/lib/api';
+import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { PaymentRecord } from '@/lib/types';
 
@@ -47,6 +48,9 @@ export default function PaymentsPage() {
   }, [refresh]);
 
   useLiveRefresh(() => refresh());
+  useBranchRefresh(() => {
+    void refresh(true);
+  });
 
   function markPending(id: string, value: boolean) {
     setPendingIds((current) => {
