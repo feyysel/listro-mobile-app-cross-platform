@@ -206,7 +206,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                         if (loading)
                           const _TaskSkeleton()
                         else if (active.isEmpty)
-                          const Card(
+                          const GlassCard(
                             child: Padding(
                               padding: EdgeInsets.all(22),
                               child: Text('No cleaning tasks assigned right now.',
@@ -227,7 +227,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           const SectionHeader(title: 'Ready to dispatch'),
                           const SizedBox(height: 10),
                           for (final orderId in canMarkReady)
-                            Card(
+                            GlassCard(
                               margin: const EdgeInsets.only(bottom: 10),
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
@@ -302,7 +302,7 @@ class _TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final canStart = task.status == 'ASSIGNED' || task.status == 'PENDING';
     final canComplete = task.status == 'IN_PROGRESS';
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),

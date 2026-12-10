@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +9,283 @@ import 'localization.dart';
 import 'models.dart';
 import 'roles.dart';
 import 'theme.dart';
+
+class AppBackground extends StatefulWidget {
+  final Widget child;
+
+  const AppBackground({super.key, required this.child});
+
+  @override
+  State<AppBackground> createState() => _AppBackgroundState();
+}
+
+class _AppBackgroundState extends State<AppBackground>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 18),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(gradient: AppGlass.canvasGradient(context)),
+            ),
+            Positioned(
+              left: -120 + 26 * t,
+              top: -150,
+              child: _GlowOrb(
+                size: 380,
+                color: AppColors.secondary.withValues(alpha: 0.3),
+              ),
+            ),
+            Positioned(
+              right: -140,
+              top: 110 - 36 * t,
+              child: _GlowOrb(
+                size: 340,
+                color: AppColors.teal.withValues(alpha: 0.2),
+              ),
+            ),
+            Positioned(
+              left: 30,
+              bottom: -200 + 30 * t,
+              child: _GlowOrb(
+                size: 430,
+                color: AppColors.primary.withValues(alpha: 0.24),
+              ),
+            ),
+            widget.child,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _GlowOrb extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _GlowOrb({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GlassCard extends StatelessWidget {
+  final Widget? child;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final double blur;
+  final bool strong;
+  final Color? tint;
+  final Clip clipBehavior;
+
+  const GlassCard({
+    super.key,
+    this.child,
+    this.margin = EdgeInsets.zero,
+    this.padding = EdgeInsets.zero,
+    this.radius = 22,
+    this.blur = 18,
+    this.strong = false,
+    this.tint,
+    this.clipBehavior = Clip.antiAlias,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: AppGlass.shadows(context),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: clipBehavior,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: Container(
+            padding: padding,
+            decoration: AppGlass.panelDecoration(
+              context,
+              radius: radius,
+              strong: strong,
+              tint: tint,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GlassNavItem {
+  final IconData icon;
+  final String label;
+  final int badgeCount;
+
+  const GlassNavItem({
+    required this.icon,
+    required this.label,
+    this.badgeCount = 0,
+  });
+}
+
+class GlassNavBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  final List<GlassNavItem> items;
+
+  const GlassNavBar({
+    super.key,
+    required this.index,
+    required this.onTap,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: AppGlass.shadows(context),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: AppGlass.panelDecoration(
+                  context,
+                  radius: 26,
+                  strong: true,
+                ),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: _GlassNavButton(
+                          item: items[i],
+                          selected: i == index,
+                          onTap: () => onTap(i),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassNavButton extends StatelessWidget {
+  final GlassNavItem item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _GlassNavButton({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final foreground = selected
+        ? Colors.white
+        : colors.onSurface.withValues(alpha: 0.56);
+    final icon = Icon(item.icon, size: 22, color: foreground);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: selected
+                ? LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppColors.primary,
+                      AppColors.secondary.withValues(alpha: 0.9),
+                    ],
+                  )
+                : null,
+            boxShadow: selected ? AppGlass.glow(AppColors.primary) : null,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              item.badgeCount > 0
+                  ? Badge(
+                      isLabelVisible: true,
+                      label: Text('${item.badgeCount}'),
+                      child: icon,
+                    )
+                  : icon,
+              const SizedBox(height: 3),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class ConnectionIndicator extends StatelessWidget {
   final bool onDark;
@@ -175,7 +454,7 @@ class LiveOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(bottom: 18),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -437,7 +716,7 @@ class SupportContactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -568,7 +847,7 @@ class SkeletonCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => GlassCard(
         margin: margin,
         child: Padding(padding: padding, child: child),
       );

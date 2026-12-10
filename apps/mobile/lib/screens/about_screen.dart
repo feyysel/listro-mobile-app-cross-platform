@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../localization.dart';
 import '../theme.dart';
+import '../widgets.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -109,7 +110,7 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           for (final feature in features) ...[
-            Card(
+            GlassCard(
               child: ListTile(
                 leading: CircleAvatar(
                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
@@ -128,7 +129,7 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           const SizedBox(height: 14),
-          Card(
+          GlassCard(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -151,7 +152,7 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Card(
+          GlassCard(
             child: Column(
               children: [
                 ListTile(

@@ -10,6 +10,7 @@ import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/splash_screen.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +89,8 @@ class ListroApp extends StatelessWidget {
               theme: AppTheme.light(),
               darkTheme: AppTheme.dark(),
               themeMode: mode,
+              builder: (context, child) =>
+                  AppBackground(child: child ?? const SizedBox.shrink()),
               home: SplashScreen(
                 next: ApiClient.instance.isSignedIn
                     ? const MainShell()

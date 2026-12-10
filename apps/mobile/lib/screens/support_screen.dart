@@ -100,7 +100,7 @@ class _SupportScreenState extends State<SupportScreen> {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 10),
-          Card(
+          GlassCard(
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [

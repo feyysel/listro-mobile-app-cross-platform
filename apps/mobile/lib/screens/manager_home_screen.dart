@@ -313,7 +313,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           const _EmptyCard(text: 'No cleaning tasks waiting.')
                         else
                           for (final task in unassignedTasks)
-                            Card(
+                            GlassCard(
                               margin: const EdgeInsets.only(bottom: 10),
                               child: Padding(
                                 padding: const EdgeInsets.all(16),
@@ -397,7 +397,7 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -483,7 +483,7 @@ class _EmptyCard extends StatelessWidget {
   const _EmptyCard({required this.text});
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => GlassCard(
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Text(text,

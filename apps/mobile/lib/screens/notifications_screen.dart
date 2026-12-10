@@ -135,7 +135,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       child: _NotificationSkeleton(),
                     ),
                 if (!loading && _items.isEmpty)
-                  const Card(
+                  const GlassCard(
                     child: Padding(
                       padding: EdgeInsets.all(28),
                       child: Column(
@@ -154,7 +154,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                 if (!loading)
                   for (final item in _items)
-                    Card(
+                    GlassCard(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         onTap: () async {
@@ -169,7 +169,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         },
                         leading: CircleAvatar(
                           backgroundColor: item.isRead
-                              ? const Color(0xFFF0F1F5)
+                              ? Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.06)
                               : AppColors.primary.withValues(alpha: 0.12),
                           child: _pending.contains('read:${item.id}')
                               ? const SizedBox(

@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final service = _services[index];
-                        return Card(
+                        return GlassCard(
                           margin: EdgeInsets.zero,
                           child: ListTile(
                             onTap: () => Navigator.of(sheetContext).pop(service),
@@ -439,14 +439,9 @@ class _OverviewStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
+    return GlassCard(
+      radius: 18,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outline.withValues(alpha: 0.35)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -515,19 +510,13 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(20),
+    return GlassCard(
+      radius: 20,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.outline.withValues(alpha: 0.35)),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -560,7 +549,7 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
@@ -573,9 +562,7 @@ class _ServiceCard extends StatelessWidget {
                 height: 52,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFEEF0FF), Color(0xFFF6EDFF)],
-                  ),
+                  color: AppColors.primary.withValues(alpha: 0.12),
                 ),
                 child: const Icon(Icons.cleaning_services_rounded, color: AppColors.primary),
               ),

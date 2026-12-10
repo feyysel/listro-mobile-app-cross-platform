@@ -257,13 +257,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   : null,
             ),
             const SizedBox(height: 20),
-            Container(
+            GlassCard(
+              radius: 16,
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE0E4EC)),
-              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

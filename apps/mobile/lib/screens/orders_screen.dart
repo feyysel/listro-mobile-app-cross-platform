@@ -137,7 +137,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             child: _OrderSkeleton(),
                           ),
                       if (!loading && !_searching && orders.isEmpty)
-                        Card(
+                        GlassCard(
                           child: Padding(
                             padding: const EdgeInsets.all(28),
                             child: Column(
@@ -184,7 +184,7 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),

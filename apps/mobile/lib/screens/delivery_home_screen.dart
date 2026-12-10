@@ -255,7 +255,7 @@ class _DeliveryCard extends StatelessWidget {
     final actionLabel = isPickup
         ? (starting ? 'Start pickup' : 'Hand over at center')
         : (starting ? 'Start delivery' : 'Confirm delivery');
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -337,7 +337,7 @@ class _DeliveryCustomerDetails extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F8FC),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -423,7 +423,7 @@ class _EmptyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Card(
+        child: GlassCard(
           child: Padding(
             padding: const EdgeInsets.all(22),
             child: Text(text,

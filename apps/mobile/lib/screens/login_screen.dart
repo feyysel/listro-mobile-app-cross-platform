@@ -271,14 +271,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             : 'New to Listro? Create an account'),
                       ),
                       if (!_registering)
-                        Container(
+                        GlassCard(
                           margin: const EdgeInsets.only(top: 18),
+                          radius: 16,
                           padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: colors.outline.withValues(alpha: 0.35)),
-                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

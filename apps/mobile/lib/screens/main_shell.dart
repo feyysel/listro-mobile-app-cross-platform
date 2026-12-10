@@ -6,6 +6,7 @@ import '../api.dart';
 import '../localization.dart';
 import '../realtime.dart';
 import '../roles.dart';
+import '../widgets.dart';
 import 'delivery_home_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
@@ -94,29 +95,26 @@ class _MainShellState extends State<MainShell> {
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
+      bottomNavigationBar: GlassNavBar(
+        index: _index,
         onTap: (index) => setState(() => _index = index),
         items: [
-          BottomNavigationBarItem(icon: const Icon(Icons.home_rounded), label: s.t('Home', 'መነሻ')),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.receipt_long_rounded),
+          GlassNavItem(icon: Icons.home_rounded, label: s.t('Home', 'መነሻ')),
+          GlassNavItem(
+            icon: Icons.receipt_long_rounded,
             label: s.t('Orders', 'ትዕዛዞች'),
           ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.history_rounded),
+          GlassNavItem(
+            icon: Icons.history_rounded,
             label: s.t('History', 'ታሪክ'),
           ),
-          BottomNavigationBarItem(
-            icon: Badge(
-              label: Text('$_unread'),
-              isLabelVisible: _unread > 0,
-              child: const Icon(Icons.notifications_rounded),
-            ),
+          GlassNavItem(
+            icon: Icons.notifications_rounded,
             label: s.t('Updates', 'ማሳወቂያዎች'),
+            badgeCount: _unread,
           ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.person_rounded),
+          GlassNavItem(
+            icon: Icons.person_rounded,
             label: s.t('Profile', 'መገለጫ'),
           ),
         ],

@@ -84,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Card(
+                GlassCard(
                   child: Column(
                     children: [
                       for (var index = 0; index < appLanguages.length; index++) ...[
@@ -203,7 +203,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           _SectionTitle(s.t('Account', 'መለያ')),
-          Card(
+          GlassCard(
             child: Column(
               children: [
                 ListTile(
@@ -226,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           _SectionTitle(s.t('Preferences', 'ምርጫዎች')),
-          Card(
+          GlassCard(
             child: Column(
               children: [
                 SwitchListTile(
@@ -258,7 +258,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           _SectionTitle(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
               title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
@@ -269,7 +269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           _SectionTitle(s.t('About', 'ስለ አፕሊኬሽኑ')),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
               title: Text(s.t('About Listro', 'ስለ ሊስትሮ')),
@@ -280,7 +280,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 22),
           _SectionTitle(s.t('Support', 'ድጋፍ')),
-          Card(
+          GlassCard(
             child: ListTile(
               leading: const Icon(Icons.support_agent_rounded, color: AppColors.amber),
               title: Text(s.t('Help & support', 'እርዳታ እና ድጋፍ')),

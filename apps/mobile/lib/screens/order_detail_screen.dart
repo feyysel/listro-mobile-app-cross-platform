@@ -590,7 +590,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ),
                 const SizedBox(height: 22),
                 const SectionHeader(title: 'Progress'),
-                Card(
+                GlassCard(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -609,7 +609,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 22),
                 const SectionHeader(title: 'Payments'),
                 if (requirements != null)
-                  Card(
+                  GlassCard(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -643,7 +643,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             : 'Contact support if your order is delayed, rejected, or cancelled.',
                   ),
                 for (final payment in _payments)
-                  Card(
+                  GlassCard(
                     margin: const EdgeInsets.only(top: 10),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -735,7 +735,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ),
                 if (_payments.isEmpty)
-                  const Card(
+                  const GlassCard(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text('No payments recorded yet.',
@@ -745,7 +745,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 if (_rating != null) ...[
                   const SizedBox(height: 22),
                   const SectionHeader(title: 'Your rating'),
-                  Card(
+                  GlassCard(
                     child: ListTile(
                       leading: const Icon(Icons.star_rounded, color: Colors.amber),
                       title: Text('${_rating!.score}/5'),
@@ -759,7 +759,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(height: 22),
                   const SectionHeader(title: 'Deliveries'),
                   for (final delivery in _deliveries)
-                    Card(
+                    GlassCard(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: ListTile(
                         leading: Icon(
@@ -778,12 +778,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 22),
                 const SectionHeader(title: 'Items'),
                 for (final item in order.items)
-                  Card(
+                  GlassCard(
                     margin: const EdgeInsets.only(bottom: 10),
                     child: ListTile(
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFEEF0FF),
-                        child: Icon(Icons.checkroom_rounded, color: AppColors.primary),
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                        child: const Icon(Icons.checkroom_rounded, color: AppColors.primary),
                       ),
                       title: Text(item.serviceName, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text('${item.shoeCategory} · Qty ${item.quantity}'),
@@ -825,7 +825,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Customer'),
         const SizedBox(height: 10),
-        Card(
+        GlassCard(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -833,9 +833,9 @@ class _DeliveryCustomerCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Color(0xFFEEF0FF),
-                      child: Icon(Icons.person_outline_rounded, color: AppColors.primary),
+                    CircleAvatar(
+                      backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                      child: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -989,7 +989,8 @@ class _TimelineRow extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
               ),
-              if (!isLast) Expanded(child: Container(width: 2, color: const Color(0xFFE0E4EC))),
+              if (!isLast)
+                Expanded(child: Container(width: 2, color: AppGlass.hairline(context))),
             ],
           ),
           const SizedBox(width: 14),

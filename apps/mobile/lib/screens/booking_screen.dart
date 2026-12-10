@@ -271,7 +271,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ],
                   if (_showAddressForm) ...[
-                    Card(
+                    GlassCard(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -405,7 +405,7 @@ class _ShoeItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(14),

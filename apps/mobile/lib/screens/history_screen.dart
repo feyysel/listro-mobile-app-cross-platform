@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -181,7 +181,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             child: _HistorySkeleton(),
                           ),
                       if (!loading && !_searching && empty)
-                        Card(
+                        GlassCard(
                           child: Padding(
                             padding: const EdgeInsets.all(28),
                             child: Column(
@@ -208,7 +208,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         for (final entry in _deliveryEntries)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
+                            child: GlassCard(
                               child: ListTile(
                                 leading: Icon(entry.icon, color: AppColors.green),
                                 title: Row(
@@ -246,7 +246,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         for (final order in _orders)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
+                            child: GlassCard(
                               child: ListTile(
                                 leading: const Icon(Icons.check_circle_outline_rounded, color: AppColors.green),
                                 title: Row(

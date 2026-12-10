@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../localization.dart';
 import '../theme.dart';
+import '../widgets.dart';
 import 'change_password_screen.dart';
 
 class PrivacySecurityScreen extends StatelessWidget {
@@ -87,7 +88,7 @@ class PrivacySecurityScreen extends StatelessWidget {
             _InfoSection(title: section.$1, body: section.$2),
             const SizedBox(height: 12),
           ],
-          Card(
+          GlassCard(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -131,7 +132,7 @@ class _InfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return GlassCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
