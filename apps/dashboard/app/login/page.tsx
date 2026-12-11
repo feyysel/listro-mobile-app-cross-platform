@@ -8,7 +8,6 @@ import {
   LoaderCircle,
   Moon,
   ShieldCheck,
-  Sparkles,
   Sun,
   Truck,
 } from 'lucide-react';
@@ -86,7 +85,7 @@ export default function LoginPage() {
       <section className="login-side">
         <div className="brand">
           <div className="brand-mark">
-            <Sparkles size={22} />
+            <img src="/listro-icon.png" alt="Listro" />
           </div>
           <div>
             <div className="brand-name">Listro</div>

@@ -256,7 +256,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         <div className="brand">
-          <div className="brand-mark"><Sparkles size={22} /></div>
+          <div className="brand-mark">
+            <img src="/listro-icon.png" alt="Listro" />
+          </div>
           <div>
             <div className="brand-name">Listro</div>
             <div className="brand-sub">Shoe care OS</div>

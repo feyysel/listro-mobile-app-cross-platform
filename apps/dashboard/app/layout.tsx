@@ -4,6 +4,11 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Listro Operations',
   description: 'Premium shoe care operations dashboard',
+  icons: {
+    icon: '/listro-icon.png',
+    shortcut: '/listro-icon.png',
+    apple: '/listro-icon.png',
+  },
 };
 
 const themeScript = `
