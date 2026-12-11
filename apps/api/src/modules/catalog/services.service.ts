@@ -32,7 +32,19 @@ export class ServicesService {
           })) ?? null;
 
     return this.prisma.service.findMany({
-      where: includeInactive ? {} : { isActive: true },
+      where: {
+        ...(includeInactive ? {} : { isActive: true }),
+        ...(branchId
+          ? {
+              branchServices: {
+                some: {
+                  branchId,
+                  ...(includeInactive ? {} : { isActive: true }),
+                },
+              },
+            }
+          : {}),
+      },
       include: {
         branchServices: {
           where: branch

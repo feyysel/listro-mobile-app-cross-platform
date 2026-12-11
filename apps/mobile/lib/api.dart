@@ -43,6 +43,7 @@ class ApiClient {
   static const String _tokenKey = 'listro_token';
   static const String _refreshTokenKey = 'listro_refresh_token';
   static const String _userKey = 'listro_user';
+  static const String _branchKey = 'listro_branch_id';
 
   final ValueNotifier<int> sessionRevision = ValueNotifier<int>(0);
 
@@ -124,6 +125,7 @@ class ApiClient {
     await prefs.remove(_tokenKey);
     await prefs.remove(_refreshTokenKey);
     await prefs.remove(_userKey);
+    await prefs.remove(_branchKey);
     sessionRevision.value++;
   }
 
@@ -348,11 +350,34 @@ class ApiClient {
     });
   }
 
-  Future<List<ServiceModel>> services() async {
-    final result = await get('/services') as List<dynamic>;
+  Future<List<ServiceModel>> services({String? branchId}) async {
+    final query = branchId == null || branchId.isEmpty
+        ? ''
+        : '?branchId=${Uri.encodeQueryComponent(branchId)}';
+    final result = await get('/services$query') as List<dynamic>;
     return result
         .map((item) => ServiceModel.fromJson(item as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<List<BranchModel>> branches({String? addressId}) async {
+    final query = addressId == null || addressId.isEmpty
+        ? ''
+        : '?addressId=${Uri.encodeQueryComponent(addressId)}';
+    final result = await get('/branches/available$query') as List<dynamic>;
+    return result
+        .map((item) => BranchModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<String?> savedBranchId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_branchKey);
+  }
+
+  Future<void> rememberBranch(String branchId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_branchKey, branchId);
   }
 
   Future<List<AddressModel>> addresses() async {
@@ -391,12 +416,14 @@ class ApiClient {
   Future<OrderModel> createOrder({
     required String pickupAddressId,
     required String returnAddressId,
+    required String branchId,
     required List<Map<String, dynamic>> items,
     String? customerNotes,
   }) async {
     final result = await post('/orders', {
       'pickupAddressId': pickupAddressId,
       'returnAddressId': returnAddressId,
+      'branchId': branchId,
       'items': items,
       if (customerNotes != null && customerNotes.isNotEmpty) 'customerNotes': customerNotes,
     }) as Map<String, dynamic>;

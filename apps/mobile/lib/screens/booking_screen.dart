@@ -8,8 +8,14 @@ import '../widgets.dart';
 class BookingScreen extends StatefulWidget {
   final ServiceModel service;
   final List<AddressModel> addresses;
+  final BranchModel branch;
 
-  const BookingScreen({super.key, required this.service, required this.addresses});
+  const BookingScreen({
+    super.key,
+    required this.service,
+    required this.addresses,
+    required this.branch,
+  });
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -137,6 +143,7 @@ class _BookingScreenState extends State<BookingScreen> {
       final created = await ApiClient.instance.createOrder(
         pickupAddressId: pickup,
         returnAddressId: returnAddress,
+        branchId: widget.branch.id,
         customerNotes: _customerNotes.text.trim().isEmpty ? null : _customerNotes.text.trim(),
         items: _items
             .map(
@@ -228,6 +235,21 @@ class _BookingScreenState extends State<BookingScreen> {
                                 widget.service.description,
                                 maxLines: 2,
                                 style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11, height: 1.4),
+                              ),
+                              const SizedBox(height: 7),
+                              Row(
+                                children: [
+                                  const Icon(Icons.storefront_rounded, size: 12, color: Color(0xFFB9C5DA)),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      '${widget.branch.name} · ${widget.branch.location}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 10),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

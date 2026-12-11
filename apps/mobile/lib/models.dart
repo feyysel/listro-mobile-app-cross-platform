@@ -114,6 +114,54 @@ class AddressModel {
   }
 }
 
+class BranchModel {
+  final String id;
+  final String name;
+  final String code;
+  final String address;
+  final String city;
+  final String subCity;
+  final String woreda;
+  final String phone;
+  final double? distanceKm;
+
+  BranchModel({
+    required this.id,
+    required this.name,
+    required this.code,
+    required this.address,
+    required this.city,
+    required this.subCity,
+    required this.woreda,
+    required this.phone,
+    this.distanceKm,
+  });
+
+  String get location =>
+      [subCity, city].where((value) => value.trim().isNotEmpty).join(', ');
+
+  String get distanceLabel => distanceKm == null
+      ? ''
+      : '${distanceKm!.toStringAsFixed(distanceKm! < 10 ? 1 : 0)} km away';
+
+  String get fullLocation =>
+      [address, location].where((value) => value.trim().isNotEmpty).join(', ');
+
+  factory BranchModel.fromJson(Map<String, dynamic> json) {
+    return BranchModel(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? 'Branch',
+      code: json['code'] as String? ?? '',
+      address: json['address'] as String? ?? '',
+      city: json['city'] as String? ?? '',
+      subCity: json['subCity'] as String? ?? '',
+      woreda: json['woreda'] as String? ?? '',
+      phone: json['phone'] as String? ?? '',
+      distanceKm: double.tryParse(json['distanceKm']?.toString() ?? ''),
+    );
+  }
+}
+
 class OrderModel {
   final String id;
   final String bookingCode;

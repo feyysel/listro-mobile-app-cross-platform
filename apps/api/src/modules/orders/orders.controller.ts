@@ -58,7 +58,9 @@ export class OrdersController {
 
   @Post()
   @Roles(UserRole.CUSTOMER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Create an order with priced, immutable item snapshots' })
+  @ApiOperation({
+    summary: 'Create an order priced at the customer-selected branch',
+  })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createOrderSchema })

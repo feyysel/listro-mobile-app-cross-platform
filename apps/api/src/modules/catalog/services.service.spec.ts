@@ -14,8 +14,13 @@ function serviceWithMocks() {
   };
   const prisma = {
     service: {
+      findMany: vi.fn().mockResolvedValue([service]),
       findUnique: vi.fn().mockResolvedValue(service),
       update: vi.fn().mockResolvedValue({ ...service, isActive: false }),
+    },
+    branch: {
+      findUnique: vi.fn().mockResolvedValue({ id: 'branch-2' }),
+      findFirst: vi.fn().mockResolvedValue({ id: 'branch-1' }),
     },
   };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
@@ -28,6 +33,31 @@ function serviceWithMocks() {
 }
 
 describe('ServicesService catalog management', () => {
+  it('limits the customer catalog to services priced at the chosen branch', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.findAll(false, 'branch-2');
+
+    expect(prisma.service.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          isActive: true,
+          branchServices: { some: { branchId: 'branch-2', isActive: true } },
+        },
+      }),
+    );
+  });
+
+  it('does not restrict the catalog when no branch is selected', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.findAll(false);
+
+    expect(prisma.service.findMany.mock.calls[0][0].where).toEqual({
+      isActive: true,
+    });
+  });
+
   it('removes a service from the customer catalog by deactivating it', async () => {
     const { service, prisma, audit } = serviceWithMocks();
 

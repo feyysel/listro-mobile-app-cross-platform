@@ -64,18 +64,23 @@ export class OrdersService {
 
   private async notifyCustomerAndManagers(
     customerUserId: string,
+    branchId: string,
     payload: { type: string; title: string; message: string; data?: Record<string, unknown> },
   ) {
-    const managers = await this.prisma.user.findMany({
+    const staff = await this.prisma.user.findMany({
       where: {
         role: { in: [UserRole.MANAGER, UserRole.ADMIN] },
         status: 'ACTIVE',
         id: { not: customerUserId },
+        OR: [
+          { role: UserRole.ADMIN },
+          { employee: { branchMemberships: { some: { branchId } } } },
+        ],
       },
       select: { id: true },
     });
     await this.notificationsService.notifyMany(
-      [customerUserId, ...managers.map((m) => m.id)],
+      [customerUserId, ...staff.map((m) => m.id)],
       payload,
     );
   }
@@ -121,11 +126,23 @@ export class OrdersService {
         ? await this.prisma.branch.findFirst({
             where: { id: input.branchId, status: 'ACTIVE' },
           })
-        : await this.prisma.branch.findFirst({
-            where: { status: 'ACTIVE' },
-            orderBy: { createdAt: 'asc' },
-          })) ?? null;
-    if (!branch) throw new BadRequestException('No active cleaning center is available');
+        : user.role === UserRole.CUSTOMER
+          ? null
+          : await this.prisma.branch.findFirst({
+              where: { status: 'ACTIVE' },
+              orderBy: { createdAt: 'asc' },
+            })) ?? null;
+    if (!branch) {
+      if (input.branchId) {
+        throw new BadRequestException('Selected cleaning center is not available');
+      }
+      if (user.role === UserRole.CUSTOMER) {
+        throw new BadRequestException(
+          'Choose a nearby cleaning center to place your order',
+        );
+      }
+      throw new BadRequestException('No active cleaning center is available');
+    }
 
     if (!input.items.length) {
       throw new BadRequestException('At least one pair of shoes is required');
@@ -247,7 +264,7 @@ export class OrdersService {
       metadata: { totalAmount: subtotal, itemCount: created.items.length },
     });
 
-    await this.notifyCustomerAndManagers(user.id, {
+    await this.notifyCustomerAndManagers(user.id, branch.id, {
       type: 'order.placed',
       title: 'Order placed',
       message: `Your order ${created.bookingCode} has been received.`,
@@ -548,8 +565,8 @@ export class OrdersService {
         `A verified deposit of at least ${depositRequired} ETB is required before confirming ${order.bookingCode}`,
       );
     }
-    // A branch may be assigned during confirmation of a PLACED order.
-    if (order.status === OrderStatus.PLACED && actor.branchIds?.length) {
+    // Legacy orders placed before branch selection may still need a branch.
+    if (order.status === OrderStatus.PLACED && !order.branchId && actor.branchIds?.length) {
       await this.prisma.order.update({
         where: { id },
         data: { branchId: actor.branchIds[0] },
@@ -561,6 +578,18 @@ export class OrdersService {
         role: { in: [UserRole.MANAGER, UserRole.ADMIN, UserRole.DELIVERY] },
         status: 'ACTIVE',
         id: { not: actor.id },
+        ...(order.branchId
+          ? {
+              OR: [
+                { role: UserRole.ADMIN },
+                {
+                  employee: {
+                    branchMemberships: { some: { branchId: order.branchId } },
+                  },
+                },
+              ],
+            }
+          : {}),
       },
       select: { id: true },
     });

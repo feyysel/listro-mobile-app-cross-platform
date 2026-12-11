@@ -25,6 +25,9 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ServiceModel> _services = [];
   List<AddressModel> _addresses = [];
   List<OrderModel> _orders = [];
+  List<BranchModel> _branches = [];
+  BranchModel? _branch;
+  bool _branchesLoaded = false;
   String? _error;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
@@ -48,18 +51,149 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     try {
-      final results = await Future.wait([
-        ApiClient.instance.services(),
-        ApiClient.instance.addresses(),
+      final addresses = await ApiClient.instance.addresses();
+      if (!mounted) return;
+      setState(() => _addresses = addresses);
+      if (!_branchesLoaded) await _loadBranches();
+      if (!mounted) return;
+      final branch = _branch;
+      final results = await Future.wait<dynamic>([
+        branch == null
+            ? Future<List<ServiceModel>>.value(const [])
+            : ApiClient.instance.services(branchId: branch.id),
         ApiClient.instance.orders(),
       ]);
       if (!mounted) return;
       setState(() {
         _services = results[0] as List<ServiceModel>;
-        _addresses = results[1] as List<AddressModel>;
-        _orders = results[2] as List<OrderModel>;
+        _orders = results[1] as List<OrderModel>;
         _error = null;
       });
+    } catch (error) {
+      if (mounted) setState(() => _error = friendlyError(error));
+    }
+  }
+
+  Future<void> _loadBranches() async {
+    final preferred = _addresses
+            .where((address) => address.isDefault)
+            .firstOrNull ??
+        _addresses.firstOrNull;
+    final branches = await ApiClient.instance.branches(addressId: preferred?.id);
+    final savedId = await ApiClient.instance.savedBranchId();
+    if (!mounted) return;
+    final selected = branches.where((branch) => branch.id == savedId).firstOrNull ??
+        branches.firstOrNull;
+    setState(() {
+      _branches = branches;
+      _branch = selected;
+      _branchesLoaded = true;
+    });
+    if (selected != null) await ApiClient.instance.rememberBranch(selected.id);
+  }
+
+  Future<void> _chooseBranch() async {
+    if (_branches.isEmpty) {
+      await _loadBranches();
+      if (!mounted) return;
+    }
+    if (_branches.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No cleaning branches are available right now.')),
+        );
+      return;
+    }
+
+    final selected = await showModalBottomSheet<BranchModel>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final colors = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Choose your nearby branch',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your order goes only to the branch you select.',
+                    style: TextStyle(
+                      color: colors.onSurface.withValues(alpha: 0.6),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _branches.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final branch = _branches[index];
+                        final isSelected = branch.id == _branch?.id;
+                        final detail = [
+                          branch.location,
+                          branch.distanceLabel,
+                        ].where((value) => value.isNotEmpty).join(' · ');
+                        return GlassCard(
+                          margin: EdgeInsets.zero,
+                          child: ListTile(
+                            onTap: () => Navigator.of(sheetContext).pop(branch),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            leading: CircleAvatar(
+                              backgroundColor: colors.primary.withValues(alpha: 0.12),
+                              child: Icon(Icons.storefront_rounded, color: colors.primary),
+                            ),
+                            title: Text(
+                              branch.name,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                            ),
+                            subtitle: Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Text(
+                                detail,
+                                style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.35),
+                              ),
+                            ),
+                            trailing: isSelected
+                                ? Icon(Icons.check_circle_rounded, color: colors.primary)
+                                : const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (selected == null || selected.id == _branch?.id || !mounted) return;
+    await ApiClient.instance.rememberBranch(selected.id);
+    setState(() {
+      _branch = selected;
+      _services = [];
+    });
+    try {
+      final services = await ApiClient.instance.services(branchId: selected.id);
+      if (!mounted) return;
+      setState(() => _services = services);
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
     }
@@ -170,9 +304,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openBooking(ServiceModel service) async {
+    final branch = _branch;
+    if (branch == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Choose a nearby branch before booking.')),
+        );
+      return;
+    }
     final created = await Navigator.of(context).push<OrderModel>(
       MaterialPageRoute(
-        builder: (_) => BookingScreen(service: service, addresses: _addresses),
+        builder: (_) => BookingScreen(
+          service: service,
+          addresses: _addresses,
+          branch: branch,
+        ),
       ),
     );
     if (created == null) return;
@@ -371,6 +518,12 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                         const SizedBox(height: 16),
+                        _BranchSelectorCard(
+                          branch: _branch,
+                          loading: !_branchesLoaded,
+                          onTap: _chooseBranch,
+                        ),
+                        const SizedBox(height: 16),
                         LiveOrderCard(
                           title: AppRole.liveTitle(role),
                           subtitle: AppRole.liveSubtitle(role),
@@ -416,6 +569,105 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BranchSelectorCard extends StatelessWidget {
+  final BranchModel? branch;
+  final bool loading;
+  final VoidCallback onTap;
+
+  const _BranchSelectorCard({
+    required this.branch,
+    required this.loading,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const SkeletonCard(
+        padding: EdgeInsets.all(16),
+        child: Row(
+          children: [
+            SkeletonAvatar(size: 46),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonLine(width: 110),
+                  SizedBox(height: 8),
+                  SkeletonLine(width: 170),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final detail = branch == null
+        ? 'No cleaning branch is available right now.'
+        : [
+            branch!.location,
+            branch!.distanceLabel,
+          ].where((value) => value.isNotEmpty).join(' · ');
+
+    return GlassCard(
+      radius: 20,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                ),
+                child: const Icon(Icons.storefront_rounded, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Your nearby branch',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      branch?.name ?? 'Choose a branch',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: onTap,
+                child: Text(branch == null ? 'Select' : 'Change'),
+              ),
+            ],
+          ),
         ),
       ),
     );

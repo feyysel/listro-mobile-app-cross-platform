@@ -29,6 +29,10 @@ const branchSchema = z.object({
   longitude: z.number().min(-180).max(180).nullish(),
 });
 
+const availableBranchSchema = z.object({
+  addressId: z.string().min(1).optional(),
+});
+
 @ApiTags('Branches')
 @Roles(UserRole.MANAGER, UserRole.ADMIN)
 @Controller('branches')
@@ -38,6 +42,23 @@ export class BranchesController {
   @Get()
   findAll() {
     return this.branchesService.findAll();
+  }
+
+  @Get('available')
+  @Roles(
+    UserRole.CUSTOMER,
+    UserRole.MANAGER,
+    UserRole.ADMIN,
+    UserRole.DELIVERY,
+    UserRole.OPERATOR,
+  )
+  @ApiOperation({ summary: 'List active branches for choosing the nearest cleaning center' })
+  findAvailable(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: availableBranchSchema })
+    query: z.infer<typeof availableBranchSchema>,
+  ) {
+    return this.branchesService.findAvailable(user, query);
   }
 
   @Get(':id')
