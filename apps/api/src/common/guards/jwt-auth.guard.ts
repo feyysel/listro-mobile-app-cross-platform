@@ -2,7 +2,6 @@ import {
   BadRequestException,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -91,24 +90,15 @@ export class JwtAuthGuard implements CanActivate {
     let activeBranchId: string | null = null;
     let allBranches = user.role === UserRole.ADMIN;
 
-    if (requestedBranchId) {
-      if (user.role === UserRole.ADMIN) {
-        const branch = await this.prisma.branch.findUnique({
-          where: { id: requestedBranchId },
-          select: { id: true },
-        });
-        if (!branch) throw new BadRequestException('Selected branch was not found');
-        branchIds = [requestedBranchId];
-        activeBranchId = requestedBranchId;
-        allBranches = false;
-      } else if (user.role === UserRole.MANAGER) {
-        if (!membershipIds.includes(requestedBranchId)) {
-          throw new ForbiddenException('Branch is outside your scope');
-        }
-        branchIds = [requestedBranchId];
-        activeBranchId = requestedBranchId;
-        allBranches = false;
-      }
+    if (requestedBranchId && user.role === UserRole.ADMIN) {
+      const branch = await this.prisma.branch.findUnique({
+        where: { id: requestedBranchId },
+        select: { id: true },
+      });
+      if (!branch) throw new BadRequestException('Selected branch was not found');
+      branchIds = [requestedBranchId];
+      activeBranchId = requestedBranchId;
+      allBranches = false;
     } else if (user.role === UserRole.ADMIN) {
       branchIds = [];
     }

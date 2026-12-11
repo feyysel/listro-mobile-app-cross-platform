@@ -150,18 +150,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   useEffect(() => {
-    if (user?.role !== 'ADMIN' && user?.role !== 'MANAGER') {
+    if (user?.role !== 'ADMIN') {
       setBranches([]);
       return;
     }
     let active = true;
     api<BranchOption[]>('/branches')
       .then((result) => {
-        if (!active) return;
-        const scope = user.role === 'ADMIN' ? result : result.filter((branch) =>
-          (user.branchIds ?? []).includes(branch.id),
-        );
-        setBranches(scope);
+        if (active) setBranches(result);
       })
       .catch(() => {
         if (active) setBranches([]);
@@ -169,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [user?.role, user?.branchIds]);
+  }, [user?.role]);
 
   const loadNotifications = useCallback(async () => {
     if (!getToken()) return;
@@ -223,8 +219,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'L';
-  const canSwitchBranch = user?.role === 'ADMIN' || user?.role === 'MANAGER';
-  const selectedBranch = branches.find((branch) => branch.id === selectedBranchId) ?? null;
+  const canSwitchBranch = user?.role === 'ADMIN';
+  const assignedBranches = user?.role === 'ADMIN' ? [] : user?.branches ?? [];
+  const selectedBranch = canSwitchBranch
+    ? branches.find((branch) => branch.id === selectedBranchId) ?? null
+    : assignedBranches[0] ?? null;
+  const branchLabel = selectedBranch
+    ? assignedBranches.length > 1
+      ? `${selectedBranch.name} +${assignedBranches.length - 1} more`
+      : selectedBranch.name
+    : canSwitchBranch
+      ? 'All branches'
+      : 'Your branch';
 
   function signOut() {
     void logout().then(() => router.replace('/login'));
@@ -274,13 +280,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="sidebar-footer">
           <div className="branch-chip">
-            <strong>{selectedBranch?.name ?? (canSwitchBranch ? 'All branches' : 'Listro workspace')}</strong>
+            <strong>{branchLabel}</strong>
             <span>
               {selectedBranch
-                ? `${selectedBranch.code} · ${selectedBranch.city}`
+                ? [selectedBranch.code, selectedBranch.city].filter(Boolean).join(' - ')
                 : canSwitchBranch
                   ? 'Network overview'
-                  : 'Operations'}
+                  : 'Assigned workspace'}
             </span>
           </div>
         </div>
@@ -308,6 +314,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </option>
                   ))}
                 </select>
+              </div>
+            ) : selectedBranch ? (
+              <div className="branch-switcher branch-static" title={branchLabel}>
+                <Building2 size={16} />
+                <strong>{branchLabel}</strong>
               </div>
             ) : null}
           </div>

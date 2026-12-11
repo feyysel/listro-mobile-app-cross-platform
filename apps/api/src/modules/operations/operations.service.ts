@@ -154,6 +154,41 @@ export class OperationsService {
     });
   }
 
+  async centerDeliveries(user: AuthenticatedUser, status?: DeliveryStatus) {
+    const branchWhere = user.branchIds?.length
+      ? { branchId: { in: user.branchIds } }
+      : user.role === UserRole.ADMIN
+        ? {}
+        : null;
+    if (!branchWhere) return [];
+    return this.prisma.delivery.findMany({
+      where: {
+        ...branchWhere,
+        ...(status ? { status } : {}),
+      },
+      include: {
+        order: {
+          select: {
+            id: true,
+            bookingCode: true,
+            status: true,
+            customerNotes: true,
+            totalAmount: true,
+            customer: {
+              select: {
+                user: { select: { firstName: true, lastName: true, phone: true } },
+              },
+            },
+          },
+        },
+        address: true,
+        employee: { include: { user: { select: { firstName: true, lastName: true } } } },
+        branch: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async orderDeliveries(orderId: string) {
     return this.prisma.delivery.findMany({
       where: { orderId },
@@ -564,9 +599,14 @@ export class OperationsService {
   }
 
   async centerTasks(user: AuthenticatedUser, status?: WashingStatus) {
-    if (!user.branchIds?.length) throw new ForbiddenException('Branch scope required');
+    if (user.role !== UserRole.ADMIN && !user.branchIds?.length) {
+      throw new ForbiddenException('Branch scope required');
+    }
     return this.prisma.washingTask.findMany({
-      where: { branchId: { in: user.branchIds }, ...(status ? { status } : {}) },
+      where: {
+        ...(user.branchIds?.length ? { branchId: { in: user.branchIds } } : {}),
+        ...(status ? { status } : {}),
+      },
       include: {
         order: {
           select: {

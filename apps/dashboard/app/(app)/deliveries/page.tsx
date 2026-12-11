@@ -6,7 +6,8 @@ import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime } from '@/compo
 import { api, patch } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
-import type { Delivery } from '@/lib/types';
+import { useStoredUser } from '@/lib/session';
+import type { Delivery, SessionUser } from '@/lib/types';
 
 const tabs = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'FAILED'];
 
@@ -17,6 +18,8 @@ export default function DeliveriesPage() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
+  const user = useStoredUser<SessionUser>();
+  const isStaff = user?.role === 'MANAGER' || user?.role === 'ADMIN';
 
   const notify = useCallback((message: string, error?: boolean) => {
     setToast({ message, error });
@@ -25,16 +28,17 @@ export default function DeliveriesPage() {
 
   const refresh = useCallback(
     async (initial = false) => {
+      if (!user?.role) return;
       if (initial) setLoading(true);
       try {
-        setDeliveries(await api<Delivery[]>('/deliveries/my'));
+        setDeliveries(await api<Delivery[]>(isStaff ? '/deliveries' : '/deliveries/my'));
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Unable to load deliveries', true);
       } finally {
         if (initial) setLoading(false);
       }
     },
-    [notify],
+    [isStaff, notify, user?.role],
   );
 
   useEffect(() => {
@@ -116,7 +120,11 @@ export default function DeliveriesPage() {
         <div>
           <div className="eyebrow">Last mile</div>
           <h1 className="title">Deliveries</h1>
-          <p className="subtitle">Pickup and return routes assigned to your team.</p>
+          <p className="subtitle">
+            {isStaff
+              ? 'Pickup and return routes across your branch scope.'
+              : 'Pickup and return routes assigned to you.'}
+          </p>
         </div>
       </div>
 

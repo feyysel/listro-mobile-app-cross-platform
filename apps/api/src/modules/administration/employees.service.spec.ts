@@ -124,6 +124,29 @@ describe('EmployeesService manager permissions', () => {
     });
   });
 
+  it('scopes admin employee lists to the selected branch', async () => {
+    const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
+
+    await service.findAll(
+      { page: 1, limit: 20 },
+      { ...admin, branchIds: ['branch-2'] },
+    );
+
+    expect(prisma.employee.findMany.mock.calls[0][0].where).toMatchObject({
+      branchMemberships: { some: { branchId: { in: ['branch-2'] } } },
+    });
+  });
+
+  it('does not filter admin employee lists when all branches are selected', async () => {
+    const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
+
+    await service.findAll({ page: 1, limit: 20 }, admin);
+
+    expect(prisma.employee.findMany.mock.calls[0][0].where).not.toHaveProperty(
+      'branchMemberships',
+    );
+  });
+
   it('lets a manager deactivate an operator', async () => {
     const { service, prisma } = serviceWithMocks(UserRole.OPERATOR);
 

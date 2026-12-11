@@ -198,6 +198,60 @@ describe('OperationsService delivery contact details', () => {
   });
 });
 
+describe('OperationsService branch scope', () => {
+  const admin = {
+    id: 'user-4',
+    employeeId: null,
+    role: UserRole.ADMIN,
+    branchIds: [],
+  } as never;
+
+  it('lets admins list cleaning tasks across all branches', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.centerTasks(admin);
+
+    expect(prisma.washingTask.findMany.mock.calls[0][0].where).toEqual({});
+  });
+
+  it('scopes admin cleaning tasks to the selected branch', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.centerTasks({ ...admin, branchIds: ['branch-2'] } as never);
+
+    expect(prisma.washingTask.findMany.mock.calls[0][0].where).toEqual({
+      branchId: { in: ['branch-2'] },
+    });
+  });
+
+  it('lists deliveries across all branches for admins without a branch scope', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.centerDeliveries(admin);
+
+    expect(prisma.delivery.findMany.mock.calls[0][0].where).toEqual({});
+  });
+
+  it('scopes deliveries to the selected branch', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await service.centerDeliveries({ ...manager, branchIds: ['branch-1'] } as never);
+
+    expect(prisma.delivery.findMany.mock.calls[0][0].where).toEqual({
+      branchId: { in: ['branch-1'] },
+    });
+  });
+
+  it('returns no deliveries for staff without a branch scope', async () => {
+    const { service, prisma } = serviceWithMocks();
+
+    await expect(
+      service.centerDeliveries({ ...manager, branchIds: [] } as never),
+    ).resolves.toEqual([]);
+    expect(prisma.delivery.findMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('OperationsService.reassignDelivery', () => {
   it('blocks return delivery assignment before cleaning makes the order ready', async () => {
     const { service, prisma } = serviceWithMocks();

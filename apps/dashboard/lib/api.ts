@@ -23,7 +23,10 @@ interface MeResponse {
   customer?: { id: string } | null;
   employee?: {
     id: string;
-    branchMemberships?: Array<{ branchId: string }> | null;
+    branchMemberships?: Array<{
+      branchId: string;
+      branch?: { id: string; name: string; code: string; city?: string } | null;
+    }> | null;
   } | null;
 }
 
@@ -139,6 +142,10 @@ function normalizeUser(me: MeResponse): Record<string, unknown> {
     employeeId: me.employee?.id ?? null,
     branchIds:
       me.employee?.branchMemberships?.map((member) => member.branchId) ?? [],
+    branches:
+      me.employee?.branchMemberships
+        ?.map((member) => member.branch)
+        .filter((branch): branch is NonNullable<typeof branch> => Boolean(branch)) ?? [],
   };
 }
 
@@ -219,7 +226,7 @@ export async function api<T>(
       if (token) headers.set('Authorization', `Bearer ${token}`);
       const role = getStoredUser<{ role?: string }>()?.role;
       const branchId = getSelectedBranchId();
-      if (branchId && (role === 'ADMIN' || role === 'MANAGER')) {
+      if (branchId && role === 'ADMIN') {
         headers.set('x-branch-id', branchId);
       }
     }

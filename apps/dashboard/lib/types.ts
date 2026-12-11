@@ -17,6 +17,12 @@ export interface SessionUser {
   customerId?: string | null;
   employeeId?: string | null;
   branchIds?: string[];
+  branches?: Array<{
+    id: string;
+    name: string;
+    code: string;
+    city?: string;
+  }>;
 }
 
 export interface OrderSummary {

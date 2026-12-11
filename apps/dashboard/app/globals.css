@@ -544,6 +544,20 @@ a {
   cursor: pointer;
 }
 
+.branch-static {
+  cursor: default;
+}
+
+.branch-static strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search {
   width: min(420px, 42vw);
   display: flex;
@@ -1804,7 +1818,8 @@ tbody tr:last-child td {
     padding: 0 9px;
   }
 
-  .branch-select {
+  .branch-select,
+  .branch-static strong {
     max-width: 132px;
   }
 

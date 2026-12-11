@@ -319,7 +319,7 @@ export class AuthService {
             branchMemberships: {
               select: {
                 branchId: true,
-                branch: { select: { id: true, name: true, code: true } },
+                branch: { select: { id: true, name: true, code: true, city: true } },
               },
             },
           },

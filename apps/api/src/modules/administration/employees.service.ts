@@ -57,17 +57,19 @@ export class EmployeesService {
     };
 
     let branchIds = options.branchId ? [options.branchId] : undefined;
-    if (actor.role === UserRole.MANAGER) {
-      const scope = actor.branchIds ?? [];
+    const scope = actor.branchIds ?? [];
+    if (scope.length > 0) {
       branchIds = branchIds
         ? branchIds.filter((branchId) => scope.includes(branchId))
         : scope;
-      if (branchIds.length === 0) {
-        return {
-          items: [],
-          meta: { page: options.page, limit: options.limit, total: 0, pages: 0 },
-        };
-      }
+    } else if (actor.role !== UserRole.ADMIN) {
+      branchIds = [];
+    }
+    if (branchIds !== undefined && branchIds.length === 0) {
+      return {
+        items: [],
+        meta: { page: options.page, limit: options.limit, total: 0, pages: 0 },
+      };
     }
 
     const where = {

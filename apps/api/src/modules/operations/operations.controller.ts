@@ -47,6 +47,17 @@ const inspectionSchema = z.object({
 export class OperationsController {
   constructor(private readonly operationsService: OperationsService) {}
 
+  @Get('deliveries')
+  @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'List deliveries across the branch scope' })
+  centerDeliveries(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: z.object({ status: z.nativeEnum(DeliveryStatus).optional() }) })
+    query: { status?: DeliveryStatus },
+  ) {
+    return this.operationsService.centerDeliveries(user, query.status);
+  }
+
   @Get('deliveries/my')
   @Roles(UserRole.DELIVERY, UserRole.MANAGER, UserRole.ADMIN)
   @ApiOperation({ summary: 'List deliveries assigned to the current employee' })
