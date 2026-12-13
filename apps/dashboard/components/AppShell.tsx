@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Bell,
+  BellRing,
   Boxes,
   Building2,
   CircleUserRound,
@@ -36,6 +37,14 @@ import {
   SESSION_EVENT,
 } from '@/lib/api';
 import { CONNECTION_TOAST_EVENT } from '@/lib/connectivity';
+import {
+  currentPushPermission,
+  detachPushFromAccount,
+  enablePushNotifications,
+  sendTestPush,
+  syncPushSubscription,
+  type PushPermission,
+} from '@/lib/push';
 import { useRealtime } from '@/lib/realtime';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 import type { Role, SessionUser } from '@/lib/types';
@@ -95,6 +104,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [dark, setDark] = useState(false);
+  const [pushPermission, setPushPermission] = useState<PushPermission>('unsupported');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState<string | null>(null);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const selectedBranchId = useSelectedBranchId();
   const [connectionToast, setConnectionToast] = useState<{
@@ -105,6 +117,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setDark(themeIsDark(readThemePreference()));
   }, []);
+
+  useEffect(() => {
+    setPushPermission(currentPushPermission());
+  }, []);
+
+  useEffect(() => {
+    if (!user || currentPushPermission() !== 'granted') return;
+    let active = true;
+    void syncPushSubscription().catch(() => {
+      if (active) setPushPermission(currentPushPermission());
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type === 'listro:push-click' && data.url) router.push(data.url);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [router]);
 
   useEffect(() => {
     let clearTimer: number | null = null;
@@ -218,6 +255,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  async function enablePush() {
+    setPushBusy(true);
+    setPushNote(null);
+    try {
+      const permission = await enablePushNotifications();
+      setPushPermission(permission);
+      if (permission === 'granted') {
+        setPushNote('Desktop notifications are on.');
+      } else if (permission === 'denied') {
+        setPushNote('Notifications are blocked in your browser settings.');
+      }
+    } catch (error) {
+      setPushNote(error instanceof Error ? error.message : 'Could not enable notifications.');
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function testPush() {
+    setPushNote(null);
+    try {
+      await sendTestPush();
+      setPushNote('Test notification sent.');
+    } catch (error) {
+      setPushNote(error instanceof Error ? error.message : 'Could not send a test notification.');
+    }
+  }
+
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'L';
   const canSwitchBranch = user?.role === 'ADMIN';
   const assignedBranches = user?.role === 'ADMIN' ? [] : user?.branches ?? [];
@@ -233,7 +298,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : 'Your branch';
 
   function signOut() {
-    void logout().then(() => router.replace('/login'));
+    void detachPushFromAccount()
+      .catch(() => undefined)
+      .finally(() => {
+        void logout().then(() => router.replace('/login'));
+      });
   }
 
   function renderNav(items: NavItem[]) {
@@ -351,6 +420,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         Mark all read
                       </button>
                     ) : null}
+                  </div>
+                  <div className="push-status-card">
+                    {pushPermission === 'granted' ? (
+                      <>
+                        <span className="push-status-title">
+                          <BellRing size={15} /> Push notifications are on
+                        </span>
+                        <button className="link-button" onClick={() => void testPush()}>
+                          Send test
+                        </button>
+                      </>
+                    ) : pushPermission === 'unsupported' ? (
+                      <span className="push-status-title">
+                        This browser does not support push notifications.
+                      </span>
+                    ) : pushPermission === 'denied' ? (
+                      <span className="push-status-title">
+                        Notifications are blocked in your browser settings.
+                      </span>
+                    ) : (
+                      <>
+                        <span className="push-status-title">
+                          <BellRing size={15} /> Get alerts outside this tab
+                        </span>
+                        <button
+                          className="btn btn-secondary push-enable"
+                          disabled={pushBusy}
+                          onClick={() => void enablePush()}
+                        >
+                          {pushBusy ? 'Enabling…' : 'Enable push'}
+                        </button>
+                      </>
+                    )}
+                    {pushNote ? <span className="push-status-note">{pushNote}</span> : null}
                   </div>
                   {notifications.length === 0 ? (
                     <p className="cell-muted">You are all caught up.</p>

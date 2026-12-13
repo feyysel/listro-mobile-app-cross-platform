@@ -26,6 +26,10 @@ export const envSchema = z.object({
     .string()
     .min(1)
     .default('Verification usually takes 24-48 hours.'),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
+  FIREBASE_SERVICE_ACCOUNT: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

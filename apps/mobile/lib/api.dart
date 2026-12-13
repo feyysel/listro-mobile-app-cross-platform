@@ -674,4 +674,22 @@ class ApiClient {
   Future<void> markAllNotificationsRead() async {
     await _request('PATCH', '/notifications/read-all');
   }
+
+  Future<void> registerPushToken({
+    required String token,
+    required String platform,
+  }) async {
+    await post('/push/subscribe', {
+      'platform': platform,
+      'token': token,
+    });
+  }
+
+  Future<void> unregisterPushToken(String token) async {
+    await post('/push/unsubscribe', {'token': token});
+  }
+
+  Future<void> sendTestPush() async {
+    await post('/push/test', {});
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../localization.dart';
+import '../push.dart';
 import '../realtime.dart';
 import '../roles.dart';
 import '../widgets.dart';
@@ -14,6 +15,7 @@ import 'manager_home_screen.dart';
 import 'login_screen.dart';
 import 'notifications_screen.dart';
 import 'operator_home_screen.dart';
+import 'order_detail_screen.dart';
 import 'orders_screen.dart';
 import 'profile_screen.dart';
 
@@ -28,6 +30,7 @@ class _MainShellState extends State<MainShell> {
   int _index = 0;
   int _unread = 0;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
+  StreamSubscription<String>? _pushSub;
 
   @override
   void initState() {
@@ -36,16 +39,30 @@ class _MainShellState extends State<MainShell> {
     _realtimeSub = RealtimeClient.instance.events.listen((event) {
       if (event.type == 'notification') _loadUnread();
     });
+    _pushSub = PushNotifications.instance.orderTaps.listen(_openOrderFromPush);
     RealtimeClient.instance.start();
     _loadUnread();
+    final pending = PushNotifications.instance.takePendingOrder();
+    if (pending != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openOrderFromPush(pending));
+    }
+    unawaited(PushNotifications.instance.activate());
   }
 
   @override
   void dispose() {
     _realtimeSub?.cancel();
+    _pushSub?.cancel();
     RealtimeClient.instance.stop();
     ApiClient.instance.sessionRevision.removeListener(_handleSessionChange);
     super.dispose();
+  }
+
+  void _openOrderFromPush(String orderId) {
+    if (!mounted || !ApiClient.instance.isSignedIn) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: orderId)),
+    );
   }
 
   Future<void> _loadUnread() async {

@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'api.dart';
 import 'connectivity.dart';
 import 'localization.dart';
+import 'push.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/splash_screen.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   };
   ErrorWidget.builder = (_) => const _UnexpectedError();
   await ApiClient.instance.init();
+  await PushNotifications.instance.init();
   await AppThemeController.init();
   await AppLanguageController.init();
   ConnectivityService.instance.start();

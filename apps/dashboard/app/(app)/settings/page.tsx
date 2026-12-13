@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Skeleton, Toast } from '@/components/ui';
 import { api, logout, patch } from '@/lib/api';
+import { detachPushFromAccount } from '@/lib/push';
 import { useStoredUser } from '@/lib/session';
 import type { SessionUser, SupportContact } from '@/lib/types';
 
@@ -89,7 +90,11 @@ export default function SettingsPage() {
             <button
               className="btn btn-danger"
               onClick={() => {
-                void logout().then(() => router.replace('/login'));
+                void detachPushFromAccount()
+                  .catch(() => undefined)
+                  .finally(() => {
+                    void logout().then(() => router.replace('/login'));
+                  });
               }}
             >
               <LogOut size={16} /> Sign out

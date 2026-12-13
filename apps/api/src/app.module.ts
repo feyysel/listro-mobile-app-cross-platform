@@ -25,6 +25,7 @@ import { ReportsModule } from './modules/reports/reports.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { PushModule } from './modules/push/push.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 
 const observeEnabled =
@@ -67,6 +68,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UploadsModule,
     HealthModule,
     RealtimeModule,
+    PushModule,
     SettingsModule,
   ],
   controllers: [AppController],

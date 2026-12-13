@@ -1,0 +1,102 @@
+'use client';
+
+import { api, getToken, post } from './api';
+
+export type PushPermission = 'unsupported' | 'default' | 'granted' | 'denied';
+
+export function pushSupported(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window &&
+    'Notification' in window
+  );
+}
+
+export function currentPushPermission(): PushPermission {
+  if (!pushSupported()) return 'unsupported';
+  return Notification.permission as PushPermission;
+}
+
+export async function registerPushWorker(): Promise<ServiceWorkerRegistration | null> {
+  if (!pushSupported()) return null;
+  return navigator.serviceWorker.register('/sw.js');
+}
+
+export async function syncPushSubscription(): Promise<boolean> {
+  if (!pushSupported() || Notification.permission !== 'granted' || !getToken()) return false;
+
+  await registerPushWorker();
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return false;
+
+  await saveSubscription(subscription);
+  return true;
+}
+
+export async function enablePushNotifications(): Promise<PushPermission> {
+  if (!pushSupported()) return 'unsupported';
+
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') return permission as PushPermission;
+
+  await registerPushWorker();
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    const { publicKey } = await api<{ publicKey: string | null }>('/push/public-key');
+    if (!publicKey) {
+      throw new Error('Push notifications are not configured on the server yet.');
+    }
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+    });
+  }
+
+  await saveSubscription(subscription);
+  return 'granted';
+}
+
+export async function sendTestPush(): Promise<void> {
+  await post('/push/test', {});
+}
+
+/**
+ * Stops sending to this browser while the user is signed out. The browser
+ * subscription is kept so the next sign-in can re-attach it without prompting.
+ */
+export async function detachPushFromAccount(): Promise<void> {
+  if (!pushSupported() || !getToken()) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!subscription) return;
+    await post('/push/unsubscribe', { token: subscription.endpoint });
+  } catch {
+    // Signing out should never be blocked by push cleanup.
+  }
+}
+
+async function saveSubscription(subscription: PushSubscription): Promise<void> {
+  const json = subscription.toJSON();
+  await post('/push/subscribe', {
+    platform: 'WEB',
+    token: json.endpoint,
+    keys: json.keys,
+  });
+}
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = window.atob(base64);
+  const output = new Uint8Array(raw.length);
+
+  for (let index = 0; index < raw.length; index += 1) {
+    output[index] = raw.charCodeAt(index);
+  }
+
+  return output;
+}

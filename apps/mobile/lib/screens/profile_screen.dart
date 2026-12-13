@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../localization.dart';
 import '../models.dart';
+import '../push.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'about_screen.dart';
@@ -39,6 +40,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     if (confirmed != true) return;
+    await PushNotifications.instance.detach();
     await ApiClient.instance.logout();
   }
 

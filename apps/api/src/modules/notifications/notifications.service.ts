@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PushService } from '../push/push.service.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 
 export interface NotificationPayload {
@@ -14,12 +15,49 @@ export interface NotificationPayload {
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly realtime: RealtimeService,
+    private readonly push: PushService,
   ) {}
 
   async notify(payload: NotificationPayload) {
+    const notification = await this.persist(payload);
+    await this.dispatchPush([payload.userId], payload);
+    return notification;
+  }
+
+  async notifyMany(userIds: string[], payload: Omit<NotificationPayload, 'userId'>) {
+    const recipients = [...new Set(userIds.filter(Boolean))];
+    const notifications = await Promise.all(
+      recipients.map((userId) => this.persist({ ...payload, userId })),
+    );
+    await this.dispatchPush(recipients, payload);
+    return notifications;
+  }
+
+  private async dispatchPush(
+    userIds: string[],
+    payload: Omit<NotificationPayload, 'userId'>,
+  ) {
+    try {
+      await this.push.sendToUsers(userIds, {
+        title: payload.title,
+        body: payload.message,
+        type: payload.type,
+        data: payload.data,
+      });
+    } catch (error) {
+      // Push delivery is best-effort; the notification is already persisted.
+      this.logger.warn(
+        `Push dispatch failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private async persist(payload: NotificationPayload) {
     const notification = await this.prisma.notification.create({
       data: {
         userId: payload.userId,
@@ -45,10 +83,6 @@ export class NotificationsService {
     });
 
     return notification;
-  }
-
-  async notifyMany(userIds: string[], payload: Omit<NotificationPayload, 'userId'>) {
-    return Promise.all(userIds.map((userId) => this.notify({ ...payload, userId })));
   }
 
   async findMine(userId: string, page: number, limit: number, onlyUnread: boolean) {
