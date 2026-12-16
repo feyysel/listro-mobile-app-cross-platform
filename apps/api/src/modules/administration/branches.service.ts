@@ -44,6 +44,26 @@ export class BranchesService {
     private readonly auditService: AuditService,
   ) {}
 
+  findPublic() {
+    return this.prisma.branch.findMany({
+      where: { status: 'ACTIVE' },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        phone: true,
+        email: true,
+        address: true,
+        city: true,
+        subCity: true,
+        woreda: true,
+        latitude: true,
+        longitude: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async findAvailable(
     user: AuthenticatedUser,
     options: { addressId?: string } = {},

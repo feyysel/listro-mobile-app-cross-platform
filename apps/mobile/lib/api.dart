@@ -90,6 +90,7 @@ class ApiClient {
       'role': me['role'],
       'phone': me['phone'],
       'customerId': customer?['id'],
+      'preferredBranchId': customer?['preferredBranchId'],
       'employeeId': employee?['id'],
       'branchIds': memberships
           .map((item) => (item as Map<String, dynamic>)['branchId'])
@@ -296,6 +297,8 @@ class ApiClient {
     required String email,
     required String phone,
     required String password,
+    required String branchId,
+    required bool acceptedPolicies,
   }) async {
     final result = await _request(
       'POST',
@@ -306,6 +309,8 @@ class ApiClient {
         'email': email,
         'phone': phone,
         'password': password,
+        'branchId': branchId,
+        'acceptedPolicies': acceptedPolicies,
       },
       authenticated: false,
     ) as Map<String, dynamic>;
@@ -314,6 +319,7 @@ class ApiClient {
       result['refreshToken'] as String?,
       result,
     );
+    await rememberBranch(branchId);
   }
 
   Future<SessionUser?> refreshMe() async {
@@ -370,6 +376,18 @@ class ApiClient {
         .toList();
   }
 
+  /// Active branches available before a customer signs in.
+  Future<List<BranchModel>> publicBranches() async {
+    final result = await _request(
+      'GET',
+      '/branches/public',
+      authenticated: false,
+    ) as List<dynamic>;
+    return result
+        .map((item) => BranchModel.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<String?> savedBranchId() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_branchKey);
@@ -378,6 +396,12 @@ class ApiClient {
   Future<void> rememberBranch(String branchId) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_branchKey, branchId);
+  }
+
+  Future<void> setPreferredBranch(String branchId) async {
+    await patch('/me/branch', {'branchId': branchId});
+    await refreshMe();
+    await rememberBranch(branchId);
   }
 
   Future<List<AddressModel>> addresses() async {

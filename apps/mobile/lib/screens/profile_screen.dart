@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../branch_picker.dart';
 import '../localization.dart';
 import '../models.dart';
 import '../push.dart';
@@ -20,6 +21,75 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  BranchModel? _branch;
+  bool _branchLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBranch();
+  }
+
+  Future<void> _loadBranch() async {
+    if (ApiClient.instance.user?.role != 'CUSTOMER') {
+      if (mounted) setState(() => _branchLoading = false);
+      return;
+    }
+    try {
+      final branches = await ApiClient.instance.branches();
+      final preferredId = ApiClient.instance.user?.preferredBranchId;
+      final savedId = await ApiClient.instance.savedBranchId();
+      final selected = branches.where((branch) => branch.id == preferredId).firstOrNull ??
+          branches.where((branch) => branch.id == savedId).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        _branch = selected;
+        _branchLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _branchLoading = false);
+    }
+  }
+
+  void _showMessage(String message, {bool error = false}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? AppColors.rose : null,
+      ),
+    );
+  }
+
+  Future<void> _chooseBranch() async {
+    final branches = await ApiClient.instance.branches();
+    if (!mounted) return;
+    if (branches.isEmpty) {
+      _showMessage('No cleaning branches are available right now.', error: true);
+      return;
+    }
+
+    final selected = await showBranchPicker(
+      context: context,
+      branches: branches,
+      selectedId: _branch?.id,
+      title: 'Change preferred branch',
+      message: 'This is where your future orders will be cleaned. Your current orders are unchanged.',
+    );
+    if (selected == null || !mounted || selected.id == _branch?.id) return;
+
+    try {
+      await ApiClient.instance.setPreferredBranch(selected.id);
+      if (!mounted) return;
+      setState(() => _branch = selected);
+      _showMessage('Preferred branch updated');
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    }
+  }
+
   Future<void> _logout() async {
     final s = AppStrings.of(context);
     final confirmed = await showDialog<bool>(
@@ -255,6 +325,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _chooseLanguage,
                 ),
+                if (user?.role == 'CUSTOMER') ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.storefront_rounded, color: AppColors.teal),
+                    title: Text(s.t('Preferred branch', 'የሚመርጡት ቅርንጫፍ')),
+                    subtitle: Text(
+                      _branchLoading
+                          ? s.t('Loading…', 'በመጫን ላይ…')
+                          : _branch?.name ??
+                              s.t('Choose where your orders are cleaned', 'ትዕዛዞችዎ የሚጸዱበትን ቅርንጫፍ ይምረጡ'),
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _branchLoading ? null : _chooseBranch,
+                  ),
+                ],
               ],
             ),
           ),

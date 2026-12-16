@@ -8,6 +8,7 @@ import {
   changePasswordSchema,
   emailSchema,
   loginSchema,
+  preferredBranchSchema,
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
@@ -15,6 +16,7 @@ import {
   type ChangePasswordDto,
   type EmailDto,
   type LoginDto,
+  type PreferredBranchDto,
   type RefreshDto,
   type RegisterDto,
   type ResetPasswordDto,
@@ -131,5 +133,19 @@ export class MeController {
     @Req() request: HttpRequest,
   ) {
     return this.authService.updateProfile(user.id, body, contextOf(request));
+  }
+
+  @Patch('branch')
+  @ApiOperation({ summary: 'Change the signed-in customer’s preferred branch' })
+  updateBranch(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: preferredBranchSchema }) body: PreferredBranchDto,
+    @Req() request: HttpRequest,
+  ) {
+    return this.authService.updatePreferredBranch(
+      user.id,
+      body,
+      contextOf(request),
+    );
   }
 }

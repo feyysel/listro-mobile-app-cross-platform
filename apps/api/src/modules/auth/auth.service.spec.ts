@@ -104,3 +104,105 @@ describe('AuthService account self-service', () => {
     );
   });
 });
+
+function registrationSetup(status = 'ACTIVE') {
+  const prisma = {
+    branch: {
+      findUnique: vi.fn().mockResolvedValue({ id: 'branch-1', status }),
+    },
+    user: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({
+        id: userId,
+        firstName: 'Dawa',
+        email: 'dawa@example.com',
+        role: 'CUSTOMER',
+        customer: { id: 'customer-1', preferredBranchId: 'branch-1' },
+      }),
+    },
+    customer: {
+      update: vi.fn().mockResolvedValue({
+        id: 'customer-1',
+        preferredBranchId: 'branch-1',
+      }),
+    },
+  };
+  const tokens = {
+    issue: vi.fn().mockResolvedValue({ accessToken: 'token', refreshToken: 'refresh' }),
+  };
+  const audit = { record: vi.fn().mockResolvedValue(undefined) };
+  const service = new AuthService(
+    prisma as never,
+    tokens as never,
+    audit as never,
+    {} as never,
+  );
+  return { service, prisma, tokens, audit };
+}
+
+const registration = {
+  firstName: 'Dawa',
+  email: 'dawa@example.com',
+  password: 'password-123',
+  branchId: 'branch-1',
+  acceptedPolicies: true as const,
+};
+
+describe('AuthService customer registration', () => {
+  it('stores the chosen branch and policy acceptance timestamp', async () => {
+    const { service, prisma } = registrationSetup();
+
+    const result = await service.register(registration);
+
+    expect(prisma.branch.findUnique).toHaveBeenCalledWith({
+      where: { id: 'branch-1' },
+      select: { id: true, status: true },
+    });
+    expect(prisma.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          customer: {
+            create: {
+              preferredBranchId: 'branch-1',
+              acceptedPoliciesAt: expect.any(Date),
+            },
+          },
+        }),
+      }),
+    );
+    expect(result.user.customer).toEqual(
+      expect.objectContaining({ preferredBranchId: 'branch-1' }),
+    );
+  });
+
+  it('rejects registration when the chosen branch is not active', async () => {
+    const { service, prisma } = registrationSetup('INACTIVE');
+
+    await expect(service.register(registration)).rejects.toThrow(
+      'Choose an active cleaning branch',
+    );
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService.updatePreferredBranch', () => {
+  it('updates only the signed-in customer’s branch and records an audit event', async () => {
+    const { service, prisma, audit } = registrationSetup();
+    prisma.user.findUnique.mockResolvedValue({ customer: { id: 'customer-1' } });
+
+    await expect(
+      service.updatePreferredBranch(userId, { branchId: 'branch-1' }),
+    ).resolves.toEqual(
+      expect.objectContaining({ preferredBranchId: 'branch-1' }),
+    );
+
+    expect(prisma.customer.update).toHaveBeenCalledWith({
+      where: { id: 'customer-1' },
+      data: { preferredBranchId: 'branch-1' },
+      select: { id: true, preferredBranchId: true },
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'AUTH_PREFERRED_BRANCH_UPDATE' }),
+    );
+  });
+});

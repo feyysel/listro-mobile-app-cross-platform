@@ -6,6 +6,7 @@ class SessionUser {
   final String role;
   final String phone;
   final String? customerId;
+  final String? preferredBranchId;
   final String? employeeId;
   final List<String> branchIds;
 
@@ -17,6 +18,7 @@ class SessionUser {
     required this.role,
     this.phone = '',
     this.customerId,
+    this.preferredBranchId,
     this.employeeId,
     this.branchIds = const [],
   });
@@ -32,6 +34,7 @@ class SessionUser {
       role: json['role'] as String? ?? 'CUSTOMER',
       phone: json['phone'] as String? ?? '',
       customerId: json['customerId'] as String?,
+      preferredBranchId: json['preferredBranchId'] as String?,
       employeeId: json['employeeId'] as String?,
       branchIds: (json['branchIds'] as List<dynamic>? ?? [])
           .map((value) => value.toString())
@@ -47,6 +50,7 @@ class SessionUser {
         'role': role,
         'phone': phone,
         'customerId': customerId,
+        'preferredBranchId': preferredBranchId,
         'employeeId': employeeId,
         'branchIds': branchIds,
       };

@@ -16,6 +16,7 @@ import type {
   ChangePasswordDto,
   EmailDto,
   LoginDto,
+  PreferredBranchDto,
   RegisterDto,
   ResetPasswordDto,
   RefreshDto,
@@ -48,6 +49,14 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email is already registered');
 
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: dto.branchId },
+      select: { id: true, status: true },
+    });
+    if (!branch || branch.status !== 'ACTIVE') {
+      throw new BadRequestException('Choose an active cleaning branch');
+    }
+
     const passwordHash = await hashPassword(dto.password);
     const user = await this.prisma.user.create({
       data: {
@@ -58,7 +67,12 @@ export class AuthService {
         passwordHash,
         role: UserRole.CUSTOMER,
         status: UserStatus.ACTIVE,
-        customer: { create: {} },
+        customer: {
+          create: {
+            preferredBranchId: dto.branchId,
+            acceptedPoliciesAt: new Date(),
+          },
+        },
       },
       select: {
         id: true,
@@ -69,7 +83,7 @@ export class AuthService {
         role: true,
         status: true,
         createdAt: true,
-        customer: { select: { id: true } },
+        customer: { select: { id: true, preferredBranchId: true } },
       },
     });
 
@@ -91,7 +105,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: {
-        customer: { select: { id: true } },
+        customer: { select: { id: true, preferredBranchId: true } },
         employee: {
           select: {
             id: true,
@@ -134,6 +148,7 @@ export class AuthService {
       role: user.role,
       status: user.status,
       customerId: user.customer?.id ?? null,
+      preferredBranchId: user.customer?.preferredBranchId ?? null,
       employeeId: user.employee?.id ?? null,
       branchIds:
         user.employee?.branchMemberships.map((b: { branchId: string }) => b.branchId) ?? [],
@@ -295,6 +310,43 @@ export class AuthService {
     return { success: true };
   }
 
+  async updatePreferredBranch(
+    userId: string,
+    dto: PreferredBranchDto,
+    context: RequestContext = {},
+  ) {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: dto.branchId },
+      select: { id: true, status: true },
+    });
+    if (!branch || branch.status !== 'ACTIVE') {
+      throw new BadRequestException('Choose an active cleaning branch');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { customer: { select: { id: true } } },
+    });
+    if (!user?.customer) throw new NotFoundException('Customer profile not found');
+
+    const updated = await this.prisma.customer.update({
+      where: { id: user.customer.id },
+      data: { preferredBranchId: dto.branchId },
+      select: { id: true, preferredBranchId: true },
+    });
+
+    await this.auditService.record({
+      actorUserId: userId,
+      action: 'AUTH_PREFERRED_BRANCH_UPDATE',
+      entityType: 'Customer',
+      entityId: updated.id,
+      description: 'Customer preferred branch updated',
+      ...context,
+    });
+
+    return updated;
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -310,7 +362,7 @@ export class AuthService {
         phoneVerifiedAt: true,
         lastLoginAt: true,
         createdAt: true,
-        customer: { select: { id: true, notes: true } },
+        customer: { select: { id: true, notes: true, preferredBranchId: true } },
         employee: {
           select: {
             id: true,

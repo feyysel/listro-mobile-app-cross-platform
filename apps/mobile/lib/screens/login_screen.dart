@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../branch_picker.dart';
+import '../localization.dart';
+import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'main_shell.dart';
+import 'registration_policy_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -20,11 +24,21 @@ class _LoginScreenState extends State<LoginScreen> {
   final _lastName = TextEditingController();
   final _phone = TextEditingController();
   final _confirmPassword = TextEditingController();
+  List<BranchModel> _branches = [];
+  BranchModel? _branch;
+  bool _loadingBranches = true;
+  bool _acceptedPolicies = false;
   bool _registering = false;
   bool _loading = false;
   bool _obscure = true;
   bool _confirmObscure = true;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBranches();
+  }
 
   @override
   void dispose() {
@@ -35,6 +49,41 @@ class _LoginScreenState extends State<LoginScreen> {
     _phone.dispose();
     _confirmPassword.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadBranches() async {
+    try {
+      final branches = await ApiClient.instance.publicBranches();
+      if (!mounted) return;
+      setState(() => _branches = branches);
+    } catch (error) {
+      if (mounted) setState(() => _error = friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loadingBranches = false);
+    }
+  }
+
+  Future<void> _chooseBranch() async {
+    final selected = await showBranchPicker(
+      context: context,
+      branches: _branches,
+      selectedId: _branch?.id,
+      title: 'Choose your branch',
+      message: 'Your orders go only to the branch you select. You can change it later in Profile.',
+    );
+    if (selected != null && mounted) setState(() => _branch = selected);
+  }
+
+  void _openPolicies() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const RegistrationPolicyScreen()),
+    );
+  }
+
+  bool get _canSubmit {
+    if (_loading) return false;
+    if (!_registering) return true;
+    return _branch != null && _acceptedPolicies;
   }
 
   int _passwordScore(String value) {
@@ -52,6 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _registering = !_registering;
       _error = null;
+      _acceptedPolicies = false;
       _firstName.clear();
       _lastName.clear();
       _phone.clear();
@@ -67,6 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (!_canSubmit) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _loading = true;
@@ -80,6 +131,8 @@ class _LoginScreenState extends State<LoginScreen> {
           email: _email.text.trim(),
           phone: _phone.text.trim(),
           password: _password.text,
+          branchId: _branch!.id,
+          acceptedPolicies: _acceptedPolicies,
         );
       } else {
         await ApiClient.instance.login(_email.text.trim(), _password.text);
@@ -98,6 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final s = AppStrings.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -247,6 +301,49 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? null
                               : 'Passwords do not match',
                         ),
+                        const SizedBox(height: 14),
+                        _RegistrationBranchCard(
+                          branch: _branch,
+                          loading: _loadingBranches,
+                          onTap: _branches.isEmpty ? _loadBranches : _chooseBranch,
+                        ),
+                        const SizedBox(height: 8),
+                        CheckboxListTile(
+                          value: _acceptedPolicies,
+                          onChanged: (value) =>
+                              setState(() => _acceptedPolicies = value ?? false),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            s.t(
+                              'I have read and accept the privacy, security and policy terms',
+                              'የግላዊነት፣ ደህንነት እና መመሪያ ሁኔታዎችን አንብቄ ተቀብያለሁ',
+                            ),
+                            style: const TextStyle(fontSize: 12.5, height: 1.35),
+                          ),
+                          subtitle: TextButton(
+                            onPressed: _openPolicies,
+                            child: Text(
+                              s.t(
+                                'View privacy, security & policy',
+                                'ግላዊነት፣ ደህንነት እና መመሪያ ይመልከቱ',
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (!_acceptedPolicies || _branch == null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              s.t(
+                                'Choose a branch and accept the policy to create your account.',
+                                'መለያዎን ለመፍጠር ቅርንጫፍ ይምረጡ እና መመሪያውን ይቀበሉ።',
+                              ),
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
                       ],
                       if (_error != null) ...[
                         const SizedBox(height: 12),
@@ -254,7 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                       const SizedBox(height: 22),
                       ElevatedButton(
-                        onPressed: _loading ? null : _submit,
+                        onPressed: _canSubmit ? _submit : null,
                         child: _loading
                             ? const SizedBox(
                                 height: 20,
@@ -355,6 +452,85 @@ class _PasswordStrength extends StatelessWidget {
           style: TextStyle(color: colors.onSurface.withValues(alpha: 0.55), fontSize: 10),
         ),
       ],
+    );
+  }
+}
+
+class _RegistrationBranchCard extends StatelessWidget {
+  final BranchModel? branch;
+  final bool loading;
+  final VoidCallback onTap;
+
+  const _RegistrationBranchCard({
+    required this.branch,
+    required this.loading,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = branch == null
+        ? 'Required · choose where your orders will be cleaned'
+        : branch!.fullLocation;
+
+    return GlassCard(
+      radius: 16,
+      padding: const EdgeInsets.all(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: AppColors.primary.withValues(alpha: 0.12),
+              ),
+              child: const Icon(Icons.storefront_rounded, color: AppColors.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Preferred branch',
+                    style: TextStyle(color: AppColors.muted, fontSize: 11),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    branch?.name ?? (loading ? 'Loading branches…' : 'Choose a branch'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.muted, fontSize: 10.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (loading)
+              const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              TextButton(
+                onPressed: onTap,
+                child: Text(branch == null ? 'Choose' : 'Change'),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

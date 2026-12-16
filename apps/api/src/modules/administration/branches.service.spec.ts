@@ -90,3 +90,18 @@ describe('BranchesService.findAvailable', () => {
     });
   });
 });
+
+describe('BranchesService.findPublic', () => {
+  it('returns active branches for registration without looking up a customer address', async () => {
+    const { service, prisma } = serviceWithMocks([branch('branch-1')]);
+
+    await expect(service.findPublic()).resolves.toEqual([
+      expect.objectContaining({ id: 'branch-1' }),
+    ]);
+
+    expect(prisma.branch.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: 'ACTIVE' } }),
+    );
+    expect(prisma.address.findFirst).not.toHaveBeenCalled();
+  });
+});

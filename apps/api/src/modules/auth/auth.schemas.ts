@@ -6,6 +6,8 @@ export const registerSchema = z.object({
   email: z.email().max(180),
   phone: z.string().trim().min(9).max(20).optional(),
   password: z.string().min(8).max(128),
+  branchId: z.string().min(1),
+  acceptedPolicies: z.literal(true),
 });
 
 export const loginSchema = z.object({
@@ -50,6 +52,10 @@ export const updateProfileSchema = z
     { message: 'Provide at least one profile field to update' },
   );
 
+export const preferredBranchSchema = z.object({
+  branchId: z.string().min(1),
+});
+
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RefreshDto = z.infer<typeof refreshSchema>;
@@ -57,3 +63,4 @@ export type EmailDto = z.infer<typeof emailSchema>;
 export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
 export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;
+export type PreferredBranchDto = z.infer<typeof preferredBranchSchema>;

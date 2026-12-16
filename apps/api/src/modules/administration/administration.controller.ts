@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
-import { CurrentUser, Roles } from '../../common/decorators.js';
+import { CurrentUser, Public, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { EmployeeStatus, UserRole, UserStatus } from '../../generated/prisma/client.js';
 import { BranchesService } from './branches.service.js';
@@ -42,6 +42,13 @@ export class BranchesController {
   @Get()
   findAll() {
     return this.branchesService.findAll();
+  }
+
+  @Get('public')
+  @Public()
+  @ApiOperation({ summary: 'List active branches during customer registration' })
+  findPublic() {
+    return this.branchesService.findPublic();
   }
 
   @Get('available')

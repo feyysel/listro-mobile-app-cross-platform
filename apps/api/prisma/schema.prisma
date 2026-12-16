@@ -151,16 +151,21 @@ model Customer {
   dateOfBirth DateTime?
   notes       String?
 
+  preferredBranchId  String?
+  acceptedPoliciesAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  addresses Address[]
-  shoes     Shoe[]
-  orders    Order[]
-  ratings   Rating[]
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredBranch Branch?   @relation(fields: [preferredBranchId], references: [id], onDelete: SetNull)
+  addresses       Address[]
+  shoes           Shoe[]
+  orders          Order[]
+  ratings         Rating[]
 
   @@index([createdAt])
+  @@index([preferredBranchId])
 }
 
 // -----------------------------------------------
@@ -209,11 +214,12 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  employees    BranchEmployee[]
-  services     BranchService[]
-  orders       Order[]
-  deliveries   Delivery[]
-  washingTasks WashingTask[]
+  employees            BranchEmployee[]
+  services             BranchService[]
+  orders               Order[]
+  deliveries           Delivery[]
+  washingTasks         WashingTask[]
+  preferredByCustomers Customer[]
 
   @@index([status])
   @@index([city])
