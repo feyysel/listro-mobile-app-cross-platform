@@ -44,6 +44,7 @@ export class AddressesService {
     return this.prisma.address.findMany({
       where: { customerId },
       orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+      take: 100,
     });
   }
 

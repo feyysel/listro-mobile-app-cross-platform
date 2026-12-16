@@ -17,13 +17,26 @@ export interface RealtimeMessage {
 
 type Listener = (event: RealtimeEvent) => void;
 
+const MAX_LISTENERS_PER_USER = 3;
+const MAX_TOTAL_LISTENERS = 1000;
+
 @Injectable()
 export class RealtimeService {
   private readonly listeners = new Map<string, Set<Listener>>();
 
   constructor(private readonly prisma: PrismaService) {}
 
+  canSubscribe(userId: string): boolean {
+    const current = this.listeners.get(userId)?.size ?? 0;
+    if (current >= MAX_LISTENERS_PER_USER) return false;
+    let total = 0;
+    for (const listeners of this.listeners.values()) total += listeners.size;
+    return total < MAX_TOTAL_LISTENERS;
+  }
+
   subscribe(userId: string, listener: Listener): () => void {
+    if (!this.canSubscribe(userId)) return () => undefined;
+
     const listeners = this.listeners.get(userId) ?? new Set<Listener>();
     listeners.add(listener);
     this.listeners.set(userId, listeners);

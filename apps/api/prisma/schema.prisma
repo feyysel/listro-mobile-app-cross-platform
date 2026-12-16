@@ -386,7 +386,9 @@ model Order {
   rating        Rating?
 
   @@index([customerId, createdAt])
+  @@index([customerId, status])
   @@index([branchId, status])
+  @@index([branchId, createdAt])
   @@index([status, createdAt])
   @@index([bookingCode])
 }
@@ -462,7 +464,9 @@ model Delivery {
 
   @@unique([orderId, type])
   @@index([employeeId, status])
+  @@index([employeeId, status, createdAt])
   @@index([branchId, status])
+  @@index([branchId, status, createdAt])
   @@index([scheduledAt])
 }
 
@@ -495,7 +499,9 @@ model WashingTask {
   operator  Employee? @relation("WashingOperator", fields: [operatorId], references: [id], onDelete: SetNull)
 
   @@index([branchId, status])
+  @@index([branchId, status, createdAt])
   @@index([operatorId, status])
+  @@index([operatorId, status, createdAt])
 }
 
 // -----------------------------------------------
@@ -553,6 +559,7 @@ model Payment {
   recordedBy User? @relation("PaymentRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
 
   @@index([orderId, status])
+  @@index([orderId, kind, status])
   @@index([createdAt])
 }
 
@@ -618,6 +625,7 @@ model Notification {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
 }
 
 // Web Push subscriptions and mobile FCM device tokens.

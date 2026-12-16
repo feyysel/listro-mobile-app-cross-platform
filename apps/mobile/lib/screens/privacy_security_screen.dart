@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../config.dart';
 import '../localization.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -113,6 +115,27 @@ class PrivacySecurityScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.lock_reset_rounded, size: 18),
                     label: Text(s.t('Change password', 'የይለፍ ቃል ቀይር')),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final opened = await launchUrl(
+                        Uri.parse(privacyPolicyUrl),
+                        mode: LaunchMode.externalApplication,
+                      );
+                      if (!opened && context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(s.t(
+                              'Unable to open the online policy.',
+                              'የመስመር ላይ መመሪያውን መክፈት አልተቻለም።',
+                            )),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.public_rounded, size: 18),
+                    label: Text(s.t('Open online privacy policy', 'የመስመር ላይ ግላዊነት መመሪያን ክፈት')),
                   ),
                 ],
               ),

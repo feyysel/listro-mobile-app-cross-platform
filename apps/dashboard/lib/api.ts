@@ -1,7 +1,8 @@
 import { clearSelectedBranch, getSelectedBranchId } from './branch';
 import { reportApiFailure, reportApiResponse } from './connectivity';
+import { API_BASE } from './config';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+export { API_BASE } from './config';
 
 const ACCESS_KEY = 'listro_access_token';
 const REFRESH_KEY = 'listro_refresh_token';
@@ -206,10 +207,12 @@ function failureMessage(payload: unknown, status: number): string {
   return `Request failed with status ${status}`;
 }
 
-export async function api<T>(
+const inflightGets = new Map<string, Promise<unknown>>();
+
+async function performRequest<T>(
   path: string,
-  init: RequestInit = {},
-  options: { auth?: boolean } = {},
+  init: RequestInit,
+  options: { auth?: boolean },
 ): Promise<T> {
   const authenticated =
     options.auth ??
@@ -261,6 +264,32 @@ export async function api<T>(
   }
 
   return payload as T;
+}
+
+export async function api<T>(
+  path: string,
+  init: RequestInit = {},
+  options: { auth?: boolean } = {},
+): Promise<T> {
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (method !== 'GET') return performRequest<T>(path, init, options);
+
+  // Several widgets can ask for the same resource in one render pass. Sharing
+  // the in-flight promise prevents duplicate requests without caching stale data.
+  const key = [
+    method,
+    path,
+    options.auth === false ? 'public' : getToken() ?? 'anonymous',
+    getSelectedBranchId() ?? 'all',
+  ].join('|');
+  const existing = inflightGets.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+
+  const request = performRequest<T>(path, init, options).finally(() => {
+    inflightGets.delete(key);
+  });
+  inflightGets.set(key, request);
+  return request;
 }
 
 export function post<T>(path: string, body?: unknown): Promise<T> {

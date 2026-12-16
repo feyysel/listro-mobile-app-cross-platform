@@ -100,6 +100,15 @@ export class TokensService {
 
     const nextRefreshToken = randomBytes(48).toString('hex');
     await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const claimed = await tx.refreshToken.updateMany({
+        where: { id: stored.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      if (claimed.count !== 1) {
+        throw new UnauthorizedException('Refresh token was already used');
+      }
+
       const next = await tx.refreshToken.create({
         data: {
           userId: user.id,
@@ -116,7 +125,7 @@ export class TokensService {
 
       await tx.refreshToken.update({
         where: { id: stored.id },
-        data: { revokedAt: new Date(), replacedById: next.id },
+        data: { replacedById: next.id },
       });
 
       return next;

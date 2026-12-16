@@ -66,6 +66,24 @@ describe('NotificationsService.notify', () => {
     });
   });
 
+  it('does not wait for slow push delivery before returning', async () => {
+    const { service, push, notification } = setup();
+    push.sendToUsers.mockImplementation(() => new Promise<never>(() => undefined));
+
+    const startedAt = Date.now();
+    await expect(
+      service.notify({
+        userId: 'user-1',
+        type: 'order.updated',
+        title: 'Order updated',
+        message: 'Your order is being cleaned',
+      }),
+    ).resolves.toBe(notification);
+
+    expect(Date.now() - startedAt).toBeLessThan(500);
+    expect(push.sendToUsers).toHaveBeenCalledOnce();
+  });
+
   it('still resolves when push delivery fails', async () => {
     const { service, push, notification } = setup();
     push.sendToUsers.mockRejectedValue(new Error('push offline'));

@@ -15,6 +15,12 @@ export class RealtimeController {
   @ApiOperation({ summary: 'Stream live notification and order events for the current user' })
   events(@CurrentUser() user: AuthenticatedUser): Observable<MessageEvent> {
     return new Observable<MessageEvent>((subscriber) => {
+      if (!this.realtime.canSubscribe(user.id)) {
+        subscriber.next({ type: 'ready', data: { limited: true, at: Date.now() } });
+        subscriber.complete();
+        return;
+      }
+
       let since = new Date(Date.now() - 1000);
       const seen = new Set<string>();
 
@@ -29,24 +35,35 @@ export class RealtimeController {
       };
 
       const unsubscribe = this.realtime.subscribe(user.id, emit);
-      const poll = setInterval(() => {
-        void this.realtime
-          .recentNotifications(user.id, since)
-          .then((events) => {
-            for (const event of events) emit(event);
-            since = new Date();
-          })
-          .catch(() => {});
-      }, 2000);
+
+      // Serverless instances cannot share the in-memory event bus reliably, and
+      // per-connection DB polling would multiply queries with every open tab.
+      // Clients already poll/fetch on their own, so replay is local-only there.
+      const poll = process.env.VERCEL
+        ? null
+        : setInterval(() => {
+            const checkpoint = new Date();
+            void this.realtime
+              .recentNotifications(user.id, since)
+              .then((events) => {
+                since = checkpoint;
+                for (const event of events) emit(event);
+              })
+              .catch(() => {});
+          }, 10_000);
+
       const heartbeat = setInterval(() => {
         subscriber.next({ type: 'ping', data: { at: Date.now() } });
-      }, 15000);
+      }, 15_000);
+
+      const maxLifetime = setTimeout(() => subscriber.complete(), 5 * 60_000);
 
       subscriber.next({ type: 'ready', data: { at: Date.now() } });
 
       return () => {
-        clearInterval(poll);
+        if (poll) clearInterval(poll);
         clearInterval(heartbeat);
+        clearTimeout(maxLifetime);
         unsubscribe();
         seen.clear();
       };

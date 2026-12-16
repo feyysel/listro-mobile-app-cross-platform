@@ -151,6 +151,7 @@ export class OperationsService {
         branch: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
   }
 
@@ -186,6 +187,7 @@ export class OperationsService {
         branch: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
   }
 
@@ -197,6 +199,7 @@ export class OperationsService {
         address: true,
       },
       orderBy: { createdAt: 'asc' },
+      take: 50,
     });
   }
 
@@ -595,6 +598,7 @@ export class OperationsService {
         operator: { include: { user: { select: { firstName: true, lastName: true } } } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
   }
 
@@ -620,6 +624,7 @@ export class OperationsService {
         operator: { include: { user: { select: { firstName: true, lastName: true } } } },
       },
       orderBy: { createdAt: 'desc' },
+      take: 100,
     });
   }
 
@@ -783,6 +788,7 @@ export class OperationsService {
       include: {
         inspector: { include: { user: { select: { firstName: true, lastName: true } } } },
       },
+      take: 100,
     });
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -18,8 +19,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController(text: 'customer@listro.test');
-  final _password = TextEditingController(text: 'Customer@123');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _phone = TextEditingController();
@@ -106,13 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _lastName.clear();
       _phone.clear();
       _confirmPassword.clear();
-      if (_registering) {
-        _email.clear();
-        _password.clear();
-      } else {
-        _email.text = 'customer@listro.test';
-        _password.text = 'Customer@123';
-      }
+      _email.clear();
+      _password.clear();
     });
   }
 
@@ -367,7 +363,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ? 'Already have an account? Sign in'
                             : 'New to Listro? Create an account'),
                       ),
-                      if (!_registering)
+                      if (!_registering && kDebugMode)
                         GlassCard(
                           margin: const EdgeInsets.only(top: 18),
                           radius: 16,
@@ -375,7 +371,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Demo customer', style: TextStyle(fontWeight: FontWeight.w700)),
+                              const Text('Demo customer (debug only)', style: TextStyle(fontWeight: FontWeight.w700)),
                               const SizedBox(height: 4),
                               Text(
                                 'customer@listro.test · Customer@123',

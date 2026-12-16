@@ -42,6 +42,7 @@ export class AuthController {
 
   @Post('register')
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Register a customer account and receive tokens' })
   register(
     @Body({ schema: registerSchema }) body: RegisterDto,
@@ -65,6 +66,7 @@ export class AuthController {
   @Post('refresh')
   @Public()
   @HttpCode(200)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Rotate a refresh token' })
   refresh(@Body({ schema: refreshSchema }) body: RefreshDto) {
     return this.authService.refresh(body);

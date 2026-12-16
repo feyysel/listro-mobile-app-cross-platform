@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   getConnectivity,
   runSyncFeedback,
-  startConnectivity,
   subscribeConnectivity,
   type ConnectionQuality,
   type ConnectionSnapshot,
@@ -24,10 +23,7 @@ export function ConnectionIndicator({ className = '' }: { className?: string }) 
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() => getConnectivity());
   const [syncing, setSyncing] = useState(false);
 
-  useEffect(() => {
-    startConnectivity();
-    return subscribeConnectivity(setSnapshot);
-  }, []);
+  useEffect(() => subscribeConnectivity(setSnapshot), []);
 
   const current = meta[snapshot.quality];
   const Icon = current.icon;

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Skeleton, Toast } from '@/components/ui';
 import { api, logout, patch } from '@/lib/api';
+import { API_BASE } from '@/lib/config';
 import { detachPushFromAccount } from '@/lib/push';
 import { useStoredUser } from '@/lib/session';
 import type { SessionUser, SupportContact } from '@/lib/types';
@@ -12,7 +13,7 @@ import type { SessionUser, SupportContact } from '@/lib/types';
 export default function SettingsPage() {
   const router = useRouter();
   const user = useStoredUser<SessionUser>();
-  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+  const apiBase = API_BASE;
   const isAdmin = user?.role === 'ADMIN';
 
   const [email, setEmail] = useState('');

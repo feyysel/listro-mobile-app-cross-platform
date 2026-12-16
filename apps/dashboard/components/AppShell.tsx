@@ -21,6 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -368,7 +369,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className={`sidebar${sidebarOpen ? ' open' : ''}`}>
         <div className="brand">
           <div className="brand-mark">
-            <img src="/listro-icon.png" alt="Listro" />
+            <Image src="/listro-icon.png" alt="Listro" width={40} height={40} priority />
           </div>
           <div>
             <div className="brand-name">Listro</div>

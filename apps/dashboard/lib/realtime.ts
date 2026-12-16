@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { getToken, refreshAccessToken, SESSION_EVENT } from './api';
+import { API_BASE } from './config';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
 export const DATA_EVENT = 'listro:data';
 
 export interface RealtimeMessage {
@@ -16,6 +16,20 @@ type Handler = (message: RealtimeMessage) => void;
 const handlers = new Set<Handler>();
 let controller: AbortController | null = null;
 let reconnectTimer: number | null = null;
+let reconnectAttempts = 0;
+
+function scheduleReconnect(): void {
+  if (reconnectTimer !== null || handlers.size === 0 || !getToken()) return;
+  const backoff = Math.min(30_000, 2_000 * 2 ** reconnectAttempts);
+  reconnectAttempts = Math.min(reconnectAttempts + 1, 4);
+  reconnectTimer = window.setTimeout(
+    () => {
+      reconnectTimer = null;
+      void connect();
+    },
+    backoff + Math.floor(Math.random() * 500),
+  );
+}
 
 function parseBlock(block: string): RealtimeMessage | null {
   let type = 'message';
@@ -39,10 +53,12 @@ function disconnect(): void {
   }
   controller?.abort();
   controller = null;
+  reconnectAttempts = 0;
 }
 
 async function connect(): Promise<void> {
   if (controller || typeof window === 'undefined' || handlers.size === 0) return;
+  if (document.hidden) return;
   const token = getToken();
   if (!token) return;
 
@@ -76,6 +92,7 @@ async function connect(): Promise<void> {
       for (const block of blocks) {
         const message = parseBlock(block);
         if (!message) continue;
+        if (message.type === 'ready') reconnectAttempts = 0;
         for (const handler of handlers) handler(message);
         if (message.type === 'notification') {
           window.dispatchEvent(new CustomEvent(DATA_EVENT, { detail: message }));
@@ -85,12 +102,7 @@ async function connect(): Promise<void> {
   } catch {
   } finally {
     if (controller === abort) controller = null;
-    if (handlers.size > 0 && !abort.signal.aborted && reconnectTimer === null && getToken()) {
-      reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = null;
-        void connect();
-      }, 2000);
-    }
+    if (!abort.signal.aborted) scheduleReconnect();
   }
 }
 
@@ -98,6 +110,9 @@ if (typeof window !== 'undefined') {
   window.addEventListener(SESSION_EVENT, () => {
     if (!getToken()) disconnect();
     else void connect();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && getToken()) void connect();
   });
 }
 
@@ -125,8 +140,32 @@ export function useLiveRefresh(refresh: () => void | Promise<void>): void {
   }, [refresh]);
 
   useEffect(() => {
-    const listener = () => void refreshRef.current();
-    window.addEventListener(DATA_EVENT, listener);
-    return () => window.removeEventListener(DATA_EVENT, listener);
+    let timer: number | null = null;
+    let pending = false;
+
+    const flush = () => {
+      timer = null;
+      if (!pending || document.hidden) return;
+      pending = false;
+      void refreshRef.current();
+    };
+    const queue = () => {
+      pending = true;
+      if (document.hidden || timer !== null) return;
+      timer = window.setTimeout(flush, 800);
+    };
+    const onVisible = () => {
+      if (!document.hidden && pending && timer === null) {
+        timer = window.setTimeout(flush, 0);
+      }
+    };
+
+    window.addEventListener(DATA_EVENT, queue);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener(DATA_EVENT, queue);
+      document.removeEventListener('visibilitychange', onVisible);
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, []);
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../branch_picker.dart';
+import '../config.dart';
 import '../localization.dart';
 import '../models.dart';
 import '../push.dart';
@@ -87,6 +89,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showMessage('Preferred branch updated');
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
+    }
+  }
+
+  Future<void> _openDeletionPage() async {
+    final opened = await launchUrl(
+      Uri.parse(accountDeletionUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) {
+      _showMessage('Unable to open the account deletion page.', error: true);
     }
   }
 
@@ -346,12 +358,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 22),
           _SectionTitle(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
           GlassCard(
-            child: ListTile(
-              leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
-              title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
-              subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና መረጃዎን እንዴት እንጠብቃለን')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _open(const PrivacySecurityScreen()),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
+                  title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
+                  subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና መረጃዎን እንዴት እንጠብቃለን')),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _open(const PrivacySecurityScreen()),
+                ),
+                if (user?.role == 'CUSTOMER') ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline_rounded, color: AppColors.rose),
+                    title: Text(s.t('Delete account', 'መለያን ሰርዝ')),
+                    subtitle: Text(s.t('Request removal of your account and data', 'መለያዎን እና መረጃዎን ለማስወገድ ይጠይቁ')),
+                    trailing: const Icon(Icons.open_in_new_rounded),
+                    onTap: _openDeletionPage,
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(height: 22),

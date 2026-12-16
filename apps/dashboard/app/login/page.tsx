@@ -11,12 +11,14 @@ import {
   Sun,
   Truck,
 } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { api, ApiError, getToken, setSession } from '@/lib/api';
 import { clearSelectedBranch } from '@/lib/branch';
+import { DOCS_URL } from '@/lib/config';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 
 interface LoginResponse {
@@ -24,6 +26,8 @@ interface LoginResponse {
   refreshToken: string;
   user: Record<string, unknown>;
 }
+
+const showDemo = process.env.NEXT_PUBLIC_ENABLE_DEMO === 'true';
 
 const demoAccounts = [
   { role: 'Administrator', email: 'admin@listro.test', password: 'Admin@12345' },
@@ -35,8 +39,8 @@ const demoAccounts = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('manager@listro.test');
-  const [password, setPassword] = useState('Manager@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -85,7 +89,7 @@ export default function LoginPage() {
       <section className="login-side">
         <div className="brand">
           <div className="brand-mark">
-            <img src="/listro-icon.png" alt="Listro" />
+            <Image src="/listro-icon.png" alt="Listro" width={40} height={40} priority />
           </div>
           <div>
             <div className="brand-name">Listro</div>
@@ -166,28 +170,32 @@ export default function LoginPage() {
             {error ? <div className="error-text">{error}</div> : null}
           </form>
 
-          <div className="demo-heading">Quick demo access</div>
-          <div className="demo-grid">
-            {demoAccounts.map((account) => (
-              <button
-                key={account.email}
-                type="button"
-                className="demo-button"
-                onClick={() => {
-                  setEmail(account.email);
-                  setPassword(account.password);
-                  setError('');
-                }}
-              >
-                <strong>{account.role}</strong>
-                <span>{account.email}</span>
-              </button>
-            ))}
-          </div>
+          {showDemo ? (
+            <>
+              <div className="demo-heading">Quick demo access</div>
+              <div className="demo-grid">
+                {demoAccounts.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    className="demo-button"
+                    onClick={() => {
+                      setEmail(account.email);
+                      setPassword(account.password);
+                      setError('');
+                    }}
+                  >
+                    <strong>{account.role}</strong>
+                    <span>{account.email}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : null}
           <p style={{ marginTop: 20, fontSize: 12, color: '#98a1b2' }}>
             API docs are available at{' '}
-            <Link href="http://localhost:3000/api/docs" style={{ color: '#5b5bd6' }}>
-              localhost:3000/api/docs
+            <Link href={DOCS_URL} style={{ color: '#5b5bd6' }}>
+              {DOCS_URL.replace(/^https?:\/\//, '')}
             </Link>
           </p>
         </div>

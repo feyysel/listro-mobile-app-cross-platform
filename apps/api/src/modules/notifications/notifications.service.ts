@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PushService } from '../push/push.service.js';
@@ -25,7 +26,7 @@ export class NotificationsService {
 
   async notify(payload: NotificationPayload) {
     const notification = await this.persist(payload);
-    await this.dispatchPush([payload.userId], payload);
+    this.schedulePush([payload.userId], payload);
     return notification;
   }
 
@@ -34,8 +35,22 @@ export class NotificationsService {
     const notifications = await Promise.all(
       recipients.map((userId) => this.persist({ ...payload, userId })),
     );
-    await this.dispatchPush(recipients, payload);
+    this.schedulePush(recipients, payload);
     return notifications;
+  }
+
+  private schedulePush(
+    userIds: string[],
+    payload: Omit<NotificationPayload, 'userId'>,
+  ): void {
+    const task = this.dispatchPush(userIds, payload);
+    try {
+      // On Vercel this keeps push delivery alive after the HTTP response.
+      // Locally waitUntil is a no-op, so the promise still runs in-process.
+      waitUntil(task);
+    } catch {
+      void task;
+    }
   }
 
   private async dispatchPush(

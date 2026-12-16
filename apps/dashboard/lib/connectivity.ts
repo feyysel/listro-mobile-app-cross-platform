@@ -8,7 +8,8 @@ export interface ConnectionSnapshot {
 
 export const CONNECTION_TOAST_EVENT = 'listro:toast';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
+import { API_BASE } from './config';
+
 const HEALTH_URL = `${API_BASE}/health`;
 
 let snapshot: ConnectionSnapshot = {
@@ -21,6 +22,11 @@ const listeners = new Set<(value: ConnectionSnapshot) => void>();
 let timer: number | null = null;
 let started = false;
 let activeProbe: Promise<ConnectionQuality> | null = null;
+
+const onOnline = () => {
+  if (typeof document === 'undefined' || !document.hidden) void probeConnectivity();
+};
+const onOffline = () => update('offline', null);
 
 function emit(): void {
   listeners.forEach((listener) => listener(snapshot));
@@ -43,8 +49,12 @@ export function subscribeConnectivity(
   listener: (value: ConnectionSnapshot) => void,
 ): () => void {
   listeners.add(listener);
+  if (listeners.size === 1) startConnectivity();
   listener(snapshot);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) stopConnectivity();
+  };
 }
 
 export async function probeConnectivity(
@@ -92,12 +102,12 @@ export function startConnectivity(intervalMs = 15000): void {
   if (typeof window === 'undefined' || started) return;
   started = true;
 
-  const online = () => void probeConnectivity();
-  const offline = () => update('offline', null);
-  window.addEventListener('online', online);
-  window.addEventListener('offline', offline);
+  window.addEventListener('online', onOnline);
+  window.addEventListener('offline', onOffline);
   void probeConnectivity();
-  timer = window.setInterval(() => void probeConnectivity(), intervalMs);
+  timer = window.setInterval(() => {
+    if (typeof document === 'undefined' || !document.hidden) void probeConnectivity();
+  }, intervalMs);
 }
 
 export function stopConnectivity(): void {
@@ -105,6 +115,8 @@ export function stopConnectivity(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
   started = false;
+  window.removeEventListener('online', onOnline);
+  window.removeEventListener('offline', onOffline);
 }
 
 export function reportApiResponse(latencyMs: number): void {
