@@ -112,6 +112,7 @@ function registrationSetup(status = 'ACTIVE') {
     },
     user: {
       findUnique: vi.fn().mockResolvedValue(null),
+      findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue({
         id: userId,
         firstName: 'Dawa',
@@ -143,6 +144,7 @@ function registrationSetup(status = 'ACTIVE') {
 const registration = {
   firstName: 'Dawa',
   email: 'dawa@example.com',
+  phone: '+251911000123',
   password: 'password-123',
   branchId: 'branch-1',
   acceptedPolicies: true as const,
@@ -180,6 +182,16 @@ describe('AuthService customer registration', () => {
 
     await expect(service.register(registration)).rejects.toThrow(
       'Choose an active cleaning branch',
+    );
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it('returns a clear conflict when the phone number is already registered', async () => {
+    const { service, prisma } = registrationSetup();
+    prisma.user.findFirst.mockResolvedValue({ id: 'another-user' });
+
+    await expect(service.register(registration)).rejects.toThrow(
+      'Phone number is already registered',
     );
     expect(prisma.user.create).not.toHaveBeenCalled();
   });

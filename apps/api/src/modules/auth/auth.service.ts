@@ -9,7 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 import { AuditService } from '../audit/audit.service.js';
-import { UserRole, UserStatus } from '../../generated/prisma/client.js';
+import { Prisma, UserRole, UserStatus } from '../../generated/prisma/client.js';
 import { hashPassword, verifyPassword } from '../../common/password.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type {
@@ -49,6 +49,14 @@ export class AuthService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email is already registered');
 
+    if (dto.phone) {
+      const phoneOwner = await this.prisma.user.findFirst({
+        where: { phone: dto.phone },
+        select: { id: true },
+      });
+      if (phoneOwner) throw new ConflictException('Phone number is already registered');
+    }
+
     const branch = await this.prisma.branch.findUnique({
       where: { id: dto.branchId },
       select: { id: true, status: true },
@@ -58,34 +66,50 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(dto.password);
-    const user = await this.prisma.user.create({
-      data: {
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        email,
-        phone: dto.phone,
-        passwordHash,
-        role: UserRole.CUSTOMER,
-        status: UserStatus.ACTIVE,
-        customer: {
-          create: {
-            preferredBranchId: dto.branchId,
-            acceptedPoliciesAt: new Date(),
+    const user = await this.prisma.user
+      .create({
+        data: {
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          email,
+          phone: dto.phone,
+          passwordHash,
+          role: UserRole.CUSTOMER,
+          status: UserStatus.ACTIVE,
+          customer: {
+            create: {
+              preferredBranchId: dto.branchId,
+              acceptedPoliciesAt: new Date(),
+            },
           },
         },
-      },
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        email: true,
-        phone: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        customer: { select: { id: true, preferredBranchId: true } },
-      },
-    });
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          customer: { select: { id: true, preferredBranchId: true } },
+        },
+      })
+      .catch((error: unknown) => {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
+          const target = (error.meta?.target as string[] | string | undefined) ?? '';
+          if (String(target).includes('phone')) {
+            throw new ConflictException('Phone number is already registered');
+          }
+          if (String(target).includes('email')) {
+            throw new ConflictException('Email is already registered');
+          }
+        }
+        throw error;
+      });
 
     await this.auditService.record({
       actorUserId: user.id,
