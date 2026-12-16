@@ -14,6 +14,7 @@ function setup() {
   const prisma = {
     notification: {
       create: vi.fn().mockResolvedValue(notification),
+      deleteMany: vi.fn().mockResolvedValue({ count: 3 }),
     },
   };
   const realtime = { publishToUsers: vi.fn() };
@@ -98,5 +99,19 @@ describe('NotificationsService.notifyMany', () => {
       type: 'order.updated',
       data: undefined,
     });
+  });
+});
+
+describe('NotificationsService.clearAll', () => {
+  it('deletes only the signed-in user’s notifications and tells their devices', async () => {
+    const { service, prisma, realtime } = setup();
+
+    await expect(service.clearAll('user-1')).resolves.toEqual({ removed: 3 });
+
+    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    expect(realtime.publishToUsers).toHaveBeenCalledWith(
+      ['user-1'],
+      expect.objectContaining({ type: 'notification', data: { cleared: true } }),
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Patch, Query } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators.js';
@@ -39,5 +39,11 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Mark all notifications as read' })
   markAll(@CurrentUser() user: { id: string }) {
     return this.notificationsService.markAllRead(user.id);
+  }
+
+  @Delete()
+  @ApiOperation({ summary: 'Permanently delete all notifications for the signed-in user' })
+  clear(@CurrentUser() user: { id: string }) {
+    return this.notificationsService.clearAll(user.id);
   }
 }

@@ -123,4 +123,16 @@ export class NotificationsService {
       data: { isRead: true, readAt: new Date() },
     });
   }
+
+  async clearAll(userId: string) {
+    const result = await this.prisma.notification.deleteMany({ where: { userId } });
+
+    this.realtime.publishToUsers([userId], {
+      id: `notification:cleared:${Date.now()}`,
+      type: 'notification',
+      data: { cleared: true },
+    });
+
+    return { removed: result.count };
+  }
 }

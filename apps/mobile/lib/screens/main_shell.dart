@@ -107,14 +107,19 @@ class _MainShellState extends State<MainShell> {
       _homeFor(role),
       const OrdersScreen(),
       const HistoryScreen(),
-      const NotificationsScreen(),
+      NotificationsScreen(
+        onUnreadChanged: (count) => setState(() => _unread = count),
+      ),
       const ProfileScreen(),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: GlassNavBar(
         index: _index,
-        onTap: (index) => setState(() => _index = index),
+        onTap: (index) {
+          setState(() => _index = index);
+          if (index == 3) unawaited(_loadUnread());
+        },
         items: [
           GlassNavItem(icon: Icons.home_rounded, label: s.t('Home', 'መነሻ')),
           GlassNavItem(

@@ -675,6 +675,11 @@ class ApiClient {
     await _request('PATCH', '/notifications/read-all');
   }
 
+  Future<int> clearNotifications() async {
+    final result = await _request('DELETE', '/notifications') as Map<String, dynamic>?;
+    return int.tryParse(result?['removed']?.toString() ?? '0') ?? 0;
+  }
+
   Future<void> registerPushToken({
     required String token,
     required String platform,

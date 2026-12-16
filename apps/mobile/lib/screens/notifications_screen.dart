@@ -10,7 +10,10 @@ import '../widgets.dart';
 import 'order_detail_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({super.key, this.onUnreadChanged});
+
+  /// Called after read/clear actions so the parent can refresh its badge.
+  final ValueChanged<int>? onUnreadChanged;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -63,12 +66,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
+  Future<void> _refreshUnread() async {
+    final callback = widget.onUnreadChanged;
+    if (callback == null) return;
+    try {
+      callback(await ApiClient.instance.unreadCount());
+    } catch (_) {
+      // The list itself is already up to date; the badge can catch up later.
+    }
+  }
+
   Future<void> _markAll() async {
     if (_pending.contains('all')) return;
     setState(() => _pending.add('all'));
     try {
       await ApiClient.instance.markAllNotificationsRead();
       await _load();
+      await _refreshUnread();
       _showMessage('All updates marked as read');
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
@@ -83,10 +97,52 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       await ApiClient.instance.markNotificationRead(item.id);
       if (mounted) setState(() => item.isRead = true);
+      await _refreshUnread();
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _pending.remove('read:${item.id}'));
+    }
+  }
+
+  Future<bool> _confirmClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Clear all updates?'),
+        content: const Text(
+          'This permanently deletes every notification on this account. It cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Clear all'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  Future<void> _clearAll() async {
+    if (_pending.contains('clear') || _items.isEmpty) return;
+    final confirmed = await _confirmClear();
+    if (!confirmed || !mounted) return;
+
+    setState(() => _pending.add('clear'));
+    try {
+      final removed = await ApiClient.instance.clearNotifications();
+      await _load();
+      await _refreshUnread();
+      _showMessage(removed == 1 ? '1 update cleared' : '$removed updates cleared');
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _pending.remove('clear'));
     }
   }
 
@@ -111,6 +167,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Text('Mark all read'),
+            ),
+          if (_items.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear all updates',
+              onPressed: _pending.contains('clear') ? null : _clearAll,
+              icon: _pending.contains('clear')
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.delete_sweep_outlined),
             ),
         ],
       ),
