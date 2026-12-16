@@ -4,6 +4,17 @@ import { api, getToken, post } from './api';
 
 export type PushPermission = 'unsupported' | 'default' | 'granted' | 'denied';
 
+export interface PushStatus {
+  total: number;
+  platforms: Record<string, number>;
+}
+
+export interface TestPushResult {
+  sent: boolean;
+  subscriptions: number;
+  delivered: number;
+}
+
 export function pushSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -41,17 +52,24 @@ export async function enablePushNotifications(): Promise<PushPermission> {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission as PushPermission;
 
+  const { publicKey } = await api<{ publicKey: string | null }>('/push/public-key');
+  if (!publicKey) {
+    throw new Error('Push notifications are not configured on the server yet.');
+  }
+  const serverKey = urlBase64ToUint8Array(publicKey);
+
   await registerPushWorker();
   const registration = await navigator.serviceWorker.ready;
   let subscription = await registration.pushManager.getSubscription();
+  if (subscription && !sameApplicationServerKey(subscription, serverKey)) {
+    // The browser is still holding a subscription from an older server key.
+    await subscription.unsubscribe();
+    subscription = null;
+  }
   if (!subscription) {
-    const { publicKey } = await api<{ publicKey: string | null }>('/push/public-key');
-    if (!publicKey) {
-      throw new Error('Push notifications are not configured on the server yet.');
-    }
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey) as BufferSource,
+      applicationServerKey: serverKey as BufferSource,
     });
   }
 
@@ -59,8 +77,12 @@ export async function enablePushNotifications(): Promise<PushPermission> {
   return 'granted';
 }
 
-export async function sendTestPush(): Promise<void> {
-  await post('/push/test', {});
+export async function getPushStatus(): Promise<PushStatus> {
+  return api<PushStatus>('/push/status');
+}
+
+export async function sendTestPush(): Promise<TestPushResult> {
+  return post<TestPushResult>('/push/test', {});
 }
 
 /**
@@ -86,6 +108,17 @@ async function saveSubscription(subscription: PushSubscription): Promise<void> {
     token: json.endpoint,
     keys: json.keys,
   });
+}
+
+function sameApplicationServerKey(
+  subscription: PushSubscription,
+  key: Uint8Array,
+): boolean {
+  const current = subscription.options.applicationServerKey;
+  if (!current) return true;
+  const bytes = new Uint8Array(current);
+  if (bytes.length !== key.length) return false;
+  return bytes.every((value, index) => value === key[index]);
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {

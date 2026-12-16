@@ -41,9 +41,11 @@ import {
   currentPushPermission,
   detachPushFromAccount,
   enablePushNotifications,
+  getPushStatus,
   sendTestPush,
   syncPushSubscription,
   type PushPermission,
+  type PushStatus,
 } from '@/lib/push';
 import { useRealtime } from '@/lib/realtime';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
@@ -107,6 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [pushPermission, setPushPermission] = useState<PushPermission>('unsupported');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState<string | null>(null);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const selectedBranchId = useSelectedBranchId();
   const [connectionToast, setConnectionToast] = useState<{
@@ -123,11 +126,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!user || currentPushPermission() !== 'granted') return;
+    if (!user) {
+      setPushStatus(null);
+      return;
+    }
     let active = true;
-    void syncPushSubscription().catch(() => {
-      if (active) setPushPermission(currentPushPermission());
-    });
+    const connect = async () => {
+      if (currentPushPermission() === 'granted') {
+        await syncPushSubscription().catch(() => undefined);
+      }
+      const status = await getPushStatus().catch(() => null);
+      if (active) setPushStatus(status);
+    };
+    void connect();
     return () => {
       active = false;
     };
@@ -255,6 +266,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  async function loadPushStatus() {
+    try {
+      setPushStatus(await getPushStatus());
+    } catch {
+      // The status is diagnostic only; never block the notifications panel.
+    }
+  }
+
   async function enablePush() {
     setPushBusy(true);
     setPushNote(null);
@@ -262,7 +281,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const permission = await enablePushNotifications();
       setPushPermission(permission);
       if (permission === 'granted') {
-        setPushNote('Desktop notifications are on.');
+        const status = await getPushStatus().catch(() => null);
+        setPushStatus(status);
+        if (status && status.total === 0) {
+          setPushNote(
+            'This browser allowed notifications, but the server did not store it. Check that the dashboard and API point at the same database.',
+          );
+        } else {
+          setPushNote('This browser is connected.');
+        }
       } else if (permission === 'denied') {
         setPushNote('Notifications are blocked in your browser settings.');
       }
@@ -276,8 +303,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function testPush() {
     setPushNote(null);
     try {
-      await sendTestPush();
-      setPushNote('Test notification sent.');
+      const result = await sendTestPush();
+      await loadPushStatus();
+      if (result.subscriptions === 0) {
+        setPushNote('No device is connected yet. Click "Reconnect this browser" and allow notifications.');
+      } else if (result.delivered === 0) {
+        setPushNote('The push was sent, but the browser rejected it. Click "Reconnect this browser", then try again.');
+      } else {
+        setPushNote(
+          `Test sent to ${result.delivered} device${result.delivered === 1 ? '' : 's'}. Check your system notifications.`,
+        );
+      }
     } catch (error) {
       setPushNote(error instanceof Error ? error.message : 'Could not send a test notification.');
     }
@@ -405,7 +441,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ position: 'relative' }}>
               <button
                 className="icon-button"
-                onClick={() => setNotificationsOpen((value) => !value)}
+                onClick={() => {
+                  const next = !notificationsOpen;
+                  setNotificationsOpen(next);
+                  if (next) void loadPushStatus();
+                }}
                 aria-label="Notifications"
               >
                 <Bell size={18} />
@@ -425,11 +465,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {pushPermission === 'granted' ? (
                       <>
                         <span className="push-status-title">
-                          <BellRing size={15} /> Push notifications are on
+                          <BellRing size={15} />
+                          {pushStatus && pushStatus.total === 0
+                            ? 'No device is connected yet'
+                            : 'Push notifications are on'}
                         </span>
-                        <button className="link-button" onClick={() => void testPush()}>
-                          Send test
-                        </button>
+                        <span className="push-status-actions">
+                          <button className="link-button" onClick={() => void testPush()}>
+                            Send test
+                          </button>
+                          <button
+                            className="link-button"
+                            disabled={pushBusy}
+                            onClick={() => void enablePush()}
+                          >
+                            {pushBusy ? 'Connecting…' : 'Reconnect this browser'}
+                          </button>
+                        </span>
+                        {pushStatus ? (
+                          <span className="push-status-note">
+                            {pushStatus.total === 0
+                              ? 'Allow notifications, then reconnect to finish pairing this browser.'
+                              : `${pushStatus.total} device${pushStatus.total === 1 ? '' : 's'} subscribed to this account.`}
+                          </span>
+                        ) : null}
                       </>
                     ) : pushPermission === 'unsupported' ? (
                       <span className="push-status-title">

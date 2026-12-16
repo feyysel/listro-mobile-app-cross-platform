@@ -9,6 +9,7 @@ function setup() {
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       upsert: vi.fn().mockResolvedValue({ id: 'subscription-1', platform: PushPlatform.WEB }),
       findMany: vi.fn().mockResolvedValue([]),
+      groupBy: vi.fn().mockResolvedValue([]),
     },
     systemSetting: {
       findMany: vi.fn().mockResolvedValue([]),
@@ -106,6 +107,26 @@ describe('PushService.unsubscribe', () => {
   });
 });
 
+describe('PushService.status', () => {
+  it('totals subscriptions by platform', async () => {
+    const { service, prisma } = setup();
+    prisma.pushSubscription.groupBy.mockResolvedValue([
+      { platform: PushPlatform.WEB, _count: { _all: 2 } },
+      { platform: PushPlatform.ANDROID, _count: { _all: 1 } },
+    ]);
+
+    await expect(service.status('user-1')).resolves.toEqual({
+      total: 3,
+      platforms: { WEB: 2, ANDROID: 1 },
+    });
+    expect(prisma.pushSubscription.groupBy).toHaveBeenCalledWith({
+      by: ['platform'],
+      where: { userId: 'user-1' },
+      _count: { _all: true },
+    });
+  });
+});
+
 describe('PushService.sendToUsers', () => {
   it('deduplicates recipients and fans out to each subscription', async () => {
     const { service, prisma } = setup();
@@ -119,17 +140,18 @@ describe('PushService.sendToUsers', () => {
       },
     ]);
     const internals = service as unknown as {
-      sendToSubscription: (subscription: unknown, payload: unknown) => Promise<void>;
+      sendToSubscription: (subscription: unknown, payload: unknown) => Promise<boolean>;
     };
-    const send = vi.spyOn(internals, 'sendToSubscription').mockResolvedValue();
+    const send = vi.spyOn(internals, 'sendToSubscription').mockResolvedValue(true);
 
-    await service.sendToUsers(['user-1', 'user-1', ''], {
+    const result = await service.sendToUsers(['user-1', 'user-1', ''], {
       title: 'Order updated',
       body: 'Your order is being cleaned',
       type: 'order.updated',
       data: { orderId: 'order-1' },
     });
 
+    expect(result).toEqual({ subscriptions: 1, delivered: 1 });
     expect(prisma.pushSubscription.findMany).toHaveBeenCalledWith({
       where: { userId: { in: ['user-1'] } },
     });
@@ -143,10 +165,12 @@ describe('PushService.sendToUsers', () => {
   it('does nothing when the recipients have no registered devices', async () => {
     const { service, prisma } = setup();
 
-    await service.sendToUsers(['user-1'], {
-      title: 'Order updated',
-      body: 'Your order is being cleaned',
-    });
+    await expect(
+      service.sendToUsers(['user-1'], {
+        title: 'Order updated',
+        body: 'Your order is being cleaned',
+      }),
+    ).resolves.toEqual({ subscriptions: 0, delivered: 0 });
 
     expect(prisma.pushSubscription.findMany).toHaveBeenCalledTimes(1);
   });

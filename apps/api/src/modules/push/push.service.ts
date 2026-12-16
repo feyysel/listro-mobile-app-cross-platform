@@ -21,6 +21,11 @@ export interface PushSubscriptionInput {
   };
 }
 
+export interface PushSendResult {
+  subscriptions: number;
+  delivered: number;
+}
+
 interface FirebaseConfig {
   projectId: string;
   clientEmail: string;
@@ -108,18 +113,43 @@ export class PushService {
     return { removed: result.count };
   }
 
-  async sendToUsers(userIds: string[], payload: PushPayload) {
+  async status(userId: string) {
+    const grouped = await this.prisma.pushSubscription.groupBy({
+      by: ['platform'],
+      where: { userId },
+      _count: { _all: true },
+    });
+
+    const platforms: Record<string, number> = {};
+    let total = 0;
+    for (const row of grouped) {
+      const count = row._count._all;
+      platforms[row.platform] = count;
+      total += count;
+    }
+
+    return { total, platforms };
+  }
+
+  async sendToUsers(userIds: string[], payload: PushPayload): Promise<PushSendResult> {
     const ids = [...new Set(userIds.filter(Boolean))];
-    if (ids.length === 0) return;
+    if (ids.length === 0) return { subscriptions: 0, delivered: 0 };
 
     const subscriptions = await this.prisma.pushSubscription.findMany({
       where: { userId: { in: ids } },
     });
-    if (subscriptions.length === 0) return;
+    if (subscriptions.length === 0) return { subscriptions: 0, delivered: 0 };
 
-    await Promise.allSettled(
+    const results = await Promise.allSettled(
       subscriptions.map((subscription) => this.sendToSubscription(subscription, payload)),
     );
+
+    return {
+      subscriptions: subscriptions.length,
+      delivered: results.filter(
+        (result) => result.status === 'fulfilled' && result.value,
+      ).length,
+    };
   }
 
   private async sendToSubscription(
@@ -131,12 +161,11 @@ export class PushService {
       auth: string | null;
     },
     payload: PushPayload,
-  ) {
+  ): Promise<boolean> {
     if (subscription.platform === PushPlatform.WEB) {
-      await this.sendWebPush(subscription, payload);
-      return;
+      return this.sendWebPush(subscription, payload);
     }
-    await this.sendFirebasePush(subscription, payload);
+    return this.sendFirebasePush(subscription, payload);
   }
 
   private async sendWebPush(
@@ -147,8 +176,8 @@ export class PushService {
       auth: string | null;
     },
     payload: PushPayload,
-  ) {
-    if (!subscription.p256dh || !subscription.auth) return;
+  ): Promise<boolean> {
+    if (!subscription.p256dh || !subscription.auth) return false;
 
     try {
       await this.ensureVapid();
@@ -166,24 +195,26 @@ export class PushService {
         }),
         { TTL: 60 * 60, urgency: 'high', timeout: 6000 },
       );
+      return true;
     } catch (error) {
       const statusCode = (error as { statusCode?: number }).statusCode;
       if (statusCode === 404 || statusCode === 410) {
         await this.prisma.pushSubscription
           .deleteMany({ where: { id: subscription.id } })
           .catch(() => undefined);
-        return;
+        return false;
       }
       this.logger.warn(`Web push failed: ${errorMessage(error)}`);
+      return false;
     }
   }
 
   private async sendFirebasePush(
     subscription: { id: string; token: string },
     payload: PushPayload,
-  ) {
+  ): Promise<boolean> {
     const config = this.firebaseConfig();
-    if (!config) return;
+    if (!config) return false;
 
     try {
       const accessToken = await this.firebaseAccessTokenFor(config);
@@ -221,18 +252,20 @@ export class PushService {
         },
       );
 
-      if (response.ok) return;
+      if (response.ok) return true;
 
       const body = await response.text();
       if (body.includes('UNREGISTERED') || body.includes('INVALID_ARGUMENT')) {
         await this.prisma.pushSubscription
           .deleteMany({ where: { id: subscription.id } })
           .catch(() => undefined);
-        return;
+        return false;
       }
       this.logger.warn(`Firebase push failed (${response.status}): ${body.slice(0, 300)}`);
+      return false;
     } catch (error) {
       this.logger.warn(`Firebase push failed: ${errorMessage(error)}`);
+      return false;
     }
   }
 

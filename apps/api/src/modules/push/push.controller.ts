@@ -32,6 +32,12 @@ export class PushController {
     return { publicKey: await this.pushService.publicKey() };
   }
 
+  @Get('status')
+  @ApiOperation({ summary: 'Push subscriptions registered for the current user' })
+  status(@CurrentUser() user: AuthenticatedUser) {
+    return this.pushService.status(user.id);
+  }
+
   @Post('subscribe')
   @ApiOperation({ summary: 'Register a browser endpoint or mobile device token' })
   subscribe(
@@ -54,12 +60,16 @@ export class PushController {
   @Post('test')
   @ApiOperation({ summary: 'Send a test push notification to the current user' })
   async test(@CurrentUser() user: AuthenticatedUser) {
-    await this.pushService.sendToUsers([user.id], {
+    const result = await this.pushService.sendToUsers([user.id], {
       title: 'Listro notifications are on',
       body: 'You will receive order updates here, even when the app is closed.',
       type: 'push.test',
       data: {},
     });
-    return { sent: true };
+    return {
+      sent: result.delivered > 0,
+      subscriptions: result.subscriptions,
+      delivered: result.delivered,
+    };
   }
 }

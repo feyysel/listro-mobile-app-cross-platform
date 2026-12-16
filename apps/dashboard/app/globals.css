@@ -1508,6 +1508,13 @@ tbody tr:last-child td {
   font-size: 10px;
 }
 
+.push-status-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .push-enable {
   padding: 6px 10px;
   font-size: 11px;

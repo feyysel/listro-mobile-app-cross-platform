@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "322664996572",
+    "project_id": "listro-push",
+    "storage_bucket": "listro-push.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:322664996572:android:53acec227a8d0637cf1e19",
+        "android_client_info": {
+          "package_name": "com.listro.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCsUfaD-cK1qNUEQKN1tT1FAGt0YgKc1VA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
