@@ -17,6 +17,7 @@ import {
   Sparkles,
   Sun,
   Tag,
+  Trash2,
   Truck,
   Users,
   X,
@@ -44,7 +45,6 @@ import {
   detachPushFromAccount,
   enablePushNotifications,
   getPushStatus,
-  sendTestPush,
   syncPushSubscription,
   type PushPermission,
   type PushStatus,
@@ -275,6 +275,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
+  async function clearAllNotifications() {
+    if (notifications.length === 0) return;
+    const confirmed = window.confirm(t('Clear all notifications? This cannot be undone.'));
+    if (!confirmed) return;
+    const previous = notifications;
+    const previousUnread = unreadCount;
+    setNotifications([]);
+    setUnreadCount(0);
+    try {
+      await api('/notifications', { method: 'DELETE' });
+    } catch {
+      setNotifications(previous);
+      setUnreadCount(previousUnread);
+    }
+  }
+
   async function loadPushStatus() {
     try {
       setPushStatus(await getPushStatus());
@@ -309,24 +325,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  async function testPush() {
-    setPushNote(null);
-    try {
-      const result = await sendTestPush();
-      await loadPushStatus();
-      if (result.subscriptions === 0) {
-        setPushNote(t('No device is connected yet. Click "Reconnect this browser" and allow notifications.'));
-      } else if (result.delivered === 0) {
-        setPushNote(t('The push was sent, but the browser rejected it. Click "Reconnect this browser", then try again.'));
-      } else if (result.delivered === 1) {
-        setPushNote(t('Test sent to {count} device. Check your system notifications.', { count: result.delivered }));
-      } else {
-        setPushNote(t('Test sent to {count} devices. Check your system notifications.', { count: result.delivered }));
-      }
-    } catch (error) {
-      setPushNote(error instanceof Error ? error.message : t('Could not send a test notification.'));
-    }
-  }
+
 
   const initials = `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'L';
   const canSwitchBranch = user?.role === 'ADMIN';
@@ -467,11 +466,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="notification-panel">
                   <div className="card-title">
                     {t('Notifications')}
-                    {unreadCount > 0 ? (
-                      <button className="link-button" onClick={() => void markAllRead()}>
-                        {t('Mark all read')}
-                      </button>
-                    ) : null}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      {unreadCount > 0 ? (
+                        <button className="link-button" onClick={() => void markAllRead()}>
+                          {t('Mark all read')}
+                        </button>
+                      ) : null}
+                      {notifications.length > 0 ? (
+                        <button
+                          className="icon-button"
+                          onClick={() => void clearAllNotifications()}
+                          aria-label={t('Clear all notifications')}
+                          title={t('Clear all notifications')}
+                          style={{ width: 30, height: 30 }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      ) : null}
+                    </span>
                   </div>
                   <div className="push-status-card">
                     {pushPermission === 'granted' ? (
@@ -483,9 +495,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             : t('Push notifications are on')}
                         </span>
                         <span className="push-status-actions">
-                          <button className="link-button" onClick={() => void testPush()}>
-                            {t('Send test')}
-                          </button>
                           <button
                             className="link-button"
                             disabled={pushBusy}

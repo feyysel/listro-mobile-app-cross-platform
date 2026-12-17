@@ -222,6 +222,8 @@ export const commonTranslations: Record<string, string> = {
   'Notifications': 'ማሳወቂያዎች',
   'Mark all read': 'ሁሉንም እንደተነበበ ምልክት አድርግ',
   'Mark all as read': 'ሁሉንም እንደተነበበ ምልክት አድርግ',
+  'Clear all notifications': 'ሁሉንም ማሳወቂያዎች አጽዳ',
+  'Clear all notifications? This cannot be undone.': 'ሁሉንም ማሳወቂያዎች ይጽዱ? ይህ ሊቀለበስ አይችልም።',
   'No device is connected yet': 'ገና ምንም መሣሪያ አልተገናኘም',
   'Push notifications are on': 'የግፊት ማሳወቂያዎች በርተዋል',
   'Send test': 'ሙከራ ላክ',
