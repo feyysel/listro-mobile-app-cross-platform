@@ -263,7 +263,7 @@ class PushNotifications {
             priority: Priority.high,
             playSound: true,
           ),
-          iOS: DarwinNotificationDetails(
+          iOS: const DarwinNotificationDetails(
             presentAlert: true,
             presentBadge: true,
             presentSound: true,

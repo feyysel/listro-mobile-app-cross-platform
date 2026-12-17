@@ -150,13 +150,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_pending.contains('clear') || _items.isEmpty) return;
     final confirmed = await _confirmClear();
     if (!confirmed || !mounted) return;
+    final s = AppStrings.of(context);
+    final singular = s.t('1 update cleared', '1 ማሳወቂያ ተጸድቷል');
     setState(() => _pending.add('clear'));
     try {
       final removed = await ApiClient.instance.clearNotifications();
       await _load();
       await _refreshUnread();
-      final s = AppStrings.of(context);
-      _showMessage(removed == 1 ? s.t('1 update cleared', '1 ማሳወቂያ ተጸድቷል') : s.t('$removed updates cleared', '$removed ማሳወቂያዎች ተጸድተዋል'));
+      final plural = AppStrings.current.t('$removed updates cleared', '$removed ማሳወቂያዎች ተጸድተዋል');
+      _showMessage(removed == 1 ? singular : plural);
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {

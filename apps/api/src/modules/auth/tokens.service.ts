@@ -158,11 +158,12 @@ export class TokensService {
     };
   }
 
-  async revokeFamily(refreshToken: string) {
+  async revokeFamily(refreshToken: string, userId?: string) {
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: hashToken(refreshToken) },
     });
     if (!stored) return;
+    if (userId && stored.userId !== userId) return;
     await this.prisma.refreshToken.updateMany({
       where: { familyId: stored.familyId, revokedAt: null },
       data: { revokedAt: new Date() },

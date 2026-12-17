@@ -215,6 +215,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   }
 
   Future<void> _cancel(OrderModel order) async {
+    final cancelMessage = AppStrings.of(context).t('Order cancelled', 'ትዕዛዙ ተሰርዟል');
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -236,7 +237,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     if (confirmed != true) return;
     await _run(
       () => ApiClient.instance.cancelOrder(order.id, 'Cancelled by manager'),
-      AppStrings.of(context).t('Order cancelled', 'ትዕዛዙ ተሰርዟል'),
+      cancelMessage,
       'cancel:${order.id}',
     );
   }
@@ -306,7 +307,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
                         Text(AppStrings.of(context).t('Operations overview', 'የክወና አጠቃላይ እይታ'),
-                            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 170)
@@ -559,8 +560,8 @@ class _OrderCard extends StatelessWidget {
                 isExpanded: true,
                 decoration: InputDecoration(
                   labelText: AppStrings.of(context).t('Delivery person', 'አስረካቢ'),
-                  prefixIcon: Icon(Icons.local_shipping_rounded),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.local_shipping_rounded),
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   for (final employee in deliveryEmployees!)
@@ -603,7 +604,7 @@ class _OrderCard extends StatelessWidget {
               child: TextButton(
                 onPressed: onCancel,
                 child: Text(AppStrings.of(context).t('Cancel order', 'ትዕዛዝ ሰርዝ'),
-                    style: TextStyle(color: AppColors.rose, fontSize: 12)),
+                    style: const TextStyle(color: AppColors.rose, fontSize: 12)),
               ),
             ),
           ],

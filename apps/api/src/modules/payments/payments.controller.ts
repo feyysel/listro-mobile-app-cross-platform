@@ -14,6 +14,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Public, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import {
   PaymentKind,
   PaymentMethod,
@@ -126,6 +127,7 @@ export class PaymentsController {
 
   @Post('payments/webhooks/:provider')
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Signed provider webhook for server-side payment status' })
   webhook(
     @Param('provider') provider: string,

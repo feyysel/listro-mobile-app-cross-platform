@@ -1,11 +1,19 @@
 import { z } from 'zod';
 
+const strongPasswordSchema = z
+  .string()
+  .min(8)
+  .max(128)
+  .regex(/[a-z]/, 'Password must include a lowercase letter')
+  .regex(/[A-Z]/, 'Password must include an uppercase letter')
+  .regex(/[0-9]/, 'Password must include a number');
+
 export const registerSchema = z.object({
   firstName: z.string().trim().min(2).max(80),
   lastName: z.string().trim().max(80).optional(),
   email: z.email().max(180),
   phone: z.string().trim().min(9).max(20).optional(),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
   branchId: z.string().min(1),
   acceptedPolicies: z.literal(true),
 });
@@ -25,13 +33,13 @@ export const emailSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(20),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
 });
 
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1).max(128),
-    newPassword: z.string().min(8).max(128),
+    newPassword: strongPasswordSchema,
   })
   .refine((value) => value.currentPassword !== value.newPassword, {
     message: 'New password must be different from the current password',

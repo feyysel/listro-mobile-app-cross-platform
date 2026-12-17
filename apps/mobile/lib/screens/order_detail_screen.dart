@@ -266,8 +266,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (paid == true) {
+      final msg = AppStrings.current.t('Payment submitted for verification', 'ክፍያው ለማረጋገጥ ቀርቧል');
       await _load();
-      _showMessage(AppStrings.of(context).t('Payment submitted for verification', 'ክፍያው ለማረጋገጥ ቀርቧል'));
+      _showMessage(msg);
     }
   }
 
@@ -322,11 +323,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (submitted != true) return;
+    final thanks = AppStrings.current.t('Thank you for your feedback', 'ለአስተያየትዎ እናመሰግናለን');
     await _run(
       () async {
         await ApiClient.instance.submitRating(order.id, score, controller.text.trim());
       },
-      AppStrings.of(context).t('Thank you for your feedback', 'ለአስተያየትዎ እናመሰግናለን'),
+      thanks,
     );
   }
 
@@ -422,12 +424,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (confirmed != true) return;
+    final cancelledBy = _isManager
+        ? AppStrings.current.t('Cancelled by manager', 'በአስተዳዳሪ ተሰርዟል')
+        : AppStrings.current.t('Cancelled by customer', 'በደንበኛ ተሰርዟል');
+    final cancelledMsg = AppStrings.current.t('Order cancelled', 'ትዕዛዙ ተሰርዟል');
     await _run(
       () => ApiClient.instance.cancelOrder(
         order.id,
-        _isManager ? AppStrings.of(context).t('Cancelled by manager', 'በአስተዳዳሪ ተሰርዟል') : AppStrings.of(context).t('Cancelled by customer', 'በደንበኛ ተሰርዟል'),
+        cancelledBy,
       ),
-      AppStrings.of(context).t('Order cancelled', 'ትዕዛዙ ተሰርዟል'),
+      cancelledMsg,
       pop: true,
     );
   }
@@ -588,10 +594,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         label: AppStrings.of(context).t('Confirm order', 'ትዕዛዝ አረጋግጥ'),
                         icon: Icons.check_circle_outline_rounded,
                         enabled: requirements == null || requirements.depositComplete,
-                        onPressed: () => _run(
-                          () => ApiClient.instance.confirmOrder(order.id),
-                          AppStrings.of(context).t('Order confirmed', 'ትዕዛዙ ተረጋግጧል'),
-                        ),
+                        onPressed: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: Text(AppStrings.of(context).t('Confirm order?', 'ትዕዛዙ ይረጋገጥ?')),
+                              content: Text(AppStrings.of(context).t('Confirm this order and continue processing?', 'ይህ ትዕዛዝ ይረጋገጥ እና ሂደቱ ይቀጥል?')),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
+                                FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true || !mounted) return;
+                          final msg = AppStrings.current.t('Order confirmed', 'ትዕዛዙ ተረጋግጧል');
+                          await _run(
+                            () => ApiClient.instance.confirmOrder(order.id),
+                            msg,
+                          );
+                        },
                       ),
                     if (_isManager && order.status == 'CONFIRMED') ...[
                       if (_deliveryEmployees.isNotEmpty)
@@ -600,8 +621,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           isExpanded: true,
                           decoration: InputDecoration(
                             labelText: AppStrings.of(context).t('Delivery person', 'አስረካቢ'),
-                            prefixIcon: Icon(Icons.local_shipping_rounded),
-                            border: OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.local_shipping_rounded),
+                            border: const OutlineInputBorder(),
                           ),
                           items: [
                             for (final employee in _deliveryEmployees)
@@ -650,10 +671,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       _ActionButton(
                         label: AppStrings.of(context).t('Mark cleaning ready', 'ጽዳት ዝግጁ እንደሆነ ምልክት አድርግ'),
                         icon: Icons.cleaning_services_rounded,
-                        onPressed: () => _run(
-                          () => ApiClient.instance.markOrderReady(order.id),
-                          AppStrings.of(context).t('Cleaning marked ready', 'ጽዳቱ ዝግጁ እንደሆነ ተምረጧል'),
-                        ),
+                        onPressed: () async {
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: Text(AppStrings.of(context).t('Mark cleaning ready?', 'ጽዳቱ ዝግጁ ነው?')),
+                              content: Text(AppStrings.of(context).t('Notify delivery that this order is ready?', 'ይህ ትዕዛዝ ዝግጁ መሆኑን ለማድረስ ይነገር?')),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
+                                FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true || !mounted) return;
+                          final msg = AppStrings.current.t('Cleaning marked ready', 'ጽዳቱ ዝግጁ እንደሆነ ተምረጧል');
+                          await _run(
+                            () => ApiClient.instance.markOrderReady(order.id),
+                            msg,
+                          );
+                        },
                       ),
                     if (cancellable)
                       _ActionButton(
@@ -702,7 +738,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED', 'ቅድመ ክፍያ ተረጋግጧል') : AppStrings.of(context).t('DEPOSIT PENDING', 'ቅድመ ክፍያ በመጠባበቅ ላይ'),
                               ),
                               const SizedBox(width: 8),
-                              if (requirements.fullyPaid) StatusPill(status: 'PAID'),
+                              if (requirements.fullyPaid) const StatusPill(status: 'PAID'),
                             ],
                           ),
                         ],
@@ -786,11 +822,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   child: FilledButton.tonal(
                                     onPressed: _busy
                                         ? null
-                                        : () => _run(
-                                            () => ApiClient.instance
-                                                .verifyPayment(payment.id),
-                                            AppStrings.of(context).t('Payment verified', 'ክፍያው ተረጋግጧል'),
-                                          ),
+                                        : () async {
+                                            final confirmed = await showDialog<bool>(
+                                              context: context,
+                                              builder: (dialogContext) => AlertDialog(
+                                                title: Text(AppStrings.of(context).t('Verify payment?', 'ክፍያው ይረጋገጥ?')),
+                                                content: Text(AppStrings.of(context).t('Confirm this payment as verified?', 'ይህ ክፍያ እንደተረጋገጠ ይረጋገጥ?')),
+                                                actions: [
+                                                  TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Cancel', 'ሰርዝ'))),
+                                                  FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+                                                ],
+                                              ),
+                                            );
+                                            if (confirmed != true || !mounted) return;
+                                            final msg = AppStrings.current.t('Payment verified', 'ክፍያው ተረጋግጧል');
+                                            await _run(
+                                              () => ApiClient.instance.verifyPayment(payment.id),
+                                              msg,
+                                            );
+                                          },
                                     child: Text(AppStrings.of(context).t('Verify', 'አረጋግጥ')),
                                   ),
                                 ),

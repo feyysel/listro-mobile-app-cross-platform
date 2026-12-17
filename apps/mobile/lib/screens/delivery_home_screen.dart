@@ -136,18 +136,22 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
+    final s = AppStrings.of(context);
+    final notes = isPickup
+        ? (starting ? s.t('Pickup started', 'መሰብሰብ ተጀምሯል') : s.t('Shoes handed over to cleaning center', 'ጫማዎቹ ለጽዳት ማዕከል ተረክበዋል'))
+        : (starting ? s.t('Return delivery started', 'የመመለሻ ማድረስ ተጀምሯል') : s.t('Delivered to customer', 'ለደንበኛ ተረክቧል'));
+    final successMessage = s.t('$label confirmed', '$label ተረጋግጧል');
     setState(() => _pending.add(delivery.id));
     try {
       await ApiClient.instance.updateDeliveryStatus(
         delivery.id,
         status,
-        notes: isPickup
-            ? (starting ? AppStrings.of(context).t('Pickup started', 'መሰብሰብ ተጀምሯል') : AppStrings.of(context).t('Shoes handed over to cleaning center', 'ጫማዎቹ ለጽዳት ማዕከል ተረክበዋል'))
-            : (starting ? AppStrings.of(context).t('Return delivery started', 'የመመለሻ ማድረስ ተጀምሯል') : AppStrings.of(context).t('Delivered to customer', 'ለደንበኛ ተረክቧል')),
+        notes: notes,
       );
+      if (!mounted) return;
       await _load();
-      _showMessage(AppStrings.of(context).t('$label confirmed', '$label ተረጋግጧል'));
+      _showMessage(successMessage);
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
@@ -209,7 +213,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
                         Text(AppStrings.of(context).t('Your delivery overview', 'የእርስዎ የማድረስ አጠቃላይ እይታ'),
-                            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 150)

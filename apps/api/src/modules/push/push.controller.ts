@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import { PushPlatform } from '../../generated/prisma/client.js';
 import { PushService } from './push.service.js';
 
@@ -39,6 +40,7 @@ export class PushController {
   }
 
   @Post('subscribe')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Register a browser endpoint or mobile device token' })
   subscribe(
     @CurrentUser() user: AuthenticatedUser,
@@ -49,6 +51,7 @@ export class PushController {
   }
 
   @Post('unsubscribe')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @ApiOperation({ summary: 'Remove a browser endpoint or mobile device token' })
   unsubscribe(
     @CurrentUser() user: AuthenticatedUser,
@@ -58,6 +61,7 @@ export class PushController {
   }
 
   @Post('test')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Send a test push notification to the current user' })
   async test(@CurrentUser() user: AuthenticatedUser) {
     const result = await this.pushService.sendToUsers([user.id], {

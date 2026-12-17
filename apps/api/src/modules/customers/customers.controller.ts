@@ -4,10 +4,19 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import { UserRole, UserStatus } from '../../generated/prisma/client.js';
 import { paginationSchema } from '../../common/pagination.js';
 import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { CustomersService } from './customers.service.js';
+
+const strongPasswordSchema = z
+  .string()
+  .min(8)
+  .max(128)
+  .regex(/[a-z]/, 'Password must include a lowercase letter')
+  .regex(/[A-Z]/, 'Password must include an uppercase letter')
+  .regex(/[0-9]/, 'Password must include a number');
 
 const profileSchema = z.object({
   firstName: z.string().trim().min(2).max(80).optional(),
@@ -27,7 +36,7 @@ const customerCreateSchema = z.object({
   lastName: z.string().trim().max(80).nullish(),
   email: z.email().max(180),
   phone: z.string().trim().min(9).max(20).nullish(),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
   notes: z.string().trim().max(1000).nullish(),
   dateOfBirth: z.iso.date().nullish(),
 });
@@ -42,7 +51,7 @@ const customerUpdateSchema = z.object({
 });
 
 const customerPasswordSchema = z.object({
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
 });
 
 const customerNotifySchema = z.object({
@@ -105,6 +114,7 @@ export class CustomersController {
 
   @Post(':id/reset-password')
   @Roles(UserRole.ADMIN)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Reset a customer password and revoke their sessions' })
   resetPassword(
     @Param('id') id: string,
@@ -117,6 +127,7 @@ export class CustomersController {
 
   @Post(':id/notify')
   @Roles(UserRole.ADMIN)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Send a notification to a customer' })
   notify(
     @Param('id') id: string,

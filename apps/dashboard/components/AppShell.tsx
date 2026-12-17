@@ -345,6 +345,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : t('Your branch');
 
   function signOut() {
+    if (!window.confirm(t('Sign out of this account?'))) return;
     void detachPushFromAccount()
       .catch(() => undefined)
       .finally(() => {

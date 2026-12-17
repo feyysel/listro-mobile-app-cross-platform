@@ -103,6 +103,7 @@ export default function PaymentsPage() {
   }
 
   async function verify(id: string) {
+    if (!window.confirm(t('Verify this payment?'))) return;
     await act(
       id,
       t('Payment verified'),
@@ -117,6 +118,7 @@ export default function PaymentsPage() {
       notify(t('Enter a rejection reason of at least 3 characters'), true);
       return;
     }
+    if (!window.confirm(t('Reject this payment? This cannot be undone.'))) return;
     await act(
       id,
       t('Payment rejected'),
@@ -128,6 +130,7 @@ export default function PaymentsPage() {
   async function refund(id: string) {
     const reason = window.prompt(t('Reason for refund'));
     if (!reason) return;
+    if (!window.confirm(t('Refund this payment? This cannot be undone.'))) return;
     await act(id, t('Payment refunded'), () => post(`/payments/${id}/refund`, { reason }));
   }
 

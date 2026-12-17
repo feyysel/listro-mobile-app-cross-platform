@@ -13,11 +13,20 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Public, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import { EmployeeStatus, UserRole, UserStatus } from '../../generated/prisma/client.js';
 import { paginationSchema } from '../../common/pagination.js';
 import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { BranchesService } from './branches.service.js';
 import { EmployeesService } from './employees.service.js';
+
+const strongPasswordSchema = z
+  .string()
+  .min(8)
+  .max(128)
+  .regex(/[a-z]/, 'Password must include a lowercase letter')
+  .regex(/[A-Z]/, 'Password must include an uppercase letter')
+  .regex(/[0-9]/, 'Password must include a number');
 
 const branchSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -106,7 +115,7 @@ const employeeSchema = z.object({
   lastName: z.string().trim().max(80).nullish(),
   email: z.email().max(180),
   phone: z.string().trim().min(9).max(20).nullish(),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
   role: z.enum(['DELIVERY', 'OPERATOR', 'MANAGER', 'ADMIN']),
   employeeCode: z.string().trim().min(2).max(40),
   branchIds: z.array(z.string()).optional(),
@@ -122,7 +131,7 @@ const employeeUpdateSchema = z.object({
 });
 
 const employeePasswordSchema = z.object({
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
 });
 
 const employeeListSchema = paginationSchema.extend({
@@ -172,6 +181,7 @@ export class EmployeesController {
   }
 
   @Post(':id/reset-password')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Reset an employee password' })
   resetPassword(
     @Param('id') id: string,

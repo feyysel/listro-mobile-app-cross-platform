@@ -186,7 +186,7 @@ export class AuthService {
   }
 
   async logout(refreshToken: string, userId: string) {
-    await this.tokensService.revokeFamily(refreshToken);
+    await this.tokensService.revokeFamily(refreshToken, userId);
     await this.auditService.record({
       actorUserId: userId,
       action: 'AUTH_LOGOUT',

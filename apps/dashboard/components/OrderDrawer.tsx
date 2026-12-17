@@ -620,7 +620,10 @@ export function OrderDrawer({
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={busy || !requirements?.depositComplete}
-                      onClick={() => run(() => post(`/orders/${order.id}/confirm`, {}), t('Order confirmed'))}
+                      onClick={() => {
+                        if (!window.confirm(t('Confirm this order?'))) return;
+                        run(() => post(`/orders/${order.id}/confirm`, {}), t('Order confirmed'));
+                      }}
                     >
                       <Check size={15} /> {t('Confirm order')}
                     </button>
@@ -631,7 +634,9 @@ export function OrderDrawer({
                       disabled={busy}
                       onClick={() => {
                         const reason = window.prompt(t('Reason for rejection'));
-                        if (reason) run(() => post(`/orders/${order.id}/reject`, { reason }), t('Order rejected'));
+                        if (!reason) return;
+                        if (!window.confirm(t('Reject this order?'))) return;
+                        run(() => post(`/orders/${order.id}/reject`, { reason }), t('Order rejected'));
                       }}
                     >
                       <X size={15} /> {t('Reject')}
@@ -642,6 +647,7 @@ export function OrderDrawer({
                       className="btn btn-secondary btn-sm"
                       disabled={busy}
                       onClick={() => {
+                        if (!window.confirm(t('Cancel this order?'))) return;
                         const reason = window.prompt(t('Reason for cancellation (optional)')) ?? '';
                         run(() => post(`/orders/${order.id}/cancel`, reason ? { reason } : {}), t('Order cancelled'));
                       }}
@@ -664,12 +670,13 @@ export function OrderDrawer({
                       <button
                         className="btn btn-primary btn-sm"
                         disabled={!selectedDriver || busy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!window.confirm(t('Assign this pickup delivery?'))) return;
                           run(
                             () => post(`/orders/${order.id}/deliveries/pickup`, { employeeId: selectedDriver }),
                             t('Pickup assigned'),
-                          )
-                        }
+                          );
+                        }}
                       >
                         {t('Assign pickup')}
                       </button>
@@ -692,15 +699,16 @@ export function OrderDrawer({
                       <button
                         className="btn btn-primary btn-sm"
                         disabled={!selectedReturnDriver || busy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!window.confirm(t('Assign this return delivery?'))) return;
                           run(
                             () =>
                               post(`/orders/${order.id}/deliveries/return`, {
                                 employeeId: selectedReturnDriver,
                               }),
                             t('Return delivery assigned'),
-                          )
-                        }
+                          );
+                        }}
                       >
                         {t('Assign return')}
                       </button>
@@ -723,7 +731,8 @@ export function OrderDrawer({
                       <button
                         className="btn btn-secondary btn-sm"
                         disabled={!selectedReturnDriver || busy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!window.confirm(t('Reassign this return delivery?'))) return;
                           run(
                             () =>
                               post(`/deliveries/${returnDelivery.id}/reassign`, {
@@ -731,8 +740,8 @@ export function OrderDrawer({
                                 reason: 'Return delivery reassigned by manager',
                               }),
                             t('Return delivery reassigned'),
-                          )
-                        }
+                          );
+                        }}
                       >
                         {t('Reassign return')}
                       </button>
@@ -742,7 +751,10 @@ export function OrderDrawer({
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={busy}
-                      onClick={() => run(() => post(`/orders/${order.id}/ready`), t('Order marked ready'))}
+                      onClick={() => {
+                        if (!window.confirm(t('Mark this order as ready for delivery?'))) return;
+                        run(() => post(`/orders/${order.id}/ready`), t('Order marked ready'));
+                      }}
                     >
                       <Package size={15} /> {t('Mark ready')}
                     </button>
@@ -752,15 +764,16 @@ export function OrderDrawer({
                       <button
                         className="btn btn-secondary btn-sm"
                         disabled={busy}
-                        onClick={() =>
+                        onClick={() => {
+                          if (!window.confirm(t('Verify this payment?'))) return;
                           run(
                             () =>
                               post(`/payments/${pendingPayment.id}/verify`, {
                                 status: 'COMPLETED',
                               }),
                             t('Payment verified'),
-                          )
-                        }
+                          );
+                        }}
                       >
                         <Clock3 size={15} /> {t('Verify payment')}
                       </button>
@@ -775,6 +788,7 @@ export function OrderDrawer({
                             notify(t('Enter a rejection reason of at least 3 characters'), true);
                             return;
                           }
+                          if (!window.confirm(t('Reject this payment? This cannot be undone.'))) return;
                           run(
                             () =>
                               post(`/payments/${pendingPayment.id}/verify`, {

@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { CurrentUser, Public } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { Throttle } from '../../common/throttler/simple-throttler.guard.js';
 import { UploadsService } from './uploads.service.js';
 
 const signSchema = z.object({
@@ -38,6 +39,7 @@ export class UploadsController {
   }
 
   @Post('sign')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Create private object-storage metadata and a short-lived upload URL' })
   sign(
     @CurrentUser() user: AuthenticatedUser,
@@ -59,6 +61,7 @@ export class UploadsController {
 
   @Public()
   @Put(':id/content')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({ summary: 'Upload file content using a signed local upload URL' })
   async uploadContent(
     @Param('id') id: string,
@@ -73,6 +76,7 @@ export class UploadsController {
 
   @Public()
   @Get(':id/content')
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @Header('Cache-Control', 'private, max-age=300')
   @ApiOperation({ summary: 'Read file content using a signed local URL' })
   async readContent(

@@ -153,6 +153,20 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
 
   Future<void> _setStatus(WashingTaskModel task, String status) async {
     if (_pending.contains(task.id)) return;
+    if (status == 'COMPLETED') {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(AppStrings.of(context).t('Finish task?', 'ስራው ይጠናቀቅ?')),
+          content: Text(AppStrings.of(context).t('Mark this cleaning task as completed?', 'ይህ የጽዳት ስራ እንደተጠናቀቀ ይምረጥ?')),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
     setState(() => _pending.add(task.id));
     final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started', 'ጽዳት ተጀምሯል') : AppStrings.of(context).t('Task completed', 'ስራው ተጠናቋል');
     try {
@@ -173,11 +187,25 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   Future<void> _markReady(String orderId) async {
     final key = 'ready:$orderId';
     if (_pending.contains(key)) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(AppStrings.of(context).t('Mark cleaning complete?', 'ጽዳቱ እንደተጠናቀቀ ይምረጥ?')),
+        content: Text(AppStrings.of(context).t('Notify delivery that this order is ready?', 'ይህ ትዕዛዝ ዝግጁ መሆኑን ለማድረስ ይነገር?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final successMessage = AppStrings.of(context).t('Delivery has been notified that cleaning is complete', 'ጽዳቱ እንደተጠናቀቀ ለአስረካቢው ተነግሯል');
     setState(() => _pending.add(key));
     try {
       await ApiClient.instance.markOrderReady(orderId);
+      if (!mounted) return;
       await _load();
-      _showMessage(AppStrings.of(context).t('Delivery has been notified that cleaning is complete', 'ጽዳቱ እንደተጠናቀቀ ለአስረካቢው ተነግሯል'));
+      _showMessage(successMessage);
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
@@ -247,7 +275,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
                         Text(AppStrings.of(context).t('Cleaning overview', 'የጽዳት አጠቃላይ እይታ'),
-                            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                            style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
@@ -333,7 +361,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                     const SizedBox(height: 6),
                                     Text(
                                       AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.', 'ሁሉም ጫማዎች ጠርቀዋል። ዝግጁ ብሎ ምልክት ማድረግ አስረካቢውን በራስ-ሰር ያሳውቃል።'),
-                                      style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
+                                      style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
                                     ),
                                     const SizedBox(height: 12),
                                     FilledButton.icon(
