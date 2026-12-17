@@ -114,24 +114,24 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
     final starting = delivery.status == 'ASSIGNED' || delivery.status == 'PENDING';
     final status = starting ? 'IN_PROGRESS' : 'COMPLETED';
     final label = isPickup
-        ? (starting ? AppStrings.of(context).t('Start pickup','????? ???') : AppStrings.of(context).t('Hand over at center','????? ?????'))
-        : (starting ? AppStrings.of(context).t('Start return delivery','????? ???? ???') : AppStrings.of(context).t('Confirm delivery','???? ?????'));
+        ? (starting ? AppStrings.of(context).t('Start pickup', 'መሰብሰብ ጀምር') : AppStrings.of(context).t('Hand over at center', 'በማዕከል አስረክብ'))
+        : (starting ? AppStrings.of(context).t('Start return delivery', 'የመመለሻ ማድረስ ጀምር') : AppStrings.of(context).t('Confirm delivery', 'ማድረስ አረጋግጥ'));
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('$label?'),
         content: Text(
-          delivery.order?.bookingCode ?? AppStrings.of(context).t('Order ${delivery.orderId}','???? ${delivery.orderId}'),
+          delivery.order?.bookingCode ?? AppStrings.of(context).t('Order ${delivery.orderId}', 'ትዕዛዝ ${delivery.orderId}'),
           style: const TextStyle(fontSize: 13),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppStrings.of(context).t('Not yet', '??? ?????')),
+            child: Text(AppStrings.of(context).t('Not yet', 'አሁን አይደለም')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(AppStrings.of(context).t('Confirm', '?????')),
+            child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ')),
           ),
         ],
       ),
@@ -143,11 +143,11 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
         delivery.id,
         status,
         notes: isPickup
-            ? (starting ? AppStrings.of(context).t('Pickup started','????? ?????') : AppStrings.of(context).t('Shoes handed over to cleaning center','???? ???? ???? ??????'))
-            : (starting ? AppStrings.of(context).t('Return delivery started','????? ???? ?????') : AppStrings.of(context).t('Delivered to customer','????? ?????')),
+            ? (starting ? AppStrings.of(context).t('Pickup started', 'መሰብሰብ ተጀምሯል') : AppStrings.of(context).t('Shoes handed over to cleaning center', 'ጫማዎቹ ለጽዳት ማዕከል ተረክበዋል'))
+            : (starting ? AppStrings.of(context).t('Return delivery started', 'የመመለሻ ማድረስ ተጀምሯል') : AppStrings.of(context).t('Delivered to customer', 'ለደንበኛ ተረክቧል')),
       );
       await _load();
-      _showMessage(AppStrings.of(context).t('$label confirmed','$label ??????'));
+      _showMessage(AppStrings.of(context).t('$label confirmed', '$label ተረጋግጧል'));
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
@@ -163,10 +163,10 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
     final liveOrders = active.take(3).map(
       (item) => LiveOrderItem(
         orderId: item.orderId,
-        code: item.order?.bookingCode ?? AppStrings.of(context).t('Order ${item.orderId}','???? ${item.orderId}'),
+        code: item.order?.bookingCode ?? AppStrings.of(context).t('Order ${item.orderId}', 'ትዕዛዝ ${item.orderId}'),
         status: item.status,
         detail: [
-          item.isPickup ? AppStrings.of(context).t('Pickup','?????') : AppStrings.of(context).t('Return delivery','????? ????'),
+          item.isPickup ? AppStrings.of(context).t('Pickup', 'መሰብሰብ') : AppStrings.of(context).t('Return delivery', 'የመመለሻ ማድረስ'),
           item.customerName,
           item.location,
         ].where((value) => value.isNotEmpty).join(' · '),
@@ -205,16 +205,16 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('partner','???')}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('partner','አጋር')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        Text(AppStrings.of(context).t('Your delivery overview', '????? ????? ????? ???'),
+                        Text(AppStrings.of(context).t('Your delivery overview', 'የእርስዎ የማድረስ አጠቃላይ እይታ'),
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
                         else
-                          Text(AppStrings.of(context).t('${active.length} active task(s)','${active.length} ?? ??(??)'),
+                          Text(AppStrings.of(context).t('${active.length} active task(s)', '${active.length} ንቁ ስራ(ዎች)'),
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),
@@ -249,7 +249,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                             ),
                           ),
                         ),
-                        SectionHeader(title: AppStrings.of(context).t('Active tasks', '?? ????')),
+                        SectionHeader(title: AppStrings.of(context).t('Active tasks', 'ንቁ ስራዎች')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _DeliverySkeleton()
@@ -266,7 +266,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMore,
                             onPressed: _loadMore,
-                            label: AppStrings.of(context).t('Load more tasks', '???? ???? ???'),
+                            label: AppStrings.of(context).t('Load more tasks', 'ተጨማሪ ስራዎች አሳይ'),
                           ),
                       ],
                     );
@@ -336,7 +336,7 @@ class _DeliveryCard extends StatelessWidget {
                         builder: (_) => OrderDetailScreen(orderId: delivery.orderId),
                       ),
                     ),
-                    child: Text(AppStrings.of(context).t('Details', '?????')),
+                    child: Text(AppStrings.of(context).t('Details', 'ዝርዝሮች')),
                   ),
                 ),
                 if (onAdvance != null) ...[
@@ -421,7 +421,7 @@ class _DeliveryCustomerDetails extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => callPhoneNumber(context, phone),
                   icon: const Icon(Icons.call_rounded, size: 16),
-                  label: Text(AppStrings.of(context).t('Call', '???')),
+                  label: Text(AppStrings.of(context).t('Call', 'ደውል')),
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 32),
                     padding: const EdgeInsets.symmetric(horizontal: 10),

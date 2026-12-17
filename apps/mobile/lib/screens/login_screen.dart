@@ -238,15 +238,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             Expanded(
                               child: TextFormField(
                                 controller: _firstName,
-                                decoration: InputDecoration(labelText: s.t('First name','?????? ??')),
-                                validator: (value) => value == null || value.trim().isEmpty ? s.t('Required','??????') : null,
+                                decoration: InputDecoration(labelText: s.t('First name', 'የመጀመሪያ ስም')),
+                                validator: (value) => value == null || value.trim().isEmpty ? s.t('Required', 'ያስፈልጋል') : null,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: TextFormField(
                                 controller: _lastName,
-                                decoration: InputDecoration(labelText: s.t('Last name','???? ??')),
+                                decoration: InputDecoration(labelText: s.t('Last name', 'የአያት ስም')),
                               ),
                             ),
                           ],
@@ -255,16 +255,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextFormField(
                           controller: _phone,
                           keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(labelText: s.t('Phone number','??? ???')),
-                          validator: (value) => value == null || value.trim().length < 9 ? s.t('Enter a valid phone','????? ??? ??? ????') : null,
+                          decoration: InputDecoration(labelText: s.t('Phone number', 'ስልክ ቁጥር')),
+                          validator: (value) => value == null || value.trim().length < 9 ? s.t('Enter a valid phone', 'ትክክለኛ ስልክ ቁጥር ያስገቡ') : null,
                         ),
                         const SizedBox(height: 14),
                       ],
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(labelText: s.t('Email address','????? ????')),
-                        validator: (value) => value == null || !value.contains('@') ? s.t('Enter a valid email','????? ???? ????') : null,
+                        decoration: InputDecoration(labelText: s.t('Email address', 'የኢሜይል አድራሻ')),
+                        validator: (value) => value == null || !value.contains('@') ? s.t('Enter a valid email', 'ትክክለኛ ኢሜይል ያስገቡ') : null,
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
@@ -272,16 +272,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: _obscure,
                         onChanged: _registering ? (_) => setState(() {}) : null,
                         decoration: InputDecoration(
-                          labelText: s.t('Password','???? ??'),
+                          labelText: s.t('Password', 'የይለፍ ቃል'),
                           suffixIcon: IconButton(
                             icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
                             onPressed: () => setState(() => _obscure = !_obscure),
                           ),
                         ),
                         validator: (value) {
-                          if (value == null || value.length < 8) return s.t('At least 8 characters','???? 8 ?????');
+                          if (value == null || value.length < 8) return s.t('At least 8 characters', 'ቢያንስ 8 ቁምፊዎች');
                           if (_registering && _passwordScore(value) < 4) {
-                            return s.t('Use upper, lower and a number','??? ??? ??? ?? ?? ??? ????');
+                            return s.t('Use upper, lower and a number', 'አቢይ ሆሄ፣ ትንሽ ሆሄ እና ቁጥር ይጠቀሙ');
                           }
                           return null;
                         },
@@ -294,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _confirmPassword,
                           obscureText: _confirmObscure,
                           decoration: InputDecoration(
-                            labelText: s.t('Confirm password','???? ?? ?????'),
+                            labelText: s.t('Confirm password', 'የይለፍ ቃል አረጋግጥ'),
                             suffixIcon: IconButton(
                               icon: Icon(_confirmObscure ? Icons.visibility : Icons.visibility_off),
                               onPressed: () => setState(() => _confirmObscure = !_confirmObscure),
@@ -361,7 +361,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: 20,
                                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                               )
-                            : Text(_registering ? s.t('Create account','??? ???') : s.t('Sign in','??')),
+                            : Text(_registering ? s.t('Create account', 'መለያ ፍጠር') : s.t('Sign in', 'ግባ')),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
@@ -378,7 +378,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(s.t('Demo customer (debug only)','???? ???? (???? ??)'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text(s.t('Demo customer (debug only)', 'የሙከራ ደንበኛ (ለሙከራ ብቻ)'), style: const TextStyle(fontWeight: FontWeight.w700)),
                               const SizedBox(height: 4),
                               Text(
                                 'customer@listro.test · Customer@123',
@@ -417,19 +417,19 @@ class _PasswordStrength extends StatelessWidget {
                 ? AppColors.amber
                 : AppColors.rose;
     final label = score >= 5
-        ? s.t('Strong', '????')
+        ? s.t('Strong', 'ጠንካራ')
         : score >= 4
-            ? s.t('Good', '??')
+            ? s.t('Good', 'ጥሩ')
             : score >= 2
-                ? s.t('Fair', '?????')
-                : s.t('Weak', '???');
+                ? s.t('Fair', 'መካከለኛ')
+                : s.t('Weak', 'ደካማ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text(s.t('Password strength','???? ?? ????'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(s.t('Password strength', 'የይለፍ ቃል ጥንካሬ'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
             const Spacer(),
             Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
           ],

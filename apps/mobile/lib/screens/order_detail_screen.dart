@@ -226,9 +226,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _openReceipt(String assetId) async {
     try {
       final url = await ApiClient.instance.signedFileUrl(assetId);
-      if (url.isEmpty) throw ApiException(AppStrings.current.t('Receipt link is unavailable','????? ??? ?????'), 404);
+      if (url.isEmpty) throw ApiException(AppStrings.current.t('Receipt link is unavailable', 'የደረሰኝ ሊንክ አይገኝም'), 404);
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!opened) throw ApiException(AppStrings.current.t('Could not open receipt','????? ???? ??????'), 400);
+      if (!opened) throw ApiException(AppStrings.current.t('Could not open receipt', 'ደረሰኙን መክፈት አልተቻለም'), 400);
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     }
@@ -267,7 +267,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
     if (paid == true) {
       await _load();
-      _showMessage(AppStrings.of(context).t('Payment submitted for verification','???? ?????? ????'));
+      _showMessage(AppStrings.of(context).t('Payment submitted for verification', 'ክፍያው ለማረጋገጥ ቀርቧል'));
     }
   }
 
@@ -280,11 +280,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: Text(AppStrings.of(context).t('Rate your clean', '????? ??? ???')),
+          title: Text(AppStrings.of(context).t('Rate your clean', 'ጽዳትዎን ደረጃ ይስጡ')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(AppStrings.of(context).t('How was your Listro experience?', '?Listro ????? ???? ????')),
+              Text(AppStrings.of(context).t('How was your Listro experience?', 'የListro ተሞክሮዎ እንዴት ነበር?')),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -304,18 +304,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               TextField(
                 controller: controller,
                 maxLines: 3,
-                decoration: InputDecoration(labelText: AppStrings.of(context).t('Comment (optional)','?????? (????)')),
+                decoration: InputDecoration(labelText: AppStrings.of(context).t('Comment (optional)', 'አስተያየት (አማራጭ)')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(AppStrings.of(context).t('Not now', '??? ?????')),
+              child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(AppStrings.of(context).t('Submit rating', '??? ????')),
+              child: Text(AppStrings.of(context).t('Submit rating', 'ደረጃ አስገባ')),
             ),
           ],
         ),
@@ -326,7 +326,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       () async {
         await ApiClient.instance.submitRating(order.id, score, controller.text.trim());
       },
-      AppStrings.of(context).t('Thank you for your feedback','???????? ????????'),
+      AppStrings.of(context).t('Thank you for your feedback', 'ለአስተያየትዎ እናመሰግናለን'),
     );
   }
 
@@ -338,7 +338,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         var errorText = '';
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            title: Text(AppStrings.of(context).t('Reject payment', '??? ??? ????')),
+            title: Text(AppStrings.of(context).t('Reject payment', 'ክፍያ ውድቅ አድርግ')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,8 +348,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   autofocus: true,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: AppStrings.of(context).t('Reason','?????'),
-                    hintText: AppStrings.of(context).t('Explain why this payment could not be verified','?? ??? ??? ????? ?????? ????'),
+                    labelText: AppStrings.of(context).t('Reason', 'ምክንያት'),
+                    hintText: AppStrings.of(context).t('Explain why this payment could not be verified', 'ይህ ክፍያ ለምን ሊረጋገጥ እንዳልቻለ ያብራሩ'),
                   ),
                 ),
                 if (errorText.isNotEmpty) ...[
@@ -364,20 +364,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(AppStrings.of(context).t('Cancel', '???')),
+                child: Text(AppStrings.of(context).t('Cancel', 'ሰርዝ')),
               ),
               FilledButton(
                 onPressed: () {
                   final value = controller.text.trim();
                   if (value.length < 3) {
                     setDialogState(
-                      () => errorText = AppStrings.of(context).t('Enter at least 3 characters','???? 3 ????? ????'),
+                      () => errorText = AppStrings.of(context).t('Enter at least 3 characters', 'ቢያንስ 3 ቁምፊዎች ያስገቡ'),
                     );
                     return;
                   }
                   Navigator.of(dialogContext).pop(value);
                 },
-                child: Text(AppStrings.of(context).t('Reject payment', '??? ??? ????')),
+                child: Text(AppStrings.of(context).t('Reject payment', 'ክፍያ ውድቅ አድርግ')),
               ),
             ],
           ),
@@ -402,21 +402,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(AppStrings.of(context).t('Cancel this order?', '?? ???? ?????')),
+        title: Text(AppStrings.of(context).t('Cancel this order?', 'ይህ ትዕዛዝ ይሰረዝ?')),
         content: Text(
           _isManager
-              ? AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.','???? ${order.bookingCode} ????? ?? ????? ??????')
-              : AppStrings.of(context).t('You can cancel only while the order is waiting for confirmation.','???? ????? ????? ?? ?? ???? ?????'),
+              ? AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.', 'ትዕዛዝ ${order.bookingCode} ይሰረዛል እና ደንበኛው ያሳወቃል።')
+              : AppStrings.of(context).t('You can cancel only while the order is waiting for confirmation.', 'ትዕዛዙ ማረጋገጫ እየጠበቀ ሳለ ብቻ መሰረዝ ይችላሉ።'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppStrings.of(context).t('Keep order', '????? ???')),
+            child: Text(AppStrings.of(context).t('Keep order', 'ትዕዛዙን አቆይ')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(AppStrings.of(context).t('Cancel order', '???? ???')),
+            child: Text(AppStrings.of(context).t('Cancel order', 'ትዕዛዝ ሰርዝ')),
           ),
         ],
       ),
@@ -425,9 +425,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     await _run(
       () => ApiClient.instance.cancelOrder(
         order.id,
-        _isManager ? AppStrings.of(context).t('Cancelled by manager','??????? ?????') : AppStrings.of(context).t('Cancelled by customer','????? ?????'),
+        _isManager ? AppStrings.of(context).t('Cancelled by manager', 'በአስተዳዳሪ ተሰርዟል') : AppStrings.of(context).t('Cancelled by customer', 'በደንበኛ ተሰርዟል'),
       ),
-      AppStrings.of(context).t('Order cancelled','???? ?????'),
+      AppStrings.of(context).t('Order cancelled', 'ትዕዛዙ ተሰርዟል'),
       pop: true,
     );
   }
@@ -437,7 +437,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final role = ApiClient.instance.user?.role ?? AppRole.customer;
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.of(context).t('Order detail', '????? ????')),
+        title: Text(AppStrings.of(context).t('Order detail', 'የትዕዛዝ ዝርዝር')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -552,7 +552,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         !pendingDeposit &&
                         !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
-                        label: AppStrings.of(context).t('Pay 50% deposit', '50% ??? ??? ????'),
+                        label: AppStrings.of(context).t('Pay 50% deposit', '50% ቅድመ ክፍያ ይክፈሉ'),
                         icon: Icons.payment_rounded,
                         onPressed: () => _openPayment(
                           'DEPOSIT',
@@ -570,7 +570,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         !pendingFinal &&
                         !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
-                        label: AppStrings.of(context).t('Pay final balance', '?? ??? ????'),
+                        label: AppStrings.of(context).t('Pay final balance', 'ቀሪ ክፍያ ይክፈሉ'),
                         icon: Icons.account_balance_wallet_rounded,
                         onPressed: () => _openPayment('FINAL', requirements.outstanding),
                       ),
@@ -579,18 +579,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         (requirements == null || requirements.fullyPaid) &&
                         _rating == null)
                       _ActionButton(
-                        label: AppStrings.of(context).t('Rate service', '??????? ??? ???'),
+                        label: AppStrings.of(context).t('Rate service', 'አገልግሎቱን ደረጃ ይስጡ'),
                         icon: Icons.star_rounded,
                         onPressed: _rate,
                       ),
                     if (_isManager && order.status == 'PLACED')
                       _ActionButton(
-                        label: AppStrings.of(context).t('Confirm order', '???? ?????'),
+                        label: AppStrings.of(context).t('Confirm order', 'ትዕዛዝ አረጋግጥ'),
                         icon: Icons.check_circle_outline_rounded,
                         enabled: requirements == null || requirements.depositComplete,
                         onPressed: () => _run(
                           () => ApiClient.instance.confirmOrder(order.id),
-                          AppStrings.of(context).t('Order confirmed','???? ??????'),
+                          AppStrings.of(context).t('Order confirmed', 'ትዕዛዙ ተረጋግጧል'),
                         ),
                       ),
                     if (_isManager && order.status == 'CONFIRMED') ...[
@@ -599,7 +599,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           initialValue: _selectedDeliveryId,
                           isExpanded: true,
                           decoration: InputDecoration(
-                            labelText: AppStrings.of(context).t('Delivery person','?????'),
+                            labelText: AppStrings.of(context).t('Delivery person', 'አስረካቢ'),
                             prefixIcon: Icon(Icons.local_shipping_rounded),
                             border: OutlineInputBorder(),
                           ),
@@ -616,8 +616,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                       _ActionButton(
                         label: selectedDelivery == null
-                            ? AppStrings.of(context).t('No delivery partner','????? ??? ???')
-                            : AppStrings.of(context).t('Assign ${selectedDelivery.name}','${selectedDelivery.name}? ???'),
+                            ? AppStrings.of(context).t('No delivery partner', 'የማድረሻ አጋር የለም')
+                            : AppStrings.of(context).t('Assign ${selectedDelivery.name}', '${selectedDelivery.name}ን መድብ'),
                         icon: Icons.local_shipping_rounded,
                         enabled: selectedDelivery != null,
                         onPressed: selectedDelivery == null
@@ -627,13 +627,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   order.id,
                                   selectedDelivery.id,
                                 ),
-                                AppStrings.of(context).t('Pickup assigned','????? ?????'),
+                                AppStrings.of(context).t('Pickup assigned', 'መሰብሰብ ተመድቧል'),
                               ),
                       ),
                     ],
                     if (order.status == 'READY_FOR_DELIVERY' && !hasReturn)
                       _ActionButton(
-                        label: AppStrings.of(context).t('Request return delivery', '????? ???? ????'),
+                        label: AppStrings.of(context).t('Request return delivery', 'የመመለሻ ማድረስ ይጠይቁ'),
                         icon: Icons.delivery_dining_rounded,
                         onPressed: () => _run(
                           () async {
@@ -642,22 +642,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               employeeId: selectedDelivery?.id,
                             );
                           },
-                          AppStrings.of(context).t('Delivery partner notified','?????? ?????'),
+                          AppStrings.of(context).t('Delivery partner notified', 'አስረካቢው ተነግሯል'),
                         ),
                       ),
                     if ((role == AppRole.operator || _isManager) &&
                         order.status == 'WASHING_COMPLETED')
                       _ActionButton(
-                        label: AppStrings.of(context).t('Mark cleaning ready', '??? ??? ????? ???? ????'),
+                        label: AppStrings.of(context).t('Mark cleaning ready', 'ጽዳት ዝግጁ እንደሆነ ምልክት አድርግ'),
                         icon: Icons.cleaning_services_rounded,
                         onPressed: () => _run(
                           () => ApiClient.instance.markOrderReady(order.id),
-                          AppStrings.of(context).t('Cleaning marked ready','??? ??? ????? ?????'),
+                          AppStrings.of(context).t('Cleaning marked ready', 'ጽዳቱ ዝግጁ እንደሆነ ተምረጧል'),
                         ),
                       ),
                     if (cancellable)
                       _ActionButton(
-                        label: AppStrings.of(context).t('Cancel order', '???? ???'),
+                        label: AppStrings.of(context).t('Cancel order', 'ትዕዛዝ ሰርዝ'),
                         icon: Icons.cancel_outlined,
                         color: AppColors.rose,
                         onPressed: _cancel,
@@ -665,7 +665,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                SectionHeader(title: AppStrings.of(context).t('Progress', '???')),
+                SectionHeader(title: AppStrings.of(context).t('Progress', 'ሂደት')),
                 GlassCard(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -677,13 +677,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             isLast: index == order.statusHistory.length - 1,
                           ),
                         if (order.statusHistory.isEmpty)
-                          Text(AppStrings.of(context).t('Status updates will appear here.', '???? ?????? ??? ?????'), style: const TextStyle(color: AppColors.muted)),
+                          Text(AppStrings.of(context).t('Status updates will appear here.', 'የሁኔታ ማዘመኛዎች እዚህ ይታያሉ።'), style: const TextStyle(color: AppColors.muted)),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 22),
-                SectionHeader(title: AppStrings.of(context).t('Payments', '?????')),
+                SectionHeader(title: AppStrings.of(context).t('Payments', 'ክፍያዎች')),
                 if (requirements != null)
                   GlassCard(
                     child: Padding(
@@ -691,15 +691,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _PaymentLine(AppStrings.of(context).t('Order total','????? ????'), money(requirements.total, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Deposit required','??????? ??? ???'), money(requirements.depositRequired, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Verified deposit','?????? ??? ???'), money(requirements.depositPaid, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Outstanding','??'), money(requirements.outstanding, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Order total', 'የትዕዛዝ ጠቅላላ'), money(requirements.total, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Deposit required', 'የሚያስፈልግ ቅድመ ክፍያ'), money(requirements.depositRequired, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Verified deposit', 'የተረጋገጠ ቅድመ ክፍያ'), money(requirements.depositPaid, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Outstanding', 'ቀሪ'), money(requirements.outstanding, currency: order.currency)),
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               StatusPill(
-                                status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED','??? ??? ??????') : AppStrings.of(context).t('DEPOSIT PENDING','??? ??? ?????? ??'),
+                                status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED', 'ቅድመ ክፍያ ተረጋግጧል') : AppStrings.of(context).t('DEPOSIT PENDING', 'ቅድመ ክፍያ በመጠባበቅ ላይ'),
                               ),
                               const SizedBox(width: 8),
                               if (requirements.fullyPaid) StatusPill(status: 'PAID'),
@@ -713,10 +713,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   SupportContactCard(
                     contact: support,
                     message: pendingPayments.isNotEmpty
-                        ? AppStrings.of(context).t('Your payment is with a manager for review. ${support.verificationNote}','???? ????? ??????? ??? ??? ${support.verificationNote}')
+                        ? AppStrings.of(context).t('Your payment is with a manager for review. ${support.verificationNote}','ክፍያዎ ለግምገማ በአስተዳዳሪ ዘንድ ነው። ${support.verificationNote}')
                         : failedPayments.isNotEmpty
-                            ? AppStrings.of(context).t('You can retry the payment or contact support for help.','????? ????? ???? ??? ????? ???? ???? ?????')
-                            : AppStrings.of(context).t('Contact support if your order is delayed, rejected, or cancelled.','????? ????? ??????? ???? ??? ????? ???? ????'),
+                            ? AppStrings.of(context).t('You can retry the payment or contact support for help.','ክፍያውን እንደገና መሞከር ወይም ለእርዳታ ድጋፍን ማግኘት ይችላሉ።')
+                            : AppStrings.of(context).t('Contact support if your order is delayed, rejected, or cancelled.','ትዕዛዝዎ ከዘገየ፣ ከተቀባይነት ካላገኘ ወይም ከተሰረዘ ድጋፍን ያግኙ።'),
                   ),
                 for (final payment in _payments)
                   GlassCard(
@@ -729,7 +729,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           Row(
                             children: [
                               Text(
-                                '${payment.isDeposit ? AppStrings.of(context).t('Deposit','??? ???') : AppStrings.of(context).t('Final payment','????? ???')} · ${money(payment.amount, currency: order.currency)}',
+                                '${payment.isDeposit ? AppStrings.of(context).t('Deposit','ቅድመ ክፍያ') : AppStrings.of(context).t('Final payment','የመጨረሻ ክፍያ')} · ${money(payment.amount, currency: order.currency)}',
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                               ),
                               const Spacer(),
@@ -738,7 +738,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${AppStrings.of(context).methodLabel(payment.method)} · ${payment.reference ?? AppStrings.of(context).t('No reference','???? ???')}',
+                            '${AppStrings.of(context).methodLabel(payment.method)} · ${payment.reference ?? AppStrings.of(context).t('No reference', 'ማጣቀሻ የለም')}',
                             style: const TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
                           const SizedBox(height: 6),
@@ -748,7 +748,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               child: TextButton.icon(
                                 onPressed: () => _openReceipt(payment.receipt!.id),
                                 icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                                label: Text(AppStrings.of(context).t('View payment receipt', '???? ???? ?????')),
+                                label: Text(AppStrings.of(context).t('View payment receipt', 'የክፍያ ደረሰኝ ይመልከቱ')),
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   minimumSize: const Size(0, 32),
@@ -758,7 +758,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             )
                           else
                             Text(
-                              _isManager ? AppStrings.of(context).t('No receipt attached to this payment','??? ??? ???? ???????') : AppStrings.of(context).t('Receipt pending','???? ?????? ??'),
+                              _isManager ? AppStrings.of(context).t('No receipt attached to this payment','ለዚህ ክፍያ ደረሰኝ አልተያያዘም') : AppStrings.of(context).t('Receipt pending', 'ደረሰኝ በመጠባበቅ ላይ'),
                               style: TextStyle(
                                 color: _isManager ? AppColors.rose : AppColors.muted,
                                 fontSize: 11,
@@ -769,7 +769,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             const SizedBox(height: 6),
                             Text(
                               payment.isFailed
-                                  ? '${AppStrings.of(context).t('Reason','?????')}: ${payment.notes}'
+                                  ? '${AppStrings.of(context).t('Reason', 'ምክንያት')}: ${payment.notes}'
                                   : payment.notes!,
                               style: const TextStyle(
                                 color: AppColors.muted,
@@ -789,9 +789,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         : () => _run(
                                             () => ApiClient.instance
                                                 .verifyPayment(payment.id),
-                                            AppStrings.of(context).t('Payment verified','???? ??????'),
+                                            AppStrings.of(context).t('Payment verified', 'ክፍያው ተረጋግጧል'),
                                           ),
-                                    child: Text(AppStrings.of(context).t('Verify', '?????')),
+                                    child: Text(AppStrings.of(context).t('Verify', 'አረጋግጥ')),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -800,7 +800,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     onPressed: _busy
                                         ? null
                                         : () => _rejectPayment(payment),
-                                    child: Text(AppStrings.of(context).t('Reject', '??? ????')),
+                                    child: Text(AppStrings.of(context).t('Reject', 'ውድቅ አድርግ')),
                                   ),
                                 ),
                               ],
@@ -814,19 +814,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   LoadMoreButton(
                     loading: _loadingMorePayments,
                     onPressed: _loadMorePayments,
-                    label: AppStrings.of(context).t('Load more payments', '???? ????? ???'),
+                    label: AppStrings.of(context).t('Load more payments', 'ተጨማሪ ክፍያዎች አሳይ'),
                   ),
                 if (_payments.isEmpty)
                   GlassCard(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(AppStrings.of(context).t('No payments recorded yet.', '?? ??? ??? ?????????'),
+                      child: Text(AppStrings.of(context).t('No payments recorded yet.', 'ገና ምንም ክፍያ አልተመዘገበም።'),
                           style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                     ),
                   ),
                 if (_rating != null) ...[
                   const SizedBox(height: 22),
-                  SectionHeader(title: AppStrings.of(context).t('Your rating', '????? ???')),
+                  SectionHeader(title: AppStrings.of(context).t('Your rating', 'የእርስዎ ደረጃ')),
                   GlassCard(
                     child: ListTile(
                       leading: const Icon(Icons.star_rounded, color: Colors.amber),
@@ -839,7 +839,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ],
                 if (_deliveries.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  SectionHeader(title: AppStrings.of(context).t('Deliveries', '?????')),
+                  SectionHeader(title: AppStrings.of(context).t('Deliveries', 'ማድረሶች')),
                   for (final delivery in _deliveries)
                     GlassCard(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -848,7 +848,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           delivery.isPickup ? Icons.local_shipping_rounded : Icons.delivery_dining_rounded,
                           color: AppColors.teal,
                         ),
-                        title: Text(delivery.isPickup ? AppStrings.of(context).t('Pickup', '?????') : AppStrings.of(context).t('Return delivery', '????? ????')),
+                        title: Text(delivery.isPickup ? AppStrings.of(context).t('Pickup', 'መሰብሰብ') : AppStrings.of(context).t('Return delivery', 'የመመለሻ ማድረስ')),
                         subtitle: Text([
                           delivery.assigneeName,
                           delivery.location,
@@ -860,11 +860,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     LoadMoreButton(
                       loading: _loadingMoreDeliveries,
                       onPressed: _loadMoreDeliveries,
-                      label: AppStrings.of(context).t('Load more deliveries', '???? ????? ???'),
+                      label: AppStrings.of(context).t('Load more deliveries', 'ተጨማሪ ማድረሶች አሳይ'),
                     ),
                 ],
                 const SizedBox(height: 22),
-                SectionHeader(title: AppStrings.of(context).t('Items', '????')),
+                SectionHeader(title: AppStrings.of(context).t('Items', 'እቃዎች')),
                 for (final item in order.items)
                   GlassCard(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -911,7 +911,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: AppStrings.of(context).t('Customer', '????')),
+        SectionHeader(title: AppStrings.of(context).t('Customer', 'ደንበኛ')),
         const SizedBox(height: 10),
         GlassCard(
           child: Padding(
@@ -928,7 +928,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        name.isEmpty ? AppStrings.of(context).t('Customer','????') : name,
+                        name.isEmpty ? AppStrings.of(context).t('Customer', 'ደንበኛ') : name,
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                       ),
                     ),
@@ -965,7 +965,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
                       FilledButton.tonalIcon(
                         onPressed: () => callPhoneNumber(context, phone),
                         icon: const Icon(Icons.call_rounded, size: 17),
-                        label: Text(AppStrings.of(context).t('Call customer', '?????? ???')),
+                        label: Text(AppStrings.of(context).t('Call customer', 'ደንበኛውን ደውል')),
                       ),
                     ],
                   ),
@@ -991,7 +991,7 @@ class _ActionSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: AppStrings.of(context).t('Actions', '??????')),
+        SectionHeader(title: AppStrings.of(context).t('Actions', 'እርምጃዎች')),
         const SizedBox(height: 10),
         for (final button in buttons)
           Padding(

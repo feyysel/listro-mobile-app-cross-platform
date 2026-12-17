@@ -86,12 +86,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
       if (bytes.length > 10 * 1024 * 1024) {
-        _showError(AppStrings.current.t('Receipt image must be 10MB or smaller', '????? ??? 10MB ??? ??? ??? ??? ????'));
+        _showError(AppStrings.current.t('Receipt image must be 10MB or smaller', 'የደረሰኝ ምስል 10MB ወይም ከዚያ በታች መሆን አለበት'));
         return;
       }
       final contentType = _contentTypeFor(picked.name, picked.mimeType);
       if (contentType == null) {
-        _showError(AppStrings.current.t('Receipt must be a JPG, PNG or WebP image', '???? JPG? PNG ??? WebP ??? ??? ????'));
+        _showError(AppStrings.current.t('Receipt must be a JPG, PNG or WebP image', 'ደረሰኝ JPG፣ PNG ወይም WebP ምስል መሆን አለበት'));
         return;
       }
       if (!mounted) return;
@@ -120,7 +120,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final receiptName = _receiptName;
     final receiptContentType = _receiptContentType;
     if (receiptBytes == null || receiptName == null || receiptContentType == null) {
-      _showError(AppStrings.current.t('Upload a clear receipt image before submitting', '??????? ??? ??? ????? ??? ????'));
+      _showError(AppStrings.current.t('Upload a clear receipt image before submitting', 'ከማስገባትዎ በፊት ግልጽ የደረሰኝ ምስል ይስቀሉ'));
       return;
     }
     setState(() {
@@ -136,7 +136,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final uploadUrl = signed['uploadUrl'] as String?;
       final assetId = signed['assetId'] as String?;
       if (uploadUrl == null || assetId == null) {
-        throw ApiException(AppStrings.current.t('Receipt upload could not be started', '????? ???? ???? ??????'), 500);
+        throw ApiException(AppStrings.current.t('Receipt upload could not be started', 'የደረሰኝ መስቀል መጀመር አልተቻለም'), 500);
       }
       await ApiClient.instance.uploadToSignedUrl(
         uploadUrl,
@@ -176,7 +176,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final isDeposit = widget.kind == 'DEPOSIT';
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDeposit ? AppStrings.of(context).t('Pay 50% deposit', '50% ??? ??? ????') : AppStrings.of(context).t('Pay final balance', '?? ??? ????')),
+        title: Text(isDeposit ? AppStrings.of(context).t('Pay 50% deposit', '50% ቅድመ ክፍያ ይክፈሉ') : AppStrings.of(context).t('Pay final balance', 'ቀሪ ክፍያ ይክፈሉ')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -212,8 +212,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 8),
                   Text(
                     isDeposit
-                        ? AppStrings.of(context).t('Pay at least half now. Your manager verifies the payment before confirming the order.', '???? ???? ??? ????? ??????? ????? ?????? ??? ????? ???????')
-                        : AppStrings.of(context).t('Pay the remaining balance after delivery. Your manager verifies the payment.', '????? ??? ?? ????? ????? ??????? ????? ???????'),
+                        ? AppStrings.of(context).t('Pay at least half now. Your manager verifies the payment before confirming the order.', 'ቢያንስ ግማሹን አሁን ይክፈሉ። አስተዳዳሪዎ ትዕዛዙን ከማረጋገጡ በፊት ክፍያውን ያረጋግጣል።')
+                        : AppStrings.of(context).t('Pay the remaining balance after delivery. Your manager verifies the payment.', 'ከማድረስ በኋላ ቀሪ ገንዘቡን ይክፈሉ። አስተዳዳሪዎ ክፍያውን ያረጋግጣል።'),
                     style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12, height: 1.4),
                   ),
                 ],
@@ -223,12 +223,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             TextFormField(
               controller: _amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: AppStrings.of(context).t('Amount (ETB)', '??? (??)')),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Amount (ETB)', 'መጠን (ብር)')),
               validator: (value) {
                 final amount = double.tryParse(value ?? '');
-                if (amount == null || amount <= 0) return AppStrings.of(context).t('Enter a valid amount', '????? ??? ????');
+                if (amount == null || amount <= 0) return AppStrings.of(context).t('Enter a valid amount', 'ትክክለኛ መጠን ያስገቡ');
                 if (isDeposit && amount + 0.01 < widget.suggestedAmount) {
-                  return AppStrings.of(context).t('Deposit must be at least ${widget.suggestedAmount.toStringAsFixed(0)} ETB','??? ??? ???? ${widget.suggestedAmount.toStringAsFixed(0)} ?? ??? ????');
+                  return AppStrings.of(context).t('Deposit must be at least ${widget.suggestedAmount.toStringAsFixed(0)} ETB','ቅድመ ክፍያ ቢያንስ ${widget.suggestedAmount.toStringAsFixed(0)} ብር መሆን አለበት');
                 }
                 return null;
               },
@@ -236,7 +236,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _method,
-              decoration: InputDecoration(labelText: AppStrings.of(context).t('Payment method', '???? ??')),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Payment method', 'የክፍያ ዘዴ')),
               items: [
                 for (final method in _methods)
                   DropdownMenuItem(
@@ -250,11 +250,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
             TextFormField(
               controller: _referenceController,
               decoration: InputDecoration(
-                labelText: AppStrings.of(context).t('Transaction reference', '????? ????'),
-                hintText: AppStrings.of(context).t('e.g. Telebirr receipt number', '???? ????? ???? ???'),
+                labelText: AppStrings.of(context).t('Transaction reference', 'የግብይት ማጣቀሻ'),
+                hintText: AppStrings.of(context).t('e.g. Telebirr receipt number', 'ለምሳሌ የቴሌብር ደረሰኝ ቁጥር'),
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? AppStrings.of(context).t('Enter the transaction reference', '????? ???? ????')
+                  ? AppStrings.of(context).t('Enter the transaction reference', 'የግብይት ማጣቀሻ ያስገቡ')
                   : null,
             ),
             const SizedBox(height: 20),

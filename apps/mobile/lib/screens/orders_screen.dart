@@ -115,7 +115,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.of(context).t('Live orders','??? ?????')),
+        title: Text(AppStrings.of(context).t('Live orders', 'ቀጥታ ትዕዛዞች')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -130,7 +130,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: AppStrings.of(context).t('Search booking code or service','??? ???? ?? ??? ?????? ???'),
+                hintText: AppStrings.of(context).t('Search booking code or service', 'የቦታ ማስያዝ ኮድ ወይም አገልግሎት ፈልግ'),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searching
                     ? const Padding(
@@ -206,7 +206,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         LoadMoreButton(
                           loading: _loadingMore,
                           onPressed: _loadMore,
-                          label: AppStrings.of(context).t('Load more orders', '???? ????? ???'),
+                          label: AppStrings.of(context).t('Load more orders', 'ተጨማሪ ትዕዛዞች አሳይ'),
                         ),
                     ],
                   );

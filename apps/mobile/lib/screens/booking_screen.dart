@@ -94,7 +94,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> _saveAddress() async {
     if (_addressLine.text.trim().isEmpty || _city.text.trim().isEmpty) {
-      setState(() => _error = AppStrings.current.t('Add an address line and city first.', '????? ????? ???? ?? ??? ????'));
+      setState(() => _error = AppStrings.current.t('Add an address line and city first.', 'መጀመሪያ የአድራሻ መስመር እና ከተማ ያክሉ።'));
       return;
     }
     setState(() {
@@ -103,7 +103,7 @@ class _BookingScreenState extends State<BookingScreen> {
     });
     try {
       final address = await ApiClient.instance.createAddress(
-        label: _addressLabel.text.trim().isEmpty ? AppStrings.current.t('Home', '??') : _addressLabel.text.trim(),
+        label: _addressLabel.text.trim().isEmpty ? AppStrings.current.t('Home', 'መነሻ') : _addressLabel.text.trim(),
         addressLine: _addressLine.text.trim(),
         city: _city.text.trim(),
         subCity: _subCity.text.trim().isEmpty ? null : _subCity.text.trim(),
@@ -133,7 +133,7 @@ class _BookingScreenState extends State<BookingScreen> {
     final pickup = _pickupAddressId;
     final returnAddress = _returnAddressId ?? pickup;
     if (pickup == null || returnAddress == null) {
-      setState(() => _error = AppStrings.current.t('Choose a pickup and return address.', '??????? ?? ????? ???? ?????'));
+      setState(() => _error = AppStrings.current.t('Choose a pickup and return address.', 'የመሰብሰቢያ እና የመመለሻ አድራሻ ይምረጡ።'));
       return;
     }
     setState(() {
@@ -181,7 +181,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.of(context).t('Book a clean', '??? ???')),
+        title: Text(AppStrings.of(context).t('Book a clean', 'ጽዳት ይዘዙ')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -264,7 +264,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     DropdownButtonFormField<String>(
                       key: ValueKey(_pickupAddressId),
                       initialValue: _pickupAddressId,
-                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Pickup address', '??????? ????')),
+                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Pickup address', 'የመሰብሰቢያ አድራሻ')),
                       items: [
                         for (final address in _addresses)
                           DropdownMenuItem(value: address.id, child: Text(address.shortAddress)),
@@ -276,7 +276,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     DropdownButtonFormField<String>(
                       key: ValueKey(_returnAddressId),
                       initialValue: _returnAddressId,
-                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Return address', '????? ????')),
+                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Return address', 'የመመለሻ አድራሻ')),
                       items: [
                         for (final address in _addresses)
                           DropdownMenuItem(value: address.id, child: Text(address.shortAddress)),
@@ -289,7 +289,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       child: TextButton.icon(
                         onPressed: () => setState(() => _showAddressForm = !_showAddressForm),
                         icon: const Icon(Icons.add_location_alt_rounded, size: 18),
-                        label: Text(_showAddressForm ? AppStrings.of(context).t('Hide new address', '??? ???? ???') : AppStrings.of(context).t('Add a new address', '??? ???? ???')),
+                        label: Text(_showAddressForm ? AppStrings.of(context).t('Hide new address', 'አዲስ አድራሻ ደብቅ') : AppStrings.of(context).t('Add a new address', 'አዲስ አድራሻ ጨምር')),
                       ),
                     ),
                   ],
@@ -301,12 +301,12 @@ class _BookingScreenState extends State<BookingScreen> {
                           children: [
                             TextFormField(
                               controller: _addressLabel,
-                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Address label', '????? ???')),
+                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Address label', 'የአድራሻ መለያ')),
                             ),
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _addressLine,
-                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Street address', '???? ????')),
+                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Street address', 'የጎዳና አድራሻ')),
                             ),
                             const SizedBox(height: 12),
                             Row(
@@ -314,14 +314,14 @@ class _BookingScreenState extends State<BookingScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _city,
-                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('City', '???')),
+                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('City', 'ከተማ')),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: TextFormField(
                                     controller: _subCity,
-                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Sub-city', '??? ???')),
+                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Sub-city', 'ክፍለ ከተማ')),
                                   ),
                                 ),
                               ],
@@ -329,7 +329,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             const SizedBox(height: 12),
                             ElevatedButton(
                               onPressed: _saving ? null : _saveAddress,
-                              child: Text(AppStrings.of(context).t('Save address', '???? ?????')),
+                              child: Text(AppStrings.of(context).t('Save address', 'አድራሻ አስቀምጥ')),
                             ),
                           ],
                         ),
@@ -340,11 +340,11 @@ class _BookingScreenState extends State<BookingScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(AppStrings.of(context).t('Shoes', '????'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                        child: Text(AppStrings.of(context).t('Shoes', 'ጫማዎች'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                       ),
                       FilledButton.tonal(
                         onPressed: _addItem,
-                        child: Text(AppStrings.of(context).t('Add item', '?? ???')),
+                        child: Text(AppStrings.of(context).t('Add item', 'እቃ ጨምር')),
                       ),
                     ],
                   ),
@@ -364,7 +364,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     controller: _customerNotes,
                     maxLines: 3,
                     decoration: InputDecoration(
-                      labelText: AppStrings.of(context).t('Notes for the care team (optional)', '??????? ??? ????? (????)'),
+                      labelText: AppStrings.of(context).t('Notes for the care team (optional)', 'ለእንክብካቤ ቡድኑ ማስታወሻ (አማራጭ)'),
                       alignLabelWithHint: true,
                     ),
                   ),
@@ -399,7 +399,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             width: 20,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : Text(AppStrings.of(context).t('Place order', '???? ????')),
+                        : Text(AppStrings.of(context).t('Place order', 'ትዕዛዝ አስገባ')),
                   ),
                 ],
               ),
@@ -447,7 +447,7 @@ class _ShoeItemCard extends StatelessWidget {
             ),
             TextFormField(
               controller: item.category,
-              decoration: InputDecoration(labelText: AppStrings.of(context).t('Shoe category', '??? ????')),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Shoe category', 'የጫማ አይነት')),
               validator: (value) => value == null || value.trim().isEmpty ? 'Required' : null,
             ),
             const SizedBox(height: 12),
@@ -456,14 +456,14 @@ class _ShoeItemCard extends StatelessWidget {
                 Expanded(
                   child: TextFormField(
                     controller: item.brand,
-                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Brand', '????')),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Brand', 'ብራንድ')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
                     controller: item.model,
-                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Model', '???')),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Model', 'ሞዴል')),
                   ),
                 ),
               ],
@@ -474,13 +474,13 @@ class _ShoeItemCard extends StatelessWidget {
                 Expanded(
                   child: TextFormField(
                     controller: item.color,
-                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Color', '???')),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Color', 'ቀለም')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: InputDecorator(
-                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Quantity', '???')),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Quantity', 'ብዛት')),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
                         value: item.quantity,
@@ -501,7 +501,7 @@ class _ShoeItemCard extends StatelessWidget {
             TextFormField(
               controller: item.notes,
               maxLines: 2,
-              decoration: InputDecoration(labelText: AppStrings.of(context).t('Condition notes (optional)', '???? ????? (????)')),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Condition notes (optional)', 'የሁኔታ ማስታወሻ (አማራጭ)')),
             ),
           ],
         ),

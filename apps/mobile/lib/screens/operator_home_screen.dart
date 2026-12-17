@@ -154,7 +154,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   Future<void> _setStatus(WashingTaskModel task, String status) async {
     if (_pending.contains(task.id)) return;
     setState(() => _pending.add(task.id));
-    final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started','??? ?????') : AppStrings.of(context).t('Task completed','??? ?????');
+    final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started', 'ጽዳት ተጀምሯል') : AppStrings.of(context).t('Task completed', 'ስራው ተጠናቋል');
     try {
       await ApiClient.instance.updateTaskStatus(
         task.id,
@@ -177,7 +177,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
     try {
       await ApiClient.instance.markOrderReady(orderId);
       await _load();
-      _showMessage(AppStrings.of(context).t('Delivery has been notified that cleaning is complete','??? ???????? ??????? ?????'));
+      _showMessage(AppStrings.of(context).t('Delivery has been notified that cleaning is complete', 'ጽዳቱ እንደተጠናቀቀ ለአስረካቢው ተነግሯል'));
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
@@ -243,10 +243,10 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('operator','????')}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('operator','ባለሙያ')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        Text(AppStrings.of(context).t('Cleaning overview', '???? ????? ???'),
+                        Text(AppStrings.of(context).t('Cleaning overview', 'የጽዳት አጠቃላይ እይታ'),
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
@@ -287,7 +287,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             ),
                           ),
                         ),
-                        SectionHeader(title: AppStrings.of(context).t('Assigned shoes', '????? ????')),
+                        SectionHeader(title: AppStrings.of(context).t('Assigned shoes', 'የተመደቡ ጫማዎች')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _TaskSkeleton()
@@ -295,7 +295,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           GlassCard(
                             child: Padding(
                               padding: const EdgeInsets.all(22),
-                              child: Text(AppStrings.of(context).t('No cleaning tasks assigned right now.', '??? ????? ???? ?? ????'),
+                              child: Text(AppStrings.of(context).t('No cleaning tasks assigned right now.', 'አሁን የተመደበ የጽዳት ስራ የለም።'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                             ),
@@ -312,11 +312,11 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMoreActive,
                             onPressed: _loadMoreActive,
-                            label: AppStrings.of(context).t('Load more active tasks', '???? ?? ???? ???'),
+                            label: AppStrings.of(context).t('Load more active tasks', 'ተጨማሪ ንቁ ስራዎች አሳይ'),
                           ),
                         if (!loading && canMarkReady.isNotEmpty) ...[
                           const SizedBox(height: 22),
-                          SectionHeader(title: AppStrings.of(context).t('Ready to dispatch', '?????? ???')),
+                          SectionHeader(title: AppStrings.of(context).t('Ready to dispatch', 'ለማስረከብ ዝግጁ')),
                           const SizedBox(height: 10),
                           for (final orderId in canMarkReady)
                             GlassCard(
@@ -332,7 +332,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.','??? ???? ?????? ??? ?? ???? ???? ??????? ???-?? ??????'),
+                                      AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.', 'ሁሉም ጫማዎች ጠርቀዋል። ዝግጁ ብሎ ምልክት ማድረግ አስረካቢውን በራስ-ሰር ያሳውቃል።'),
                                       style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
                                     ),
                                     const SizedBox(height: 12),
@@ -350,7 +350,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                               ),
                                             )
                                           : const Icon(Icons.check_circle_outline),
-                                      label: Text(AppStrings.of(context).t('Mark cleaning complete', '???? ???????? ???? ????')),
+                                      label: Text(AppStrings.of(context).t('Mark cleaning complete', 'ጽዳቱን እንደተጠናቀቀ ምልክት አድርግ')),
                                     ),
                                   ],
                                 ),
@@ -359,7 +359,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                         ],
                         if (!loading) ...[
                           const SizedBox(height: 22),
-                          SectionHeader(title: AppStrings.of(context).t('Finished', '??????')),
+                          SectionHeader(title: AppStrings.of(context).t('Finished', 'የተጠናቀቀ')),
                           const SizedBox(height: 10),
                           for (final task in completed)
                             _TaskCard(task: task, busy: false, onStart: null, onComplete: null),
@@ -367,7 +367,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             LoadMoreButton(
                               loading: _loadingMoreCompleted,
                               onPressed: _loadMoreCompleted,
-                              label: AppStrings.of(context).t('Load more tasks', '???? ???? ???'),
+                              label: AppStrings.of(context).t('Load more tasks', 'ተጨማሪ ስራዎች አሳይ'),
                             ),
                         ],
                       ],
@@ -441,7 +441,7 @@ class _TaskCard extends StatelessWidget {
                                 width: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : Text(AppStrings.of(context).t('Start cleaning', '??? ???')),
+                            : Text(AppStrings.of(context).t('Start cleaning', 'ጽዳት ጀምር')),
                       ),
                     ),
                   if (canStart && canComplete) const SizedBox(width: 10),
@@ -458,7 +458,7 @@ class _TaskCard extends StatelessWidget {
                                   color: Colors.white,
                                 ),
                               )
-                            : Text(AppStrings.of(context).t('Finish task', '???? ???')),
+                            : Text(AppStrings.of(context).t('Finish task', 'ስራውን ጨርስ')),
                       ),
                     ),
                 ],
@@ -471,7 +471,7 @@ class _TaskCard extends StatelessWidget {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: task.orderId)),
                 ),
-                child: Text(AppStrings.of(context).t('View order', '???? ?????')),
+                child: Text(AppStrings.of(context).t('View order', 'ትዕዛዝ ይመልከቱ')),
               ),
             ),
           ],

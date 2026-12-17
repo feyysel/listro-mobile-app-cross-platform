@@ -294,7 +294,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final isDelivery = _isDelivery;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDelivery ? AppStrings.of(context).t('Task history','??? ???') : AppStrings.of(context).t('Order history','????? ???')),
+        title: Text(isDelivery ? AppStrings.of(context).t('Task history', 'የስራ ታሪክ') : AppStrings.of(context).t('Order history', 'የትዕዛዝ ታሪክ')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -311,7 +311,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: isDelivery ? AppStrings.of(context).t('Search completed tasks','?????? ????? ???') : AppStrings.of(context).t('Search orders or customers','?????? ??? ?????? ???'),
+                    hintText: isDelivery ? AppStrings.of(context).t('Search completed tasks', 'የተጠናቀቁ ስራዎችን ፈልግ') : AppStrings.of(context).t('Search orders or customers', 'ትዕዛዞችን ወይም ደንበኞችን ፈልግ'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
@@ -329,7 +329,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         onPressed: () => _pickDate(isFrom: true),
                         icon: const Icon(Icons.event_rounded, size: 16),
                         label: Text(
-                          _from == null ? AppStrings.of(context).t('From date','? ??') : formatAppDate(_from!, pattern: 'd MMM yyyy'),
+                          _from == null ? AppStrings.of(context).t('From date', 'ከ ቀን') : formatAppDate(_from!, pattern: 'd MMM yyyy'),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -340,14 +340,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         onPressed: () => _pickDate(isFrom: false),
                         icon: const Icon(Icons.event_available_rounded, size: 16),
                         label: Text(
-                          _to == null ? AppStrings.of(context).t('To date','??? ??') : formatAppDate(_to!, pattern: 'd MMM yyyy'),
+                          _to == null ? AppStrings.of(context).t('To date', 'እስከ ቀን') : formatAppDate(_to!, pattern: 'd MMM yyyy'),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
                     if (_from != null || _to != null)
                       IconButton(
-                        tooltip: AppStrings.of(context).t('Clear dates','???? ???'),
+                        tooltip: AppStrings.of(context).t('Clear dates', 'ቀኖችን አጽዳ'),
                         onPressed: _clearDates,
                         icon: const Icon(Icons.close_rounded, size: 18),
                       ),
@@ -362,7 +362,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         initialValue: _status,
                         isExpanded: true,
                         decoration: InputDecoration(
-                          labelText: AppStrings.of(context).t('Status','???'),
+                          labelText: AppStrings.of(context).t('Status', 'ሁኔታ'),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         items: [
@@ -370,7 +370,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             DropdownMenuItem(
                               value: option,
                               child: Text(
-                                option == 'ALL' ? AppStrings.of(context).t('All history statuses','??? ???? ?????') : AppStrings.of(context).statusLabel(option),
+                                option == 'ALL' ? AppStrings.of(context).t('All history statuses', 'ሁሉም የታሪክ ሁኔታዎች') : AppStrings.of(context).statusLabel(option),
                               ),
                             ),
                         ],
@@ -379,7 +379,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                     if (_filtersActive) ...[
                       const SizedBox(width: 8),
-                      TextButton(onPressed: _resetFilters, child: Text(AppStrings.of(context).t('Reset','??? ?????'))),
+                      TextButton(onPressed: _resetFilters, child: Text(AppStrings.of(context).t('Reset', 'ዳግም አስጀምር'))),
                     ],
                   ],
                 ),
@@ -421,17 +421,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 const SizedBox(height: 12),
                                 Text(
                                   _filtersActive || _searchController.text.trim().isNotEmpty
-                                      ? AppStrings.of(context).t('No matching history','????? ??? ???')
-                                      : (isDelivery ? AppStrings.of(context).t('No completed tasks yet','?? ?????? ?? ???') : AppStrings.of(context).t('No completed orders yet','?? ?????? ???? ???')),
+                                      ? AppStrings.of(context).t('No matching history', 'የሚዛመድ ታሪክ የለም')
+                                      : (isDelivery ? AppStrings.of(context).t('No completed tasks yet', 'ገና የተጠናቀቀ ስራ የለም') : AppStrings.of(context).t('No completed orders yet', 'ገና የተጠናቀቀ ትዕዛዝ የለም')),
                                   style: const TextStyle(fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   _filtersActive || _searchController.text.trim().isNotEmpty
-                                      ? AppStrings.of(context).t('Try a different date range, status, or search.','???? ??? ???? ??? ??? ??? ?????')
+                                      ? AppStrings.of(context).t('Try a different date range, status, or search.', 'የተለየ የቀን ክልል፣ ሁኔታ ወይም ፍለጋ ይሞክሩ።')
                                       : (isDelivery
-                                          ? AppStrings.of(context).t('Completed pickups and return deliveries will appear here.','?????? ?????? ?? ????? ??? ?????')
-                                          : AppStrings.of(context).t('Delivered orders will appear here with their payments.','???? ????? ???????? ?? ??? ?????')),
+                                          ? AppStrings.of(context).t('Completed pickups and return deliveries will appear here.', 'የተጠናቀቁ መሰብሰቦች እና መመለሶች እዚህ ይታያሉ።')
+                                          : AppStrings.of(context).t('Delivered orders will appear here with their payments.', 'የደረሱ ትዕዛዞች ከክፍያዎቻቸው ጋር እዚህ ይታያሉ።')),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                                 ),

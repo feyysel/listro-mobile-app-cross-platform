@@ -218,17 +218,17 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(AppStrings.of(context).t('Cancel this order?', '?? ???? ?????')),
-        content: Text(AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.','???? ${order.bookingCode} ????? ?? ????? ??????')),
+        title: Text(AppStrings.of(context).t('Cancel this order?', 'ይህ ትዕዛዝ ይሰረዝ?')),
+        content: Text(AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.', 'ትዕዛዝ ${order.bookingCode} ይሰረዛል እና ደንበኛው ያሳወቃል።')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppStrings.of(context).t('Keep order', '????? ???')),
+            child: Text(AppStrings.of(context).t('Keep order', 'ትዕዛዙን አቆይ')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(AppStrings.of(context).t('Cancel order', '???? ???')),
+            child: Text(AppStrings.of(context).t('Cancel order', 'ትዕዛዝ ሰርዝ')),
           ),
         ],
       ),
@@ -236,7 +236,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     if (confirmed != true) return;
     await _run(
       () => ApiClient.instance.cancelOrder(order.id, 'Cancelled by manager'),
-      AppStrings.of(context).t('Order cancelled','???? ?????'),
+      AppStrings.of(context).t('Order cancelled', 'ትዕዛዙ ተሰርዟል'),
       'cancel:${order.id}',
     );
   }
@@ -302,10 +302,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('manager','??????')}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('manager','አስተዳዳሪ')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        Text(AppStrings.of(context).t('Operations overview', '???? ????? ???'),
+                        Text(AppStrings.of(context).t('Operations overview', 'የክወና አጠቃላይ እይታ'),
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
@@ -352,22 +352,22 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             ),
                           ),
                         ),
-                        SectionHeader(title: AppStrings.of(context).t('Waiting for confirmation', '????? ????? ??')),
+                        SectionHeader(title: AppStrings.of(context).t('Waiting for confirmation', 'ማረጋገጫ በመጠበቅ ላይ')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _OrderSkeleton()
                         else if (placed.isEmpty)
-                          _EmptyCard(text: AppStrings.of(context).t('No new orders right now.','??? ??? ???? ????'))
+                          _EmptyCard(text: AppStrings.of(context).t('No new orders right now.', 'አሁን አዲስ ትዕዛዝ የለም።'))
                         else
                           for (final order in placed)
                             _OrderCard(
                               order: order,
                               busy: _pending.contains('confirm:${order.id}') ||
                                   _pending.contains('cancel:${order.id}'),
-                              actionLabel: AppStrings.of(context).t('Confirm order', '???? ?????'),
+                              actionLabel: AppStrings.of(context).t('Confirm order', 'ትዕዛዝ አረጋግጥ'),
                               onAction: () => _run(
                                 () => ApiClient.instance.confirmOrder(order.id),
-                                AppStrings.of(context).t('Order confirmed','???? ??????'),
+                                AppStrings.of(context).t('Order confirmed', 'ትዕዛዙ ተረጋግጧል'),
                                 'confirm:${order.id}',
                               ),
                               onCancel: () => _cancel(order),
@@ -376,15 +376,15 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMorePlaced,
                             onPressed: _loadMorePlaced,
-                            label: AppStrings.of(context).t('Load more orders', '???? ????? ???'),
+                            label: AppStrings.of(context).t('Load more orders', 'ተጨማሪ ትዕዛዞች አሳይ'),
                           ),
                         const SizedBox(height: 22),
-                        SectionHeader(title: AppStrings.of(context).t('Need pickup assignment', '?????? ??? ??????')),
+                        SectionHeader(title: AppStrings.of(context).t('Need pickup assignment', 'የመሰብሰብ ምደባ ያስፈልጋል')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _OrderSkeleton()
                         else if (confirmed.isEmpty)
-                          _EmptyCard(text: AppStrings.of(context).t('No confirmed orders waiting for pickup.','?????? ????? ?????? ???? ????'))
+                          _EmptyCard(text: AppStrings.of(context).t('No confirmed orders waiting for pickup.', 'ለመሰብሰብ የሚጠብቅ የተረጋገጠ ትዕዛዝ የለም።'))
                         else
                           for (final order in confirmed)
                             _OrderCard(
@@ -397,14 +397,14 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                               onDeliveryChanged: (id) =>
                                   setState(() => _selectedDeliveryId = id),
                               actionLabel: selectedDelivery == null
-                                  ? AppStrings.of(context).t('No delivery partner','????? ??? ???')
-                                  : AppStrings.of(context).t('Assign ${selectedDelivery.name}','${selectedDelivery.name}? ???'),
+                                  ? AppStrings.of(context).t('No delivery partner', 'የማድረሻ አጋር የለም')
+                                  : AppStrings.of(context).t('Assign ${selectedDelivery.name}', '${selectedDelivery.name}ን መድብ'),
                               onAction: selectedDelivery == null
                                   ? null
                                   : () => _run(
                                       () => ApiClient.instance
                                           .assignPickup(order.id, selectedDelivery.id),
-                                      AppStrings.of(context).t('Pickup assigned','????? ?????'),
+                                      AppStrings.of(context).t('Pickup assigned', 'መሰብሰብ ተመድቧል'),
                                       'pickup:${order.id}',
                                     ),
                               onCancel: () => _cancel(order),
@@ -416,7 +416,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             label: 'Load more orders',
                           ),
                         const SizedBox(height: 22),
-                        SectionHeader(title: AppStrings.of(context).t('Cleaning queue', '???? ???')),
+                        SectionHeader(title: AppStrings.of(context).t('Cleaning queue', 'የጽዳት ወረፋ')),
                         const SizedBox(height: 10),
                         if (loading)
                           const SkeletonCard(
@@ -440,7 +440,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             ),
                           )
                         else if (unassignedTasks.isEmpty)
-                          _EmptyCard(text: AppStrings.of(context).t('No cleaning tasks waiting.','????? ???? ?? ????'))
+                          _EmptyCard(text: AppStrings.of(context).t('No cleaning tasks waiting.', 'የሚጠብቅ የጽዳት ስራ የለም።'))
                         else
                           for (final task in unassignedTasks)
                             GlassCard(
@@ -470,7 +470,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                           ? null
                                           : () => _run(
                                               () => ApiClient.instance.assignTask(task.id, operator.id),
-                                              AppStrings.of(context).t('Task assigned','??? ?????'),
+                                              AppStrings.of(context).t('Task assigned', 'ስራው ተመድቧል'),
                                               'task:${task.id}',
                                             ),
                                       child: _pending.contains('task:${task.id}')
@@ -481,10 +481,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                             )
                                           : Text(
                                               operator == null
-                                                  ? AppStrings.of(context).t('No operator','???? ???')
+                                                  ? AppStrings.of(context).t('No operator', 'ባለሙያ የለም')
                                                   : task.canAssignOperator
-                                                      ? AppStrings.of(context).t('Assign','???')
-                                                      : AppStrings.of(context).t('At center first','????? ?????'),
+                                                      ? AppStrings.of(context).t('Assign', 'መድብ')
+                                                      : AppStrings.of(context).t('At center first', 'መጀመሪያ በማዕከል'),
                                             ),
                                     ),
                                   ],
@@ -558,7 +558,7 @@ class _OrderCard extends StatelessWidget {
                 initialValue: selectedDeliveryId,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  labelText: AppStrings.of(context).t('Delivery person','?????'),
+                  labelText: AppStrings.of(context).t('Delivery person', 'አስረካቢ'),
                   prefixIcon: Icon(Icons.local_shipping_rounded),
                   border: OutlineInputBorder(),
                 ),
@@ -580,7 +580,7 @@ class _OrderCard extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
                     ),
-                    child: Text(AppStrings.of(context).t('Details', '?????')),
+                    child: Text(AppStrings.of(context).t('Details', 'ዝርዝሮች')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -602,7 +602,7 @@ class _OrderCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: onCancel,
-                child: Text(AppStrings.of(context).t('Cancel order', '???? ???'),
+                child: Text(AppStrings.of(context).t('Cancel order', 'ትዕዛዝ ሰርዝ'),
                     style: TextStyle(color: AppColors.rose, fontSize: 12)),
               ),
             ),
