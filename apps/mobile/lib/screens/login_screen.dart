@@ -1,14 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../branch_picker.dart';
+import '../config.dart';
 import '../localization.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'main_shell.dart';
-import 'registration_policy_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -79,10 +80,15 @@ class _LoginScreenState extends State<LoginScreen> {
     if (selected != null && mounted) setState(() => _branch = selected);
   }
 
-  void _openPolicies() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const RegistrationPolicyScreen()),
-    );
+  Future<void> _openPolicies() async {
+    final uri = Uri.parse(privacyPolicyUrl);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      final s = AppStrings.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.t('Could not open Privacy Policy.', 'የግላዊነት መመሪያውን መክፈት አልተቻለም።'))),
+      );
+    }
   }
 
   bool get _canSubmit {
@@ -327,8 +333,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _openPolicies,
                             child: Text(
                               s.t(
-                                'View privacy, security & policy',
-                                'ግላዊነት፣ ደህንነት እና መመሪያ ይመልከቱ',
+                                'View Privacy Policy',
+                                'የግላዊነት መመሪያን ይመልከቱ',
                               ),
                             ),
                           ),
