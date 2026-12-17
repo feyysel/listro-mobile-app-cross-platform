@@ -1,3 +1,5 @@
+import 'localization.dart';
+
 class AppRole {
   static const customer = 'CUSTOMER';
   static const delivery = 'DELIVERY';
@@ -39,45 +41,57 @@ class AppRole {
   }
 
   static String liveTitle(String role) {
+    final s = AppStrings.current;
     switch (role) {
       case operator:
-        return 'My active cleaning';
+        return s.t('My active cleaning', 'የእኔ ንቁ ጽዳት');
       case delivery:
-        return 'My active deliveries';
+        return s.t('My active deliveries', 'የእኔ ንቁ ዴሊቨሪዎች');
       case manager:
       case admin:
-        return 'Live branch orders';
+        return s.t('Live branch orders', 'በቅርንጫፉ ያሉ ቀጥታ ትዕዛዞች');
       default:
-        return 'Live order';
+        return s.t('Live order', 'ቀጥታ ትዕዛዝ');
     }
   }
 
   static String liveSubtitle(String role) {
+    final s = AppStrings.current;
     switch (role) {
       case operator:
-        return 'Shoes assigned to you and in progress';
+        return s.t(
+          'Shoes assigned to you and in progress',
+          'ለእርስዎ የተመደቡ እና በሂደት ላይ ያሉ ጫማዎች',
+        );
       case delivery:
-        return 'Pickups and returns that need your action';
+        return s.t(
+          'Pickups and returns that need your action',
+          'እርስዎ እርምጃ የሚጠይቁ መሰብሰብና መመለስ',
+        );
       case manager:
       case admin:
-        return 'Active work across the branch';
+        return s.t('Active work across the branch', 'በቅርንጫፉ ሁሉ ያሉ ንቁ ስራዎች');
       default:
-        return 'Your order status updates as it moves';
+        return s.t(
+          'Your order status updates as it moves',
+          'የትዕዛዝዎ ሁኔታ በሂደት ሲንቀሳቀስ ይዘምናል',
+        );
     }
   }
 
   static String label(String role) {
+    final s = AppStrings.current;
     switch (role) {
       case delivery:
-        return 'Delivery partner';
+        return s.t('Delivery partner', 'አስረካቢ');
       case operator:
-        return 'Cleaning operator';
+        return s.t('Cleaning operator', 'የጽዳት ባለሙያ');
       case manager:
-        return 'Branch manager';
+        return s.t('Branch manager', 'የቅርንጫፍ አስተዳዳሪ');
       case admin:
-        return 'Administrator';
+        return s.t('Administrator', 'ዋና አስተዳዳሪ');
       default:
-        return 'Customer';
+        return s.t('Customer', 'ደንበኛ');
     }
   }
 }

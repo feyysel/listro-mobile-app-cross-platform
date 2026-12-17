@@ -52,6 +52,12 @@ import {
 import { useRealtime } from '@/lib/realtime';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 import type { Role, SessionUser } from '@/lib/types';
+import {
+  enumLabel,
+  localizeNotificationMessage,
+  localizeNotificationTitle,
+  useI18n,
+} from '@/lib/i18n';
 
 interface NavItem {
   label: string;
@@ -100,6 +106,7 @@ function visible(items: NavItem[], role?: Role) {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { lang, t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -287,16 +294,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setPushStatus(status);
         if (status && status.total === 0) {
           setPushNote(
-            'This browser allowed notifications, but the server did not store it. Check that the dashboard and API point at the same database.',
+            t('This browser allowed notifications, but the server did not store it. Check that the dashboard and API point at the same database.'),
           );
         } else {
-          setPushNote('This browser is connected.');
+          setPushNote(t('This browser is connected.'));
         }
       } else if (permission === 'denied') {
-        setPushNote('Notifications are blocked in your browser settings.');
+        setPushNote(t('Notifications are blocked in your browser settings.'));
       }
     } catch (error) {
-      setPushNote(error instanceof Error ? error.message : 'Could not enable notifications.');
+      setPushNote(error instanceof Error ? error.message : t('Could not enable notifications.'));
     } finally {
       setPushBusy(false);
     }
@@ -308,16 +315,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const result = await sendTestPush();
       await loadPushStatus();
       if (result.subscriptions === 0) {
-        setPushNote('No device is connected yet. Click "Reconnect this browser" and allow notifications.');
+        setPushNote(t('No device is connected yet. Click "Reconnect this browser" and allow notifications.'));
       } else if (result.delivered === 0) {
-        setPushNote('The push was sent, but the browser rejected it. Click "Reconnect this browser", then try again.');
+        setPushNote(t('The push was sent, but the browser rejected it. Click "Reconnect this browser", then try again.'));
+      } else if (result.delivered === 1) {
+        setPushNote(t('Test sent to {count} device. Check your system notifications.', { count: result.delivered }));
       } else {
-        setPushNote(
-          `Test sent to ${result.delivered} device${result.delivered === 1 ? '' : 's'}. Check your system notifications.`,
-        );
+        setPushNote(t('Test sent to {count} devices. Check your system notifications.', { count: result.delivered }));
       }
     } catch (error) {
-      setPushNote(error instanceof Error ? error.message : 'Could not send a test notification.');
+      setPushNote(error instanceof Error ? error.message : t('Could not send a test notification.'));
     }
   }
 
@@ -329,11 +336,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     : assignedBranches[0] ?? null;
   const branchLabel = selectedBranch
     ? assignedBranches.length > 1
-      ? `${selectedBranch.name} +${assignedBranches.length - 1} more`
+      ? t('{name} +{count} more', {
+          name: selectedBranch.name,
+          count: assignedBranches.length - 1,
+        })
       : selectedBranch.name
     : canSwitchBranch
-      ? 'All branches'
-      : 'Your branch';
+      ? t('All branches')
+      : t('Your branch');
 
   function signOut() {
     void detachPushFromAccount()
@@ -355,7 +365,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           onClick={() => setSidebarOpen(false)}
         >
           <Icon size={18} />
-          {item.label}
+          {t(item.label)}
         </Link>
       );
     });
@@ -374,14 +384,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div>
             <div className="brand-name">Listro</div>
-            <div className="brand-sub">Shoe care OS</div>
+            <div className="brand-sub">{t('Shoe care OS')}</div>
           </div>
         </div>
 
         <nav className="nav">
-          <div className="nav-section">Workspace</div>
+          <div className="nav-section">{t('Workspace')}</div>
           {renderNav(mainNav)}
-          <div className="nav-section">Management</div>
+          <div className="nav-section">{t('Management')}</div>
           {renderNav(manageNav)}
         </nav>
 
@@ -392,8 +402,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {selectedBranch
                 ? [selectedBranch.code, selectedBranch.city].filter(Boolean).join(' - ')
                 : canSwitchBranch
-                  ? 'Network overview'
-                  : 'Assigned workspace'}
+                  ? t('Network overview')
+                  : t('Assigned workspace')}
             </span>
           </div>
         </div>
@@ -402,7 +412,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">
+            <button className="menu-button" onClick={() => setSidebarOpen(true)} aria-label={t('Open menu')}>
               <Menu size={21} />
             </button>
             {canSwitchBranch ? (
@@ -410,11 +420,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Building2 size={16} />
                 <select
                   className="branch-select"
-                  aria-label="Switch branch"
+                  aria-label={t('Switch branch')}
                   value={selectedBranchId ?? ''}
                   onChange={(event) => setSelectedBranchId(event.target.value || null)}
                 >
-                  <option value="">All branches</option>
+                  <option value="">{t('All branches')}</option>
                   {branches.map((branch) => (
                     <option key={branch.id} value={branch.id}>
                       {branch.name} ({branch.code})
@@ -435,7 +445,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               className="icon-button"
               onClick={() => setDark(toggleTheme())}
-              aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')}
               aria-pressed={dark}
             >
               {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -448,7 +458,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setNotificationsOpen(next);
                   if (next) void loadPushStatus();
                 }}
-                aria-label="Notifications"
+                aria-label={t('Notifications')}
               >
                 <Bell size={18} />
                 {unreadCount > 0 ? <span className="dot" /> : null}
@@ -456,10 +466,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {notificationsOpen ? (
                 <div className="notification-panel">
                   <div className="card-title">
-                    Notifications
+                    {t('Notifications')}
                     {unreadCount > 0 ? (
                       <button className="link-button" onClick={() => void markAllRead()}>
-                        Mark all read
+                        {t('Mark all read')}
                       </button>
                     ) : null}
                   </div>
@@ -469,55 +479,57 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <span className="push-status-title">
                           <BellRing size={15} />
                           {pushStatus && pushStatus.total === 0
-                            ? 'No device is connected yet'
-                            : 'Push notifications are on'}
+                            ? t('No device is connected yet')
+                            : t('Push notifications are on')}
                         </span>
                         <span className="push-status-actions">
                           <button className="link-button" onClick={() => void testPush()}>
-                            Send test
+                            {t('Send test')}
                           </button>
                           <button
                             className="link-button"
                             disabled={pushBusy}
                             onClick={() => void enablePush()}
                           >
-                            {pushBusy ? 'Connecting…' : 'Reconnect this browser'}
+                            {pushBusy ? t('Connecting…') : t('Reconnect this browser')}
                           </button>
                         </span>
                         {pushStatus ? (
                           <span className="push-status-note">
                             {pushStatus.total === 0
-                              ? 'Allow notifications, then reconnect to finish pairing this browser.'
-                              : `${pushStatus.total} device${pushStatus.total === 1 ? '' : 's'} subscribed to this account.`}
+                              ? t('Allow notifications, then reconnect to finish pairing this browser.')
+                              : pushStatus.total === 1
+                                ? t('{count} device subscribed to this account.', { count: pushStatus.total })
+                                : t('{count} devices subscribed to this account.', { count: pushStatus.total })}
                           </span>
                         ) : null}
                       </>
                     ) : pushPermission === 'unsupported' ? (
                       <span className="push-status-title">
-                        This browser does not support push notifications.
+                        {t('This browser does not support push notifications.')}
                       </span>
                     ) : pushPermission === 'denied' ? (
                       <span className="push-status-title">
-                        Notifications are blocked in your browser settings.
+                        {t('Notifications are blocked in your browser settings.')}
                       </span>
                     ) : (
                       <>
                         <span className="push-status-title">
-                          <BellRing size={15} /> Get alerts outside this tab
+                          <BellRing size={15} /> {t('Get alerts outside this tab')}
                         </span>
                         <button
                           className="btn btn-secondary push-enable"
                           disabled={pushBusy}
                           onClick={() => void enablePush()}
                         >
-                          {pushBusy ? 'Enabling…' : 'Enable push'}
+                          {pushBusy ? t('Enabling…') : t('Enable push')}
                         </button>
                       </>
                     )}
                     {pushNote ? <span className="push-status-note">{pushNote}</span> : null}
                   </div>
                   {notifications.length === 0 ? (
-                    <p className="cell-muted">You are all caught up.</p>
+                    <p className="cell-muted">{t('You are all caught up.')}</p>
                   ) : (
                     notifications.map((item) => (
                       <button
@@ -525,22 +537,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         className={`notification-item${item.isRead ? '' : ' unread'}`}
                         onClick={() => void openNotification(item)}
                       >
-                        <strong>{item.title}</strong>
-                        <span>{item.message}</span>
+                        <strong>{localizeNotificationTitle(item.title, lang)}</strong>
+                        <span>{localizeNotificationMessage(item.message, lang)}</span>
                       </button>
                     ))
                   )}
                 </div>
               ) : null}
             </div>
-            <button className="icon-button" onClick={signOut} aria-label="Sign out">
+            <button className="icon-button" onClick={signOut} aria-label={t('Sign out')}>
               <LogOut size={18} />
             </button>
             <div className="profile">
               <div className="avatar">{initials}</div>
               <div className="profile-meta">
-                <strong>{user?.firstName ?? 'User'} {user?.lastName ?? ''}</strong>
-                <span>{user?.role?.toLowerCase() ?? 'member'}</span>
+                <strong>{user?.firstName ?? t('User')} {user?.lastName ?? ''}</strong>
+                <span>{user?.role ? enumLabel(user.role, lang) : t('Member')}</span>
               </div>
             </div>
           </div>

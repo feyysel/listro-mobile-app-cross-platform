@@ -2,9 +2,10 @@
 
 import { CheckCircle2, MapPin, Play, Search, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime, humanStatus } from '@/components/ui';
 import { api, asPage, patch, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
+import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
 import type { Delivery, Page, SessionUser } from '@/lib/types';
@@ -12,6 +13,7 @@ import type { Delivery, Page, SessionUser } from '@/lib/types';
 const tabs = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'FAILED'];
 
 export default function DeliveriesPage() {
+  const { t } = useI18n();
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
   const [page, setPage] = useState(1);
@@ -40,12 +42,12 @@ export default function DeliveriesPage() {
         setDeliveries(next.items);
         setMeta(next.meta);
       } catch (error) {
-        notify(error instanceof Error ? error.message : 'Unable to load deliveries', true);
+        notify(error instanceof Error ? error.message : t('Unable to load deliveries'), true);
       } finally {
         if (initial) setLoading(false);
       }
     },
-    [isStaff, notify, user?.role, page, status],
+    [isStaff, notify, user?.role, page, status, t],
   );
 
   useEffect(() => {
@@ -83,19 +85,19 @@ export default function DeliveriesPage() {
       notify(message);
       await refresh();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Update failed', true);
+      notify(error instanceof Error ? error.message : t('Update failed'), true);
     } finally {
       markPending(id, false);
     }
   }
 
   function markFailed(delivery: Delivery) {
-    const reason = window.prompt('Reason for failed delivery');
+    const reason = window.prompt(t('Reason for failed delivery'));
     if (!reason || reason.trim().length < 3) {
-      if (reason !== null) notify('Enter a reason of at least 3 characters', true);
+      if (reason !== null) notify(t('Enter a reason of at least 3 characters'), true);
       return;
     }
-    void update(delivery.id, 'FAILED', 'Delivery marked failed', reason.trim());
+    void update(delivery.id, 'FAILED', t('Delivery marked failed'), reason.trim());
   }
 
   const query = search.trim().toLowerCase();
@@ -126,12 +128,12 @@ export default function DeliveriesPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Last mile</div>
-          <h1 className="title">Deliveries</h1>
+          <div className="eyebrow">{t('Last mile')}</div>
+          <h1 className="title">{t('Deliveries')}</h1>
           <p className="subtitle">
             {isStaff
-              ? 'Pickup and return routes across your branch scope.'
-              : 'Pickup and return routes assigned to you.'}
+              ? t('Pickup and return routes across your branch scope.')
+              : t('Pickup and return routes assigned to you.')}
           </p>
         </div>
       </div>
@@ -140,7 +142,7 @@ export default function DeliveriesPage() {
         <div className="tabs">
           {tabs.map((tab) => (
             <button key={tab} className={`tab${status === tab ? ' active' : ''}`} onClick={() => setStatus(tab)}>
-              {tab === 'ALL' ? 'All routes' : tab.replaceAll('_', ' ')}
+              {tab === 'ALL' ? t('All routes') : humanStatus(tab)}
             </button>
           ))}
         </div>
@@ -149,8 +151,8 @@ export default function DeliveriesPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Booking, customer, partner or address"
-            aria-label="Search delivery routes"
+            placeholder={t('Booking, customer, partner or address')}
+            aria-label={t('Search delivery routes')}
           />
         </div>
       </div>
@@ -159,10 +161,10 @@ export default function DeliveriesPage() {
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : visible.length === 0 ? (
-          <Card title="No routes" subtitle="Nothing matches this filter">
+          <Card title={t('No routes')} subtitle={t('Nothing matches this filter')}>
             <Empty
-              title="Clear roads"
-              message={query ? `No routes match "${search.trim()}".` : 'No deliveries to show.'}
+              title={t('Clear roads')}
+              message={query ? t('No routes match "{search}".', { search: search.trim() }) : t('No deliveries to show.')}
             />
           </Card>
         ) : (
@@ -171,40 +173,40 @@ export default function DeliveriesPage() {
             return (
               <Card
                 key={delivery.id}
-                title={`${delivery.type === 'PICKUP' ? 'Pickup' : 'Return'} · ${delivery.order.bookingCode}`}
-                subtitle={`Assigned to ${delivery.employee ? `${delivery.employee.user.firstName} ${delivery.employee.user.lastName ?? ''}` : 'unassigned'}`}
+                title={`${delivery.type === 'PICKUP' ? t('Pickup') : t('Return')} · ${delivery.order.bookingCode}`}
+                subtitle={t('Assigned to {name}', { name: delivery.employee ? `${delivery.employee.user.firstName} ${delivery.employee.user.lastName ?? ''}` : t('unassigned') })}
                 action={<StatusBadge status={delivery.status} />}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
                   <span className="stat-icon"><MapPin size={18} /></span>
                   <div>
                     <strong>{customerName}</strong>
-                    <div className="cell-muted">{String((delivery.address as Record<string, unknown> | null)?.addressLine ?? 'Address on file')}</div>
+                    <div className="cell-muted">{String((delivery.address as Record<string, unknown> | null)?.addressLine ?? t('Address on file'))}</div>
                   </div>
                 </div>
                 <div className="detail-grid">
-                  <div className="detail-box"><span>Order status</span><strong>{delivery.order.status.replaceAll('_', ' ')}</strong></div>
-                  <div className="detail-box"><span>Scheduled</span><strong>{dateTime(delivery.scheduledAt)}</strong></div>
+                  <div className="detail-box"><span>{t('Order status')}</span><strong>{humanStatus(delivery.order.status)}</strong></div>
+                  <div className="detail-box"><span>{t('Scheduled')}</span><strong>{dateTime(delivery.scheduledAt)}</strong></div>
                 </div>
                 <div className="drawer-actions" style={{ marginTop: 16 }}>
                   {delivery.status === 'ASSIGNED' ? (
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={Boolean(pending[delivery.id])}
-                      onClick={() => void update(delivery.id, 'IN_PROGRESS', 'Route started')}
+                      onClick={() => void update(delivery.id, 'IN_PROGRESS', t('Route started'))}
                     >
                       {pending[delivery.id] ? <span className="spinner spinner-sm" /> : <Play size={14} />}
-                      Start route
+                      {t('Start route')}
                     </button>
                   ) : null}
                   {delivery.status === 'IN_PROGRESS' ? (
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={Boolean(pending[delivery.id])}
-                      onClick={() => void update(delivery.id, 'COMPLETED', 'Delivery completed')}
+                      onClick={() => void update(delivery.id, 'COMPLETED', t('Delivery completed'))}
                     >
                       {pending[delivery.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
-                      Complete
+                      {t('Complete')}
                     </button>
                   ) : null}
                   {['ASSIGNED', 'IN_PROGRESS'].includes(delivery.status) ? (
@@ -214,7 +216,7 @@ export default function DeliveriesPage() {
                       onClick={() => markFailed(delivery)}
                     >
                       {pending[delivery.id] ? <span className="spinner spinner-sm" /> : null}
-                      Mark failed
+                      {t('Mark failed')}
                     </button>
                   ) : null}
                 </div>

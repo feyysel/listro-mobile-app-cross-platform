@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'api.dart';
 import 'connectivity.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   await PushNotifications.instance.init();
   await AppThemeController.init();
   await AppLanguageController.init();
+  await initializeDateFormatting('am');
   ConnectivityService.instance.start();
   runApp(const ListroApp());
 }
@@ -36,27 +38,33 @@ class _UnexpectedError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Directionality(
+    final s = AppStrings.current;
+    final title = s.t('Something went wrong', 'የተሳሰበ ችግር ተፈጥሯል');
+    final message = s.t(
+      'Please try again. If the problem continues, restart the app.',
+      'እባክዎ እንደገና ይሞክሩ። ችግሩ ከቀጠለ አፑን እንደገና ያስኪዱ።',
+    );
+    return Directionality(
       textDirection: TextDirection.ltr,
       child: ColoredBox(
-        color: Color(0xFFF6F7FB),
+        color: const Color(0xFFF6F7FB),
         child: Center(
           child: Padding(
-            padding: EdgeInsets.all(28),
+            padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.error_outline_rounded, color: Color(0xFFE5484D), size: 42),
-                SizedBox(height: 14),
+                const Icon(Icons.error_outline_rounded, color: Color(0xFFE5484D), size: 42),
+                const SizedBox(height: 14),
                 Text(
-                  'Something went wrong',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  title,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
-                  'Please try again. If the problem continues, restart the app.',
+                  message,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF667085), height: 1.4),
+                  style: const TextStyle(color: Color(0xFF667085), height: 1.4),
                 ),
               ],
             ),

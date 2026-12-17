@@ -1,3 +1,5 @@
+import 'localization.dart';
+
 class SessionUser {
   final String id;
   final String firstName;
@@ -76,7 +78,7 @@ class ServiceModel {
     final first = branches.isNotEmpty ? branches.first as Map<String, dynamic> : null;
     return ServiceModel(
       id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? 'Service',
+      name: json['name'] as String? ?? appText('Service', 'አገልግሎት'),
       description: json['description'] as String? ?? '',
       durationMinutes: json['estimatedDurationMinutes'] as int?,
       price: double.tryParse(first?['price']?.toString() ?? '0') ?? 0,
@@ -108,7 +110,7 @@ class AddressModel {
   factory AddressModel.fromJson(Map<String, dynamic> json) {
     return AddressModel(
       id: json['id'] as String? ?? '',
-      label: json['label'] as String? ?? 'Address',
+      label: json['label'] as String? ?? appText('Address', 'አድራሻ'),
       addressLine: json['addressLine'] as String? ?? '',
       city: json['city'] as String? ?? '',
       subCity: json['subCity'] as String? ?? '',
@@ -146,7 +148,10 @@ class BranchModel {
 
   String get distanceLabel => distanceKm == null
       ? ''
-      : '${distanceKm!.toStringAsFixed(distanceKm! < 10 ? 1 : 0)} km away';
+      : appText(
+          '${distanceKm!.toStringAsFixed(distanceKm! < 10 ? 1 : 0)} km away',
+          '${distanceKm!.toStringAsFixed(distanceKm! < 10 ? 1 : 0)} ኪሎሜትር ርቀት ላይ',
+        );
 
   String get fullLocation =>
       [address, location].where((value) => value.trim().isNotEmpty).join(', ');
@@ -154,7 +159,7 @@ class BranchModel {
   factory BranchModel.fromJson(Map<String, dynamic> json) {
     return BranchModel(
       id: json['id'] as String? ?? '',
-      name: json['name'] as String? ?? 'Branch',
+      name: json['name'] as String? ?? appText('Branch', 'ቅርንጫፍ'),
       code: json['code'] as String? ?? '',
       address: json['address'] as String? ?? '',
       city: json['city'] as String? ?? '',
@@ -219,7 +224,8 @@ class OrderModel {
       customerName:
           '${customerUser['firstName'] ?? ''} ${customerUser['lastName'] ?? ''}'.trim(),
       customerPhone: customerUser['phone'] as String? ?? '',
-      branchName: branch['name'] as String? ?? 'Branch assignment pending',
+      branchName: branch['name'] as String? ??
+          appText('Branch assignment pending', 'የቅርንጫፍ ምድብ በመጠባበቅ ላይ'),
       itemCount: count['items'] == null
           ? rawItems.length
           : int.tryParse(count['items'].toString()) ?? rawItems.length,
@@ -251,8 +257,9 @@ class OrderItemModel {
 
   factory OrderItemModel.fromJson(Map<String, dynamic> json) {
     return OrderItemModel(
-      serviceName: json['serviceName'] as String? ?? 'Cleaning service',
-      shoeCategory: json['shoeCategory'] as String? ?? 'Shoes',
+      serviceName:
+          json['serviceName'] as String? ?? appText('Cleaning service', 'የጽዳት አገልግሎት'),
+      shoeCategory: json['shoeCategory'] as String? ?? appText('Shoes', 'ጫማዎች'),
       quantity: int.tryParse(json['quantity']?.toString() ?? '1') ?? 1,
       totalPrice: double.tryParse(json['totalPrice']?.toString() ?? '0') ?? 0,
     );
@@ -297,7 +304,7 @@ class AppNotification {
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
       id: json['id'] as String? ?? '',
-      title: json['title'] as String? ?? 'Update',
+      title: json['title'] as String? ?? appText('Update', 'ማሳወቂያ'),
       message: json['message'] as String? ?? '',
       isRead: json['isRead'] as bool? ?? false,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
@@ -321,7 +328,7 @@ class PaymentReceipt {
 
   factory PaymentReceipt.fromJson(Map<String, dynamic> json) => PaymentReceipt(
         id: json['id'] as String? ?? '',
-        fileName: json['originalFileName'] as String? ?? 'Receipt',
+        fileName: json['originalFileName'] as String? ?? appText('Receipt', 'ደረሰኝ'),
         contentType: json['contentType'] as String? ?? 'image/jpeg',
       );
 }
@@ -383,11 +390,14 @@ class SupportContact {
     required this.verificationNote,
   });
 
-  static const fallback = SupportContact(
-    email: 'support@listro.com',
-    phone: '+251900000000',
-    verificationNote: 'Verification usually takes 24-48 hours.',
-  );
+  static SupportContact get fallback => SupportContact(
+        email: 'support@listro.com',
+        phone: '+251900000000',
+        verificationNote: appText(
+          'Verification usually takes 24-48 hours.',
+          'ማረጋገጥ አብዛኛውን ጊዜ ከ24-48 ሰዓታት ይወስዳል።',
+        ),
+      );
 
   factory SupportContact.fromJson(Map<String, dynamic> json) => SupportContact(
         email: json['email'] as String? ?? fallback.email,
@@ -547,8 +557,10 @@ class WashingTaskModel {
       orderId: json['orderId'] as String? ?? '',
       status: json['status'] as String? ?? 'PENDING',
       orderStatus: order['status'] as String? ?? '',
-      serviceName: item['serviceName'] as String? ?? 'Cleaning service',
-      shoeCategory: item['shoeCategory'] as String? ?? 'Shoes',
+      serviceName: item['serviceName'] as String? ??
+          appText('Cleaning service', 'የጽዳት አገልግሎት'),
+      shoeCategory:
+          item['shoeCategory'] as String? ?? appText('Shoes', 'ጫማዎች'),
       quantity: int.tryParse(item['quantity']?.toString() ?? '1') ?? 1,
       notes: json['notes'] as String?,
       bookingCode: order['bookingCode'] as String?,

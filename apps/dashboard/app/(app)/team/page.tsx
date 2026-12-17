@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, Empty, SkeletonCard, StatusBadge, Toast } from '@/components/ui';
 import { api, asPage, post, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
+import { enumLabel, useI18n } from '@/lib/i18n';
 import { useStoredUser } from '@/lib/session';
 import type { Page, Role, SessionUser } from '@/lib/types';
 
@@ -83,6 +84,7 @@ function toRow(employee: EmployeeApiItem): EmployeeRow {
 }
 
 export default function TeamPage() {
+  const { t, lang } = useI18n();
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
   const [page, setPage] = useState(1);
@@ -124,11 +126,11 @@ export default function TeamPage() {
       setMeta(empPage.meta);
       setBranches(asPage<BranchOption>(branchResult, 1, 100).items);
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load team', true);
+      notify(error instanceof Error ? error.message : t('Unable to load team'), true);
     } finally {
       setLoading(false);
     }
-  }, [notify, page]);
+  }, [notify, page, t]);
 
   useEffect(() => {
     void load();
@@ -174,15 +176,15 @@ export default function TeamPage() {
   async function createEmployee(event: React.FormEvent) {
     event.preventDefault();
     if (form.branchIds.length === 0) {
-      notify('Select at least one branch for the account', true);
+      notify(t('Select at least one branch for the account'), true);
       return;
     }
     if (form.employeeCode.trim().length < 2) {
-      notify('Employee code must be at least 2 characters', true);
+      notify(t('Employee code must be at least 2 characters'), true);
       return;
     }
     if (form.password.length < 8) {
-      notify('Password must be at least 8 characters', true);
+      notify(t('Password must be at least 8 characters'), true);
       return;
     }
 
@@ -199,11 +201,11 @@ export default function TeamPage() {
         branchIds: form.branchIds,
         notes: form.notes.trim() || null,
       });
-      notify(`${form.firstName.trim()} can now sign in`);
+      notify(t('{name} can now sign in', { name: form.firstName.trim() }));
       closeForm();
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to create account', true);
+      notify(error instanceof Error ? error.message : t('Unable to create account'), true);
     } finally {
       setSaving(false);
     }
@@ -229,12 +231,12 @@ export default function TeamPage() {
       });
       notify(
         next === 'ACTIVE'
-          ? `${employee.firstName} can sign in again`
-          : `${employee.firstName} can no longer sign in`,
+          ? t('{name} can sign in again', { name: employee.firstName })
+          : t('{name} can no longer sign in', { name: employee.firstName }),
       );
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to update account', true);
+      notify(error instanceof Error ? error.message : t('Unable to update account'), true);
     } finally {
       markPending(employee.id, false);
     }
@@ -243,14 +245,16 @@ export default function TeamPage() {
   async function resetPassword(employee: EmployeeRow) {
     if (pending[employee.id]) return;
     const password = window.prompt(
-      `New password for ${employee.firstName} ${employee.lastName ?? ''}`.trim(),
+      t('New password for {name}', {
+        name: `${employee.firstName} ${employee.lastName ?? ''}`.trim(),
+      }),
     );
     if (password === null) return;
     if (password.length < 8) {
-      notify('Password must be at least 8 characters', true);
+      notify(t('Password must be at least 8 characters'), true);
       return;
     }
-    if (!window.confirm(`Reset the password for ${employee.firstName}? Their other sessions will be signed out.`)) {
+    if (!window.confirm(t('Reset the password for {name}? Their other sessions will be signed out.', { name: employee.firstName }))) {
       return;
     }
     markPending(employee.id, true);
@@ -259,9 +263,9 @@ export default function TeamPage() {
         method: 'POST',
         body: JSON.stringify({ password }),
       });
-      notify(`Password reset for ${employee.firstName}`);
+      notify(t('Password reset for {name}', { name: employee.firstName }));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to reset password', true);
+      notify(error instanceof Error ? error.message : t('Unable to reset password'), true);
     } finally {
       markPending(employee.id, false);
     }
@@ -271,33 +275,33 @@ export default function TeamPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">People</div>
-          <h1 className="title">Team</h1>
-          <p className="subtitle">Create branch accounts, activate access and reset passwords.</p>
+          <div className="eyebrow">{t('People')}</div>
+          <h1 className="title">{t('Team')}</h1>
+          <p className="subtitle">{t('Create branch accounts, activate access and reset passwords.')}</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
-          <Plus size={16} /> New team member
+          <Plus size={16} /> {t('New team member')}
         </button>
       </div>
 
       {showForm ? (
         <Card
-          title="Create team account"
+          title={t('Create team account')}
           subtitle={
             role === 'ADMIN'
-              ? 'Create managers, operators and delivery partners for any branch.'
-              : 'Create operator and delivery accounts for your branch.'
+              ? t('Create managers, operators and delivery partners for any branch.')
+              : t('Create operator and delivery accounts for your branch.')
           }
           action={
             <button className="link-button" onClick={closeForm} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </button>
           }
         >
           <form onSubmit={createEmployee}>
             <div className="grid three">
               <div className="field">
-                <label htmlFor="team-first-name">First name</label>
+                <label htmlFor="team-first-name">{t('First name')}</label>
                 <input
                   id="team-first-name"
                   value={form.firstName}
@@ -307,7 +311,7 @@ export default function TeamPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="team-last-name">Last name</label>
+                <label htmlFor="team-last-name">{t('Last name')}</label>
                 <input
                   id="team-last-name"
                   value={form.lastName}
@@ -316,20 +320,20 @@ export default function TeamPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="team-code">Employee code</label>
+                <label htmlFor="team-code">{t('Employee code')}</label>
                 <input
                   id="team-code"
                   value={form.employeeCode}
                   onChange={(event) => setForm({ ...form, employeeCode: event.target.value })}
                   maxLength={40}
-                  placeholder="e.g. OPR-104"
+                  placeholder={t('e.g. OPR-104')}
                   required
                 />
               </div>
             </div>
             <div className="grid three">
               <div className="field">
-                <label htmlFor="team-email">Email</label>
+                <label htmlFor="team-email">{t('Email')}</label>
                 <input
                   id="team-email"
                   type="email"
@@ -340,18 +344,18 @@ export default function TeamPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="team-phone">Phone</label>
+                <label htmlFor="team-phone">{t('Phone')}</label>
                 <input
                   id="team-phone"
                   type="tel"
                   value={form.phone}
                   onChange={(event) => setForm({ ...form, phone: event.target.value })}
                   maxLength={20}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="team-password">Temporary password</label>
+                <label htmlFor="team-password">{t('Temporary password')}</label>
                 <input
                   id="team-password"
                   type="password"
@@ -366,7 +370,7 @@ export default function TeamPage() {
             </div>
             <div className="grid two">
               <div className="field">
-                <label htmlFor="team-role">Role</label>
+                <label htmlFor="team-role">{t('Role')}</label>
                 <select
                   id="team-role"
                   value={form.role}
@@ -374,16 +378,16 @@ export default function TeamPage() {
                 >
                   {roles.map((value) => (
                     <option key={value} value={value}>
-                      {value.charAt(0) + value.slice(1).toLowerCase()}
+                      {enumLabel(value, lang)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="field">
-                <label>Branches</label>
+                <label>{t('Branches')}</label>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}>
                   {availableBranches.length === 0 ? (
-                    <span className="cell-muted">No branches available.</span>
+                    <span className="cell-muted">{t('No branches available.')}</span>
                   ) : (
                     availableBranches.map((branch) => (
                       <label
@@ -403,20 +407,20 @@ export default function TeamPage() {
               </div>
             </div>
             <div className="field">
-              <label htmlFor="team-notes">Notes</label>
+              <label htmlFor="team-notes">{t('Notes')}</label>
               <textarea
                 id="team-notes"
                 value={form.notes}
                 onChange={(event) => setForm({ ...form, notes: event.target.value })}
                 maxLength={1000}
                 rows={2}
-                placeholder="Optional internal notes"
+                placeholder={t('Optional internal notes')}
                 style={{ resize: 'vertical' }}
               />
             </div>
             <button className="btn btn-primary" disabled={saving}>
               {saving ? <span className="spinner spinner-sm" /> : <UserPlus size={16} />}
-              {saving ? 'Creating...' : 'Create account'}
+              {saving ? t('Creating...') : t('Create account')}
             </button>
           </form>
         </Card>
@@ -426,8 +430,8 @@ export default function TeamPage() {
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : employees.length === 0 ? (
-          <Card title="No team members" subtitle="Create your first branch account">
-            <Empty title="Empty team" message="Employee accounts will appear here." />
+          <Card title={t('No team members')} subtitle={t('Create your first branch account')}>
+            <Empty title={t('Empty team')} message={t('Employee accounts will appear here.')} />
           </Card>
         ) : (
           employees.map((employee) => {
@@ -444,16 +448,16 @@ export default function TeamPage() {
                   <span className="stat-icon"><Users size={19} /></span>
                   <div>
                     <strong>
-                      {employee.role.replaceAll('_', ' ')}
-                      {isSelf ? <span className="cell-muted"> (you)</span> : null}
+                      {enumLabel(employee.role, lang)}
+                      {isSelf ? <span className="cell-muted"> {t('(you)')}</span> : null}
                     </strong>
                     <div className="cell-muted">{employee.email}</div>
                   </div>
                 </div>
                 <div className="detail-grid">
-                  <div className="detail-box"><span>Phone</span><strong>{employee.phone ?? '-'}</strong></div>
+                  <div className="detail-box"><span>{t('Phone')}</span><strong>{employee.phone ?? '-'}</strong></div>
                   <div className="detail-box">
-                    <span>Branch</span>
+                    <span>{t('Branch')}</span>
                     <strong>
                       {employee.branches.map((membership) => membership.branch.code).join(', ') || '-'}
                     </strong>
@@ -468,7 +472,7 @@ export default function TeamPage() {
                         onClick={() => void toggleStatus(employee)}
                       >
                         {pending[employee.id] ? <span className="spinner spinner-sm" /> : <Power size={14} />}
-                        {employee.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                        {employee.status === 'ACTIVE' ? t('Deactivate') : t('Activate')}
                       </button>
                     )}
                     <button
@@ -477,7 +481,7 @@ export default function TeamPage() {
                       onClick={() => void resetPassword(employee)}
                     >
                       {pending[employee.id] ? <span className="spinner spinner-sm" /> : <KeyRound size={14} />}
-                      Reset password
+                      {t('Reset password')}
                     </button>
                   </div>
                 ) : null}
@@ -487,10 +491,10 @@ export default function TeamPage() {
         )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
-        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} total</span>
+        <span className="cell-muted">{t('Page {page} of {pages} · {total} total', { page: meta.page, pages: Math.max(meta.pages, 1), total: meta.total })}</span>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
-          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>{t('Previous')}</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>{t('Next')}</button>
         </div>
       </div>
       {toast ? <Toast {...toast} /> : null}

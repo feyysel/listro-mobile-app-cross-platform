@@ -1,4 +1,12 @@
+'use client';
+
 import { AlertCircle, CheckCircle2, Inbox } from 'lucide-react';
+import {
+  enumLabel,
+  formatDateTime,
+  getCurrentLanguage,
+  useI18n,
+} from '@/lib/i18n';
 
 const statusTone: Record<string, string> = {
   PLACED: 'blue',
@@ -27,25 +35,25 @@ const statusTone: Record<string, string> = {
 };
 
 export function humanStatus(status: string): string {
-  return status.replaceAll('_', ' ').toLowerCase().replace(/^./, (char) => char.toUpperCase());
+  return enumLabel(status, getCurrentLanguage());
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`badge ${statusTone[status] ?? ''}`}>{humanStatus(status)}</span>;
+  const { lang } = useI18n();
+  return <span className={`badge ${statusTone[status] ?? ''}`}>{enumLabel(status, lang)}</span>;
 }
 
 export function money(value: string | number, currency = 'ETB'): string {
-  return `${currency} ${Number(value).toLocaleString('en-ET', { maximumFractionDigits: 2 })}`;
+  const lang = getCurrentLanguage();
+  const formatted = Number(value).toLocaleString(lang === 'am' ? 'am-ET' : 'en-ET', {
+    maximumFractionDigits: 2,
+  });
+  if (lang === 'am' && currency === 'ETB') return `ብር ${formatted}`;
+  return `${currency} ${formatted}`;
 }
 
 export function dateTime(value: string | null | undefined): string {
-  if (!value) return '—';
-  return new Date(value).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatDateTime(value, getCurrentLanguage());
 }
 
 export function initials(first: string | null | undefined, last: string | null | undefined): string {
@@ -247,12 +255,13 @@ export function Card({
   );
 }
 
-export function Loader({ label = 'Loading…' }: { label?: string }) {
+export function Loader({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <div className="loader">
       <div>
         <div className="spinner" />
-        {label}
+        {label ?? t('Loading…')}
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
   type ConnectionQuality,
   type ConnectionSnapshot,
 } from '@/lib/connectivity';
+import { useI18n } from '@/lib/i18n';
 
 const meta: Record<
   ConnectionQuality,
@@ -20,6 +21,7 @@ const meta: Record<
 };
 
 export function ConnectionIndicator({ className = '' }: { className?: string }) {
+  const { t } = useI18n();
   const [snapshot, setSnapshot] = useState<ConnectionSnapshot>(() => getConnectivity());
   const [syncing, setSyncing] = useState(false);
 
@@ -45,8 +47,8 @@ export function ConnectionIndicator({ className = '' }: { className?: string }) 
       type="button"
       className={`icon-button conn-indicator ${snapshot.quality} ${className}`.trim()}
       onClick={() => void sync()}
-      title={`${current.label}${latency} · Click to sync`}
-      aria-label={`${current.label}. Sync now.`}
+      title={`${t(current.label)}${latency} · ${t('Click to sync')}`}
+      aria-label={`${t(current.label)}. ${t('Sync now.')}`}
       disabled={syncing}
     >
       {syncing ? <RefreshCw size={18} className="spin" /> : <Icon size={18} />}

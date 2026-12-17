@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, patch, post } from '@/lib/api';
+import { enumLabel, tCurrent, useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
 import type {
@@ -56,6 +57,7 @@ export function OrderDrawer({
   onChanged: () => void;
   notify: (message: string, error?: boolean) => void;
 }) {
+  const { t, lang } = useI18n();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [requirements, setRequirements] = useState<PaymentRequirements | null>(null);
   const [rating, setRating] = useState<RatingRecord | null>(null);
@@ -100,7 +102,7 @@ export function OrderDrawer({
       setRating(existingRating);
       setSupport(contact);
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load order', true);
+      notify(error instanceof Error ? error.message : tCurrent('Unable to load order'), true);
     }
   }, [orderId, notify]);
 
@@ -144,7 +146,7 @@ export function OrderDrawer({
       await load();
       onChanged();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Action failed', true);
+      notify(error instanceof Error ? error.message : t('Action failed'), true);
     } finally {
       setPendingAction(null);
     }
@@ -161,8 +163,8 @@ export function OrderDrawer({
 
   async function uploadReceipt(file: File) {
     const contentType = receiptContentType(file);
-    if (!contentType) throw new Error('Receipt must be a JPG, PNG or WebP image');
-    if (file.size > 10 * 1024 * 1024) throw new Error('Receipt image must be 10MB or smaller');
+    if (!contentType) throw new Error(t('Receipt must be a JPG, PNG or WebP image'));
+    if (file.size > 10 * 1024 * 1024) throw new Error(t('Receipt image must be 10MB or smaller'));
     const signed = await post<{ assetId: string; uploadUrl: string }>('/uploads/sign', {
       fileName: file.name,
       contentType,
@@ -174,7 +176,7 @@ export function OrderDrawer({
       headers: { 'Content-Type': contentType },
       body: file,
     });
-    if (!upload.ok) throw new Error('Receipt upload failed. Please try again.');
+    if (!upload.ok) throw new Error(t('Receipt upload failed. Please try again.'));
     return signed.assetId;
   }
 
@@ -183,7 +185,7 @@ export function OrderDrawer({
       const result = await api<{ url: string }>(`/uploads/${assetId}/url`);
       window.open(result.url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to open receipt', true);
+      notify(error instanceof Error ? error.message : t('Unable to open receipt'), true);
     }
   }
 
@@ -192,11 +194,11 @@ export function OrderDrawer({
     const suggested = kind === 'DEPOSIT' ? requirements.depositMissing : requirements.outstanding;
     const amount = paymentAmount ? Number(paymentAmount) : suggested;
     if (!amount || amount <= 0) {
-      notify('This payment is already satisfied', true);
+      notify(t('This payment is already satisfied'), true);
       return;
     }
     if (!receiptFile) {
-      notify('Upload a receipt image before submitting payment', true);
+      notify(t('Upload a receipt image before submitting payment'), true);
       return;
     }
     setPendingAction(`payment:${kind}`);
@@ -214,13 +216,13 @@ export function OrderDrawer({
       setReceiptFile(null);
       notify(
         kind === 'DEPOSIT'
-          ? 'Deposit submitted for verification'
-          : 'Final payment submitted for verification',
+          ? t('Deposit submitted for verification')
+          : t('Final payment submitted for verification'),
       );
       await load();
       onChanged();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Payment failed', true);
+      notify(error instanceof Error ? error.message : t('Payment failed'), true);
     } finally {
       setPendingAction(null);
     }
@@ -232,11 +234,11 @@ export function OrderDrawer({
     try {
       await post(`/orders/${order.id}/rating`, { score, comment: comment.trim() || null });
       setComment('');
-      notify('Thank you for rating the service');
+      notify(t('Thank you for rating the service'));
       await load();
       onChanged();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Rating failed', true);
+      notify(error instanceof Error ? error.message : t('Rating failed'), true);
     } finally {
       setPendingAction(null);
     }
@@ -280,17 +282,17 @@ export function OrderDrawer({
   return (
     <>
       <div className="drawer-backdrop" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Order details">
+      <aside className="drawer" role="dialog" aria-label={t('Order details')}>
         <div className="drawer-header">
           <div>
-            <div className="eyebrow">Order workspace</div>
+            <div className="eyebrow">{t('Order workspace')}</div>
             <h2 className="title" style={{ fontSize: 24 }}>{order ? order.bookingCode : <Skeleton width={160} height={24} />}</h2>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
               {order ? <StatusBadge status={order.status} /> : <Skeleton width={90} height={22} radius={999} />}
               {order ? <span className="cell-muted">{dateTime(order.placedAt)}</span> : <Skeleton width={110} height={12} />}
             </div>
           </div>
-          <button className="icon-button" onClick={onClose} aria-label="Close"><X size={18} /></button>
+          <button className="icon-button" onClick={onClose} aria-label={t('Close')}><X size={18} /></button>
         </div>
 
         <div className="drawer-body">
@@ -323,17 +325,17 @@ export function OrderDrawer({
           ) : (
             <>
               <div className="drawer-section">
-                <h4>Customer & destination</h4>
+                <h4>{t('Customer & destination')}</h4>
                 <div className="detail-grid">
-                  <div className="detail-box"><span>Customer</span><strong>{customerName}</strong></div>
-                  <div className="detail-box"><span>Phone</span><strong>{order.customer.user.phone ?? '—'}</strong></div>
-                  <div className="detail-box"><span>Branch</span><strong>{order.branch?.name ?? 'Unassigned'}</strong></div>
-                  <div className="detail-box"><span>Total</span><strong>{money(order.totalAmount, order.currency)}</strong></div>
+                  <div className="detail-box"><span>{t('Customer')}</span><strong>{customerName}</strong></div>
+                  <div className="detail-box"><span>{t('Phone')}</span><strong>{order.customer.user.phone ?? '—'}</strong></div>
+                  <div className="detail-box"><span>{t('Branch')}</span><strong>{order.branch?.name ?? t('Unassigned')}</strong></div>
+                  <div className="detail-box"><span>{t('Total')}</span><strong>{money(order.totalAmount, order.currency)}</strong></div>
                 </div>
               </div>
 
               <div className="drawer-section">
-                <h4>Items</h4>
+                <h4>{t('Items')}</h4>
                 {order.items.map((item) => (
                   <div className="detail-box" key={item.id} style={{ marginBottom: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
@@ -341,7 +343,7 @@ export function OrderDrawer({
                       <span>{money(item.totalPrice, order.currency)}</span>
                     </div>
                     <div className="cell-muted" style={{ marginTop: 5 }}>
-                      {item.shoeBrand ?? 'Unbranded'} · {item.shoeCategory} · Qty {item.quantity}
+                      {item.shoeBrand ?? t('Unbranded')} · {enumLabel(item.shoeCategory, lang)} · {t('Qty {count}', { count: item.quantity })}
                     </div>
                     {item.washingTask ? (
                       <div
@@ -372,7 +374,7 @@ export function OrderDrawer({
                                 }))
                               }
                             >
-                              <option value="">Select operator</option>
+                              <option value="">{t('Select operator')}</option>
                               {operatorEmployees.map((employee) => (
                                 <option key={employee.id} value={employee.id}>
                                   {employee.name}
@@ -391,11 +393,11 @@ export function OrderDrawer({
                                       operatorId:
                                         operatorAssignments[item.washingTask!.id],
                                     }),
-                                  'Operator assigned',
+                                  t('Operator assigned'),
                                 )
                               }
                             >
-                              Assign operator
+                              {t('Assign operator')}
                             </button>
                           </div>
                         ) : null}
@@ -411,7 +413,7 @@ export function OrderDrawer({
                                   patch(`/washing-tasks/${item.washingTask!.id}/status`, {
                                     status: 'IN_PROGRESS',
                                   }),
-                                'Cleaning started',
+                                t('Cleaning started'),
                                 `start:${item.washingTask!.id}`,
                               )
                             }
@@ -421,7 +423,7 @@ export function OrderDrawer({
                             ) : (
                               <Play size={14} />
                             )}{' '}
-                            Start cleaning
+                            {t('Start cleaning')}
                           </button>
                         ) : null}
                         {canManageTask(item.washingTask) &&
@@ -435,7 +437,7 @@ export function OrderDrawer({
                                   patch(`/washing-tasks/${item.washingTask!.id}/status`, {
                                     status: 'COMPLETED',
                                   }),
-                                'Cleaning task completed',
+                                t('Cleaning task completed'),
                                 `finish:${item.washingTask!.id}`,
                               )
                             }
@@ -445,7 +447,7 @@ export function OrderDrawer({
                             ) : (
                               <CircleCheck size={15} />
                             )}{' '}
-                            Finish cleaning
+                            {t('Finish cleaning')}
                           </button>
                         ) : null}
                       </div>
@@ -456,16 +458,16 @@ export function OrderDrawer({
 
               {requirements ? (
                 <div className="drawer-section">
-                  <h4>Payment status</h4>
+                  <h4>{t('Payment status')}</h4>
                   <div className="detail-grid">
                     <div className="detail-box">
-                      <span>50% deposit</span>
+                      <span>{t('50% deposit')}</span>
                       <strong>
                         {money(requirements.depositPaid, order.currency)} / {money(requirements.depositRequired, order.currency)}
                       </strong>
                     </div>
                     <div className="detail-box">
-                      <span>Remaining balance</span>
+                      <span>{t('Remaining balance')}</span>
                       <strong>{money(requirements.outstanding, order.currency)}</strong>
                     </div>
                   </div>
@@ -478,15 +480,16 @@ export function OrderDrawer({
                           gap: 12,
                         }}
                       >
-                        <strong>Payment awaiting verification</strong>
+                        <strong>{t('Payment awaiting verification')}</strong>
                         <StatusBadge status={pendingPayment.status} />
                       </div>
                       <div className="cell-muted" style={{ marginTop: 6 }}>
-                        Your{' '}
-                        {pendingPayment.kind === 'DEPOSIT'
-                          ? 'deposit'
-                          : 'final payment'}{' '}
-                        is being reviewed. {support?.verificationNote}
+                        {t(
+                          pendingPayment.kind === 'DEPOSIT'
+                            ? 'Your deposit is being reviewed.'
+                            : 'Your final payment is being reviewed.',
+                        )}{' '}
+                        {support?.verificationNote}
                       </div>
                       <SupportLinks contact={support} />
                     </div>
@@ -497,7 +500,9 @@ export function OrderDrawer({
                         className="filter-input"
                         type="number"
                         min={requirements.depositMissing}
-                        placeholder={`Deposit ${money(requirements.depositMissing, order.currency)}`}
+                        placeholder={t('Deposit {amount}', {
+                          amount: money(requirements.depositMissing, order.currency),
+                        })}
                         value={paymentAmount}
                         onChange={(event) => setPaymentAmount(event.target.value)}
                       />
@@ -506,20 +511,20 @@ export function OrderDrawer({
                         value={paymentMethod}
                         onChange={(event) => setPaymentMethod(event.target.value)}
                       >
-                        <option value="TELEBIRR">Telebirr</option>
-                        <option value="CBE_BIRR">CBE Birr</option>
-                        <option value="BANK_TRANSFER">Bank transfer</option>
-                        <option value="CARD">Card</option>
+                        <option value="TELEBIRR">{enumLabel('TELEBIRR', lang)}</option>
+                        <option value="CBE_BIRR">{enumLabel('CBE_BIRR', lang)}</option>
+                        <option value="BANK_TRANSFER">{enumLabel('BANK_TRANSFER', lang)}</option>
+                        <option value="CARD">{enumLabel('CARD', lang)}</option>
                       </select>
                       <input
                         className="filter-input"
-                        placeholder="Transaction reference"
+                        placeholder={t('Transaction reference')}
                         value={paymentReference}
                         onChange={(event) => setPaymentReference(event.target.value)}
                       />
                       <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
                         <Upload size={14} />
-                        {receiptFile ? receiptFile.name : 'Upload receipt'}
+                        {receiptFile ? receiptFile.name : t('Upload receipt')}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -535,7 +540,7 @@ export function OrderDrawer({
                         {pendingAction === 'payment:DEPOSIT' ? (
                           <span className="spinner spinner-sm" />
                         ) : null}{' '}
-                        Pay deposit
+                        {t('Pay deposit')}
                       </button>
                     </div>
                   ) : null}
@@ -549,7 +554,9 @@ export function OrderDrawer({
                         className="filter-input"
                         type="number"
                         min={requirements.outstanding}
-                        placeholder={`Balance ${money(requirements.outstanding, order.currency)}`}
+                        placeholder={t('Balance {amount}', {
+                          amount: money(requirements.outstanding, order.currency),
+                        })}
                         value={paymentAmount}
                         onChange={(event) => setPaymentAmount(event.target.value)}
                       />
@@ -558,20 +565,20 @@ export function OrderDrawer({
                         value={paymentMethod}
                         onChange={(event) => setPaymentMethod(event.target.value)}
                       >
-                        <option value="TELEBIRR">Telebirr</option>
-                        <option value="CBE_BIRR">CBE Birr</option>
-                        <option value="BANK_TRANSFER">Bank transfer</option>
-                        <option value="CARD">Card</option>
+                        <option value="TELEBIRR">{enumLabel('TELEBIRR', lang)}</option>
+                        <option value="CBE_BIRR">{enumLabel('CBE_BIRR', lang)}</option>
+                        <option value="BANK_TRANSFER">{enumLabel('BANK_TRANSFER', lang)}</option>
+                        <option value="CARD">{enumLabel('CARD', lang)}</option>
                       </select>
                       <input
                         className="filter-input"
-                        placeholder="Transaction reference"
+                        placeholder={t('Transaction reference')}
                         value={paymentReference}
                         onChange={(event) => setPaymentReference(event.target.value)}
                       />
                       <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
                         <Upload size={14} />
-                        {receiptFile ? receiptFile.name : 'Upload receipt'}
+                        {receiptFile ? receiptFile.name : t('Upload receipt')}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -587,7 +594,7 @@ export function OrderDrawer({
                         {pendingAction === 'payment:FINAL' ? (
                           <span className="spinner spinner-sm" />
                         ) : null}{' '}
-                        Pay balance
+                        {t('Pay balance')}
                       </button>
                     </div>
                   ) : null}
@@ -595,11 +602,11 @@ export function OrderDrawer({
               ) : null}
 
               <div className="drawer-section">
-                <h4>Workflow history</h4>
+                <h4>{t('Workflow history')}</h4>
                 <div className="timeline">
                   {order.statusHistory.map((entry) => (
                     <div className="timeline-item" key={entry.id}>
-                      <strong>{entry.newStatus.replaceAll('_', ' ')}</strong>
+                      <strong>{enumLabel(entry.newStatus, lang)}</strong>
                       <span>{dateTime(entry.createdAt)}{entry.note ? ` · ${entry.note}` : ''}</span>
                     </div>
                   ))}
@@ -607,15 +614,15 @@ export function OrderDrawer({
               </div>
 
               <div className="drawer-section">
-                <h4>Actions</h4>
+                <h4>{t('Actions')}</h4>
                 <div className="drawer-actions">
                   {isManager && order.status === 'PLACED' ? (
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={busy || !requirements?.depositComplete}
-                      onClick={() => run(() => post(`/orders/${order.id}/confirm`, {}), 'Order confirmed')}
+                      onClick={() => run(() => post(`/orders/${order.id}/confirm`, {}), t('Order confirmed'))}
                     >
-                      <Check size={15} /> Confirm order
+                      <Check size={15} /> {t('Confirm order')}
                     </button>
                   ) : null}
                   {isManager && ['PLACED', 'CONFIRMED'].includes(order.status) ? (
@@ -623,11 +630,11 @@ export function OrderDrawer({
                       className="btn btn-danger btn-sm"
                       disabled={busy}
                       onClick={() => {
-                        const reason = window.prompt('Reason for rejection');
-                        if (reason) run(() => post(`/orders/${order.id}/reject`, { reason }), 'Order rejected');
+                        const reason = window.prompt(t('Reason for rejection'));
+                        if (reason) run(() => post(`/orders/${order.id}/reject`, { reason }), t('Order rejected'));
                       }}
                     >
-                      <X size={15} /> Reject
+                      <X size={15} /> {t('Reject')}
                     </button>
                   ) : null}
                   {['PLACED', 'CONFIRMED'].includes(order.status) ? (
@@ -635,11 +642,11 @@ export function OrderDrawer({
                       className="btn btn-secondary btn-sm"
                       disabled={busy}
                       onClick={() => {
-                        const reason = window.prompt('Reason for cancellation (optional)') ?? '';
-                        run(() => post(`/orders/${order.id}/cancel`, reason ? { reason } : {}), 'Order cancelled');
+                        const reason = window.prompt(t('Reason for cancellation (optional)')) ?? '';
+                        run(() => post(`/orders/${order.id}/cancel`, reason ? { reason } : {}), t('Order cancelled'));
                       }}
                     >
-                      Cancel order
+                      {t('Cancel order')}
                     </button>
                   ) : null}
                   {isManager && ['CONFIRMED', 'DELIVERY_ASSIGNED'].includes(order.status) && !pickupDelivery ? (
@@ -649,7 +656,7 @@ export function OrderDrawer({
                         value={selectedDriver}
                         onChange={(event) => setSelectedDriver(event.target.value)}
                       >
-                        <option value="">Select delivery person</option>
+                        <option value="">{t('Select delivery person')}</option>
                         {driverEmployees.map((employee) => (
                           <option key={employee.id} value={employee.id}>{employee.name}</option>
                         ))}
@@ -660,11 +667,11 @@ export function OrderDrawer({
                         onClick={() =>
                           run(
                             () => post(`/orders/${order.id}/deliveries/pickup`, { employeeId: selectedDriver }),
-                            'Pickup assigned',
+                            t('Pickup assigned'),
                           )
                         }
                       >
-                        Assign pickup
+                        {t('Assign pickup')}
                       </button>
                     </div>
                   ) : null}
@@ -677,7 +684,7 @@ export function OrderDrawer({
                         value={selectedReturnDriver}
                         onChange={(event) => setSelectedReturnDriver(event.target.value)}
                       >
-                        <option value="">Select return driver</option>
+                        <option value="">{t('Select return driver')}</option>
                         {driverEmployees.map((employee) => (
                           <option key={employee.id} value={employee.id}>{employee.name}</option>
                         ))}
@@ -691,11 +698,11 @@ export function OrderDrawer({
                               post(`/orders/${order.id}/deliveries/return`, {
                                 employeeId: selectedReturnDriver,
                               }),
-                            'Return delivery assigned',
+                            t('Return delivery assigned'),
                           )
                         }
                       >
-                        Assign return
+                        {t('Assign return')}
                       </button>
                     </div>
                   ) : null}
@@ -708,7 +715,7 @@ export function OrderDrawer({
                         value={selectedReturnDriver}
                         onChange={(event) => setSelectedReturnDriver(event.target.value)}
                       >
-                        <option value="">Reassign return driver</option>
+                        <option value="">{t('Reassign return driver')}</option>
                         {driverEmployees.map((employee) => (
                           <option key={employee.id} value={employee.id}>{employee.name}</option>
                         ))}
@@ -723,11 +730,11 @@ export function OrderDrawer({
                                 employeeId: selectedReturnDriver,
                                 reason: 'Return delivery reassigned by manager',
                               }),
-                            'Return delivery reassigned',
+                            t('Return delivery reassigned'),
                           )
                         }
                       >
-                        Reassign return
+                        {t('Reassign return')}
                       </button>
                     </div>
                   ) : null}
@@ -735,9 +742,9 @@ export function OrderDrawer({
                     <button
                       className="btn btn-primary btn-sm"
                       disabled={busy}
-                      onClick={() => run(() => post(`/orders/${order.id}/ready`), 'Order marked ready')}
+                      onClick={() => run(() => post(`/orders/${order.id}/ready`), t('Order marked ready'))}
                     >
-                      <Package size={15} /> Mark ready
+                      <Package size={15} /> {t('Mark ready')}
                     </button>
                   ) : null}
                   {isManager && pendingPayment ? (
@@ -751,21 +758,21 @@ export function OrderDrawer({
                               post(`/payments/${pendingPayment.id}/verify`, {
                                 status: 'COMPLETED',
                               }),
-                            'Payment verified',
+                            t('Payment verified'),
                           )
                         }
                       >
-                        <Clock3 size={15} /> Verify payment
+                        <Clock3 size={15} /> {t('Verify payment')}
                       </button>
                       <button
                         className="btn btn-danger btn-sm"
                         disabled={busy}
                         onClick={() => {
                           const reason = window.prompt(
-                            'Reason for rejecting this payment',
+                            t('Reason for rejecting this payment'),
                           );
                           if (!reason || reason.trim().length < 3) {
-                            notify('Enter a rejection reason of at least 3 characters', true);
+                            notify(t('Enter a rejection reason of at least 3 characters'), true);
                             return;
                           }
                           run(
@@ -774,23 +781,23 @@ export function OrderDrawer({
                                 status: 'FAILED',
                                 notes: reason.trim(),
                               }),
-                            'Payment rejected',
+                            t('Payment rejected'),
                           );
                         }}
                       >
-                        <X size={15} /> Reject payment
+                        <X size={15} /> {t('Reject payment')}
                       </button>
                     </>
                   ) : null}
                   {!isManager && !isOperator && order.status === 'PLACED' ? (
-                    <span className="cell-muted">Waiting for manager confirmation.</span>
+                    <span className="cell-muted">{t('Waiting for manager confirmation.')}</span>
                   ) : null}
                 </div>
               </div>
 
-              <Card title="Payments" subtitle="Server-authoritative payment records">
+              <Card title={t('Payments')} subtitle={t('Server-authoritative payment records')}>
                 {order.payments.length === 0 ? (
-                  <Empty title="No payments yet" message="Payment records appear here once captured." />
+                  <Empty title={t('No payments yet')} message={t('Payment records appear here once captured.')} />
                 ) : (
                   order.payments.map((payment) => (
                     <div className="detail-box" key={payment.id} style={{ marginBottom: 8 }}>
@@ -799,12 +806,12 @@ export function OrderDrawer({
                         <StatusBadge status={payment.status} />
                       </div>
                       <div className="cell-muted" style={{ marginTop: 5 }}>
-                        {payment.kind === 'DEPOSIT' ? 'Deposit' : 'Final payment'} ·{' '}
-                        {payment.method.replaceAll('_', ' ')} · {dateTime(payment.createdAt)}
+                        {enumLabel(payment.kind, lang)} ·{' '}
+                        {enumLabel(payment.method, lang)} · {dateTime(payment.createdAt)}
                       </div>
                       {payment.notes ? (
                         <div className="cell-muted" style={{ marginTop: 5 }}>
-                          {payment.status === 'FAILED' ? 'Reason: ' : ''}
+                          {payment.status === 'FAILED' ? `${t('Reason:')} ` : ''}
                           {payment.notes}
                         </div>
                       ) : null}
@@ -814,11 +821,11 @@ export function OrderDrawer({
                             className="btn btn-secondary btn-sm"
                             onClick={() => void viewReceipt(payment.receipt!.id)}
                           >
-                            View receipt
+                            {t('View receipt')}
                           </button>
                         ) : (
                           <span className="cell-muted" style={{ fontSize: 11 }}>
-                            No receipt attached
+                            {t('No receipt attached')}
                           </span>
                         )}
                       </div>
@@ -829,29 +836,29 @@ export function OrderDrawer({
 
               {showSupportCard ? (
                 <Card
-                  title="Need help?"
-                  subtitle="Payment or order support"
+                  title={t('Need help?')}
+                  subtitle={t('Payment or order support')}
                 >
                   <p className="cell-muted" style={{ marginTop: 0 }}>
                     {failedPayment
-                      ? 'You can retry the payment or contact support for help.'
-                      : 'Contact support if your order is delayed, rejected, or cancelled.'}
+                      ? t('You can retry the payment or contact support for help.')
+                      : t('Contact support if your order is delayed, rejected, or cancelled.')}
                   </p>
                   <SupportLinks contact={support} />
                 </Card>
               ) : null}
 
               {isCustomer && order.status === 'DELIVERED' ? (
-                <Card title="Rate this service" subtitle="Your feedback helps the team improve">
+                <Card title={t('Rate this service')} subtitle={t('Your feedback helps the team improve')}>
                   {rating ? (
-                    <p className="cell-muted">You rated this order {rating.score}/5.</p>
+                    <p className="cell-muted">{t('You rated this order {score}/5.', { score: rating.score })}</p>
                   ) : (
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                       {[1, 2, 3, 4, 5].map((value) => (
                         <button
                           key={value}
                           className="icon-button"
-                          aria-label={`Rate ${value} stars`}
+                          aria-label={t('Rate {count} stars', { count: value })}
                           onClick={() => setScore(value)}
                         >
                           <Star size={18} fill={value <= score ? 'currentColor' : 'none'} />
@@ -859,7 +866,7 @@ export function OrderDrawer({
                       ))}
                       <input
                         className="filter-input"
-                        placeholder="Optional comment"
+                        placeholder={t('Optional comment')}
                         value={comment}
                         onChange={(event) => setComment(event.target.value)}
                       />
@@ -871,7 +878,7 @@ export function OrderDrawer({
                         {pendingAction === 'rating' ? (
                           <span className="spinner spinner-sm" />
                         ) : null}{' '}
-                        Submit rating
+                        {t('Submit rating')}
                       </button>
                     </div>
                   )}

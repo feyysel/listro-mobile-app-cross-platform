@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -93,7 +94,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   Future<void> _saveAddress() async {
     if (_addressLine.text.trim().isEmpty || _city.text.trim().isEmpty) {
-      setState(() => _error = 'Add an address line and city first.');
+      setState(() => _error = AppStrings.current.t('Add an address line and city first.', '????? ????? ???? ?? ??? ????'));
       return;
     }
     setState(() {
@@ -102,7 +103,7 @@ class _BookingScreenState extends State<BookingScreen> {
     });
     try {
       final address = await ApiClient.instance.createAddress(
-        label: _addressLabel.text.trim().isEmpty ? 'Home' : _addressLabel.text.trim(),
+        label: _addressLabel.text.trim().isEmpty ? AppStrings.current.t('Home', '??') : _addressLabel.text.trim(),
         addressLine: _addressLine.text.trim(),
         city: _city.text.trim(),
         subCity: _subCity.text.trim().isEmpty ? null : _subCity.text.trim(),
@@ -132,7 +133,7 @@ class _BookingScreenState extends State<BookingScreen> {
     final pickup = _pickupAddressId;
     final returnAddress = _returnAddressId ?? pickup;
     if (pickup == null || returnAddress == null) {
-      setState(() => _error = 'Choose a pickup and return address.');
+      setState(() => _error = AppStrings.current.t('Choose a pickup and return address.', '??????? ?? ????? ???? ?????'));
       return;
     }
     setState(() {
@@ -180,7 +181,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Book a clean'),
+        title: Text(AppStrings.of(context).t('Book a clean', '??? ???')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -263,7 +264,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     DropdownButtonFormField<String>(
                       key: ValueKey(_pickupAddressId),
                       initialValue: _pickupAddressId,
-                      decoration: const InputDecoration(labelText: 'Pickup address'),
+                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Pickup address', '??????? ????')),
                       items: [
                         for (final address in _addresses)
                           DropdownMenuItem(value: address.id, child: Text(address.shortAddress)),
@@ -275,7 +276,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     DropdownButtonFormField<String>(
                       key: ValueKey(_returnAddressId),
                       initialValue: _returnAddressId,
-                      decoration: const InputDecoration(labelText: 'Return address'),
+                      decoration: InputDecoration(labelText: AppStrings.of(context).t('Return address', '????? ????')),
                       items: [
                         for (final address in _addresses)
                           DropdownMenuItem(value: address.id, child: Text(address.shortAddress)),
@@ -288,7 +289,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       child: TextButton.icon(
                         onPressed: () => setState(() => _showAddressForm = !_showAddressForm),
                         icon: const Icon(Icons.add_location_alt_rounded, size: 18),
-                        label: Text(_showAddressForm ? 'Hide new address' : 'Add a new address'),
+                        label: Text(_showAddressForm ? AppStrings.of(context).t('Hide new address', '??? ???? ???') : AppStrings.of(context).t('Add a new address', '??? ???? ???')),
                       ),
                     ),
                   ],
@@ -300,12 +301,12 @@ class _BookingScreenState extends State<BookingScreen> {
                           children: [
                             TextFormField(
                               controller: _addressLabel,
-                              decoration: const InputDecoration(labelText: 'Address label'),
+                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Address label', '????? ???')),
                             ),
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _addressLine,
-                              decoration: const InputDecoration(labelText: 'Street address'),
+                              decoration: InputDecoration(labelText: AppStrings.of(context).t('Street address', '???? ????')),
                             ),
                             const SizedBox(height: 12),
                             Row(
@@ -313,14 +314,14 @@ class _BookingScreenState extends State<BookingScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _city,
-                                    decoration: const InputDecoration(labelText: 'City'),
+                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('City', '???')),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: TextFormField(
                                     controller: _subCity,
-                                    decoration: const InputDecoration(labelText: 'Sub-city'),
+                                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Sub-city', '??? ???')),
                                   ),
                                 ),
                               ],
@@ -328,7 +329,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             const SizedBox(height: 12),
                             ElevatedButton(
                               onPressed: _saving ? null : _saveAddress,
-                              child: const Text('Save address'),
+                              child: Text(AppStrings.of(context).t('Save address', '???? ?????')),
                             ),
                           ],
                         ),
@@ -338,12 +339,12 @@ class _BookingScreenState extends State<BookingScreen> {
                   const SizedBox(height: 22),
                   Row(
                     children: [
-                      const Expanded(
-                        child: Text('Shoes', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                      Expanded(
+                        child: Text(AppStrings.of(context).t('Shoes', '????'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                       ),
                       FilledButton.tonal(
                         onPressed: _addItem,
-                        child: const Text('Add item'),
+                        child: Text(AppStrings.of(context).t('Add item', '?? ???')),
                       ),
                     ],
                   ),
@@ -362,8 +363,8 @@ class _BookingScreenState extends State<BookingScreen> {
                   TextFormField(
                     controller: _customerNotes,
                     maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes for the care team (optional)',
+                    decoration: InputDecoration(
+                      labelText: AppStrings.of(context).t('Notes for the care team (optional)', '??????? ??? ????? (????)'),
                       alignLabelWithHint: true,
                     ),
                   ),
@@ -384,7 +385,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 children: [
                   Row(
                     children: [
-                      Text('$itemCount item(s)', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      Text(AppStrings.of(context).t('$itemCount item(s)','$itemCount ??(??)'), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                       const Spacer(),
                       Text(money(estimated), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     ],
@@ -398,7 +399,7 @@ class _BookingScreenState extends State<BookingScreen> {
                             width: 20,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
-                        : const Text('Place order'),
+                        : Text(AppStrings.of(context).t('Place order', '???? ????')),
                   ),
                 ],
               ),
@@ -435,7 +436,7 @@ class _ShoeItemCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text('Item ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(AppStrings.of(context).t('Item ${index + 1}','?? ${index + 1}'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 const Spacer(),
                 if (canRemove)
                   IconButton(
@@ -446,7 +447,7 @@ class _ShoeItemCard extends StatelessWidget {
             ),
             TextFormField(
               controller: item.category,
-              decoration: const InputDecoration(labelText: 'Shoe category'),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Shoe category', '??? ????')),
               validator: (value) => value == null || value.trim().isEmpty ? 'Required' : null,
             ),
             const SizedBox(height: 12),
@@ -455,14 +456,14 @@ class _ShoeItemCard extends StatelessWidget {
                 Expanded(
                   child: TextFormField(
                     controller: item.brand,
-                    decoration: const InputDecoration(labelText: 'Brand'),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Brand', '????')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
                     controller: item.model,
-                    decoration: const InputDecoration(labelText: 'Model'),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Model', '???')),
                   ),
                 ),
               ],
@@ -473,13 +474,13 @@ class _ShoeItemCard extends StatelessWidget {
                 Expanded(
                   child: TextFormField(
                     controller: item.color,
-                    decoration: const InputDecoration(labelText: 'Color'),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Color', '???')),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Quantity'),
+                    decoration: InputDecoration(labelText: AppStrings.of(context).t('Quantity', '???')),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
                         value: item.quantity,
@@ -500,7 +501,7 @@ class _ShoeItemCard extends StatelessWidget {
             TextFormField(
               controller: item.notes,
               maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Condition notes (optional)'),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Condition notes (optional)', '???? ????? (????)')),
             ),
           ],
         ),

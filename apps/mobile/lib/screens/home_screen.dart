@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../roles.dart';
@@ -153,7 +154,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('No cleaning services are available right now.')),
+          SnackBar(content: Text(AppStrings.current.t('No cleaning services are available right now.','??? ??? ???? ??????? ??????'))),
         );
       return;
     }
@@ -202,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               await _loadMoreServices();
                               if (mounted) setSheetState(() {});
                             },
-                            label: 'Load more services',
+                            label: AppStrings.of(context).t('Load more services', '???? ??????? ???'),
                           );
                         }
                         final service = _services[index];
@@ -268,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Choose a nearby branch before booking.')),
+          SnackBar(content: Text(AppStrings.of(context).t('Choose a nearby branch before booking.', '?????? ??? ??????? ?? ????? ?????'))),
         );
       return;
     }
@@ -306,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (paid == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Deposit submitted for verification')),
+        SnackBar(content: Text(AppStrings.of(context).t('Deposit submitted for verification', '??? ??? ?????? ????'))),
       );
     }
     await _load();
@@ -446,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Expanded(
                               child: _OverviewStat(
-                                label: 'Active',
+                                label: AppStrings.of(context).t('Active', '??'),
                                 value: '$activeOrders',
                                 icon: Icons.local_mall_rounded,
                                 color: AppColors.primary,
@@ -456,7 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: _OverviewStat(
-                                label: 'On the way',
+                                label: AppStrings.of(context).t('On the way', '????? ??'),
                                 value: '$readyCount',
                                 icon: Icons.local_shipping_rounded,
                                 color: AppColors.teal,
@@ -466,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: _OverviewStat(
-                                label: 'Delivered',
+                                label: AppStrings.of(context).t('Delivered', '????'),
                                 value: '$deliveredCount',
                                 icon: Icons.check_circle_rounded,
                                 color: AppColors.green,
@@ -498,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(height: 22),
                         if (loading) ...[
-                          const SectionHeader(title: 'Cleaning services'),
+                          SectionHeader(title: AppStrings.of(context).t('Cleaning services', '???? ???????')),
                           const SizedBox(height: 10),
                           const _HomeServiceSkeleton(),
                           const _HomeServiceSkeleton(),
@@ -583,8 +584,8 @@ class _QuickActions extends StatelessWidget {
         Expanded(
           child: _ActionTile(
             icon: Icons.auto_awesome_rounded,
-            title: 'Book a clean',
-            subtitle: 'Pickup included',
+            title: AppStrings.of(context).t('Book a clean', '??? ???'),
+            subtitle: AppStrings.of(context).t('Pickup included', '????? ?????'),
             color: AppColors.primary,
             onTap: onBook,
           ),
@@ -593,8 +594,8 @@ class _QuickActions extends StatelessWidget {
         Expanded(
           child: _ActionTile(
             icon: Icons.local_shipping_rounded,
-            title: 'Track order',
-            subtitle: 'Live status',
+            title: AppStrings.of(context).t('Track order', '???? ?????'),
+            subtitle: AppStrings.of(context).t('Live status', '??? ???'),
             color: AppColors.teal,
             onTap: onTrack,
           ),

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'connectivity.dart';
+import 'localization.dart';
 import 'models.dart';
 
 class _CacheEntry {
@@ -29,14 +30,20 @@ class ApiException implements Exception {
 }
 
 String friendlyError(Object error) {
-  if (error is ApiException) return error.message;
+  if (error is ApiException) return localizeServerError(error.message);
   if (error is SocketException ||
       error is TimeoutException ||
       error is HandshakeException ||
       error is http.ClientException) {
-    return 'No internet connection. Check your connection and try again.';
+    return appText(
+      'No internet connection. Check your connection and try again.',
+      'የኢንተርኔት ግንኙነት የለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+    );
   }
-  return 'Something went wrong. Please try again.';
+  return appText(
+    'Something went wrong. Please try again.',
+    'የተሳሰበ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።',
+  );
 }
 
 class ApiClient {
@@ -225,10 +232,13 @@ class ApiClient {
   String _message(dynamic decoded, int statusCode) {
     if (decoded is Map<String, dynamic>) {
       final message = decoded['message'];
-      if (message is List) return message.join(', ');
-      if (message != null) return message.toString();
+      if (message is List) return localizeServerError(message.join(', '));
+      if (message != null) return localizeServerError(message.toString());
     }
-    return 'Request failed ($statusCode)';
+    return appText(
+      'Request failed ($statusCode)',
+      'ጥያቄው አልተሳካም ($statusCode)',
+    );
   }
 
   Future<dynamic> _request(
@@ -267,25 +277,37 @@ class ApiClient {
     } on TimeoutException {
       ConnectivityService.instance.reportTimeout();
       throw ApiException(
-        'No internet connection. The request timed out. Check your connection and try again.',
+        appText(
+          'No internet connection. The request timed out. Check your connection and try again.',
+          'የኢንተርኔት ግንኙነት የለም። ጥያቄው ጊዜው አልፎበታል። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on SocketException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'No internet connection. Check your connection and try again.',
+        appText(
+          'No internet connection. Check your connection and try again.',
+          'የኢንተርኔት ግንኙነት የለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on HandshakeException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'Secure connection failed. Check your internet connection and try again.',
+        appText(
+          'Secure connection failed. Check your internet connection and try again.',
+          'ደህንነቱ የተጠበቀ ግንኙነት አልተሳካም። የኢንተርኔት ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on http.ClientException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'No internet connection. Check your connection and try again.',
+        appText(
+          'No internet connection. Check your connection and try again.',
+          'የኢንተርኔት ግንኙነት የለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     }
@@ -603,32 +625,47 @@ class ApiClient {
           .timeout(const Duration(seconds: 60));
       ConnectivityService.instance.reportResponse(watch.elapsed);
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException('Receipt upload failed', response.statusCode);
+        throw ApiException(
+          appText('Receipt upload failed', 'ደረሰኝ መስቀል አልተሳካም'),
+          response.statusCode,
+        );
       }
     } on ApiException {
       rethrow;
     } on TimeoutException {
       ConnectivityService.instance.reportTimeout();
       throw ApiException(
-        'Upload timed out. Check your connection and try again.',
+        appText(
+          'Upload timed out. Check your connection and try again.',
+          'መስቀሉ ጊዜው አልፎበታል። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on SocketException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'No internet connection. Check your connection and try again.',
+        appText(
+          'No internet connection. Check your connection and try again.',
+          'የኢንተርኔት ግንኙነት የለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on HandshakeException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'Secure connection failed. Check your internet connection and try again.',
+        appText(
+          'Secure connection failed. Check your internet connection and try again.',
+          'ደህንነቱ የተጠበቀ ግንኙነት አልተሳካም። የኢንተርኔት ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     } on http.ClientException {
       ConnectivityService.instance.reportNetworkError();
       throw ApiException(
-        'No internet connection. Check your connection and try again.',
+        appText(
+          'No internet connection. Check your connection and try again.',
+          'የኢንተርኔት ግንኙነት የለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።',
+        ),
         0,
       );
     }

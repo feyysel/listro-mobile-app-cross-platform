@@ -6,6 +6,7 @@ import { Card, Empty, Skeleton, Toast, money } from '@/components/ui';
 import { api, asPage, patch, post, qs } from '@/lib/api';
 import type { Page } from '@/lib/types';
 import { useSelectedBranchId } from '@/lib/branch';
+import { useI18n } from '@/lib/i18n';
 import { useStoredUser } from '@/lib/session';
 import type { CleaningService, SessionUser } from '@/lib/types';
 
@@ -33,6 +34,7 @@ function priceLabel(service: CleaningService) {
 }
 
 export default function ServicesPage() {
+  const { t } = useI18n();
   const user = useStoredUser<SessionUser>();
   const selectedBranchId = useSelectedBranchId();
 
@@ -61,11 +63,11 @@ export default function ServicesPage() {
       setServices(next.items);
       setMeta(next.meta);
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load services', true);
+      notify(error instanceof Error ? error.message : t('Unable to load services'), true);
     } finally {
       setLoading(false);
     }
-  }, [notify, selectedBranchId, page]);
+  }, [notify, selectedBranchId, page, t]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { setPage(1); }, [selectedBranchId]);
@@ -111,15 +113,15 @@ export default function ServicesPage() {
     const duration = durationText ? Number(durationText) : null;
 
     if (name.length < 2) {
-      notify('Service name must be at least 2 characters', true);
+      notify(t('Service name must be at least 2 characters'), true);
       return;
     }
     if (!Number.isFinite(price) || price <= 0) {
-      notify('Enter a valid price greater than zero', true);
+      notify(t('Enter a valid price greater than zero'), true);
       return;
     }
     if (duration !== null && (!Number.isInteger(duration) || duration <= 0)) {
-      notify('Duration must be a positive whole number of minutes', true);
+      notify(t('Duration must be a positive whole number of minutes'), true);
       return;
     }
 
@@ -134,15 +136,15 @@ export default function ServicesPage() {
       };
       if (editingId) {
         await patch<CleaningService>(`/services/${editingId}`, payload);
-        notify(`${name} updated`);
+        notify(t('{name} updated', { name }));
       } else {
         await post<CleaningService>('/services', payload);
-        notify(`${name} added to the customer catalog`);
+        notify(t('{name} added to the customer catalog', { name }));
       }
       closeForm();
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to save service', true);
+      notify(error instanceof Error ? error.message : t('Unable to save service'), true);
     } finally {
       setSaving(false);
     }
@@ -152,7 +154,7 @@ export default function ServicesPage() {
     if (pending[service.id]) return;
     if (
       !window.confirm(
-        `Remove ${service.name} from customers? Existing orders keep their history and you can restore it later.`,
+        t('Remove {name} from customers? Existing orders keep their history and you can restore it later.', { name: service.name }),
       )
     ) {
       return;
@@ -160,10 +162,10 @@ export default function ServicesPage() {
     markPending(service.id, true);
     try {
       await api(`/services/${service.id}`, { method: 'DELETE' });
-      notify(`${service.name} removed from customers`);
+      notify(t('{name} removed from customers', { name: service.name }));
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to remove service', true);
+      notify(error instanceof Error ? error.message : t('Unable to remove service'), true);
     } finally {
       markPending(service.id, false);
     }
@@ -174,10 +176,10 @@ export default function ServicesPage() {
     markPending(service.id, true);
     try {
       await patch(`/services/${service.id}`, { isActive: true });
-      notify(`${service.name} is visible to customers again`);
+      notify(t('{name} is visible to customers again', { name: service.name }));
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to restore service', true);
+      notify(error instanceof Error ? error.message : t('Unable to restore service'), true);
     } finally {
       markPending(service.id, false);
     }
@@ -185,10 +187,10 @@ export default function ServicesPage() {
 
   if (user && user.role !== 'ADMIN') {
     return (
-      <Card title="Admins only" subtitle="Cleaning service management">
+      <Card title={t('Admins only')} subtitle={t('Cleaning service management')}>
         <Empty
-          title="You do not have access"
-          message="Only an administrator can add, edit or remove customer cleaning services."
+          title={t('You do not have access')}
+          message={t('Only an administrator can add, edit or remove customer cleaning services.')}
         />
       </Card>
     );
@@ -198,31 +200,31 @@ export default function ServicesPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Catalog</div>
-          <h1 className="title">Cleaning services</h1>
+          <div className="eyebrow">{t('Catalog')}</div>
+          <h1 className="title">{t('Cleaning services')}</h1>
           <p className="subtitle">
-            Add, edit and remove the services customers see when they book a clean.
+            {t('Add, edit and remove the services customers see when they book a clean.')}
           </p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
-          <Plus size={16} /> Add service
+          <Plus size={16} /> {t('Add service')}
         </button>
       </div>
 
       {showForm ? (
         <Card
-          title={editingId ? 'Edit service' : 'New service'}
-          subtitle="Price is applied to the primary active branch."
+          title={editingId ? t('Edit service') : t('New service')}
+          subtitle={t('Price is applied to the primary active branch.')}
           action={
             <button className="link-button" onClick={closeForm} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </button>
           }
         >
           <form onSubmit={saveService}>
             <div className="grid two">
               <div className="field">
-                <label htmlFor="service-name">Service name</label>
+                <label htmlFor="service-name">{t('Service name')}</label>
                 <input
                   id="service-name"
                   value={form.name}
@@ -232,7 +234,7 @@ export default function ServicesPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="service-price">Price (ETB)</label>
+                <label htmlFor="service-price">{t('Price (ETB)')}</label>
                 <input
                   id="service-price"
                   type="number"
@@ -246,7 +248,7 @@ export default function ServicesPage() {
             </div>
             <div className="grid two">
               <div className="field">
-                <label htmlFor="service-duration">Duration (minutes)</label>
+                <label htmlFor="service-duration">{t('Duration (minutes)')}</label>
                 <input
                   id="service-duration"
                   type="number"
@@ -254,25 +256,25 @@ export default function ServicesPage() {
                   step="1"
                   value={form.duration}
                   onChange={(event) => setForm({ ...form, duration: event.target.value })}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="service-description">Description</label>
+                <label htmlFor="service-description">{t('Description')}</label>
                 <textarea
                   id="service-description"
                   value={form.description}
                   onChange={(event) => setForm({ ...form, description: event.target.value })}
                   maxLength={500}
                   rows={3}
-                  placeholder="A short description customers will see"
+                  placeholder={t('A short description customers will see')}
                   style={{ resize: 'vertical' }}
                 />
               </div>
             </div>
             <button className="btn btn-primary" disabled={saving}>
               {saving ? <span className="spinner spinner-sm" /> : <Tag size={16} />}
-              {saving ? 'Saving…' : editingId ? 'Save changes' : 'Add service'}
+              {saving ? t('Saving…') : editingId ? t('Save changes') : t('Add service')}
             </button>
           </form>
         </Card>
@@ -280,20 +282,20 @@ export default function ServicesPage() {
 
       <div style={{ marginTop: showForm ? 18 : 0 }}>
         <Card
-          title="Customer catalog"
-          subtitle="Inactive services stay hidden from the mobile app."
+          title={t('Customer catalog')}
+          subtitle={t('Inactive services stay hidden from the mobile app.')}
           bodyClassName="table-wrap"
         >
           {loading ? (
             <table>
               <thead>
                 <tr>
-                  <th>Service</th>
-                  <th>Description</th>
-                  <th className="cell-right">Duration</th>
-                  <th className="cell-right">Price</th>
-                  <th>Status</th>
-                  <th className="cell-right">Actions</th>
+                  <th>{t('Service')}</th>
+                  <th>{t('Description')}</th>
+                  <th className="cell-right">{t('Duration')}</th>
+                  <th className="cell-right">{t('Price')}</th>
+                  <th>{t('Status')}</th>
+                  <th className="cell-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -311,19 +313,19 @@ export default function ServicesPage() {
             </table>
           ) : services.length === 0 ? (
             <Empty
-              title="No services yet"
-              message="Add your first cleaning service so customers can book it."
+              title={t('No services yet')}
+              message={t('Add your first cleaning service so customers can book it.')}
             />
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>Service</th>
-                  <th>Description</th>
-                  <th className="cell-right">Duration</th>
-                  <th className="cell-right">Price</th>
-                  <th>Status</th>
-                  <th className="cell-right">Actions</th>
+                  <th>{t('Service')}</th>
+                  <th>{t('Description')}</th>
+                  <th className="cell-right">{t('Duration')}</th>
+                  <th className="cell-right">{t('Price')}</th>
+                  <th>{t('Status')}</th>
+                  <th className="cell-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -334,12 +336,12 @@ export default function ServicesPage() {
                       {service.description || '—'}
                     </td>
                     <td className="cell-right">
-                      {service.estimatedDurationMinutes ? `${service.estimatedDurationMinutes} min` : '—'}
+                      {service.estimatedDurationMinutes ? t('{count} min', { count: service.estimatedDurationMinutes }) : '—'}
                     </td>
                     <td className="cell-right cell-strong">{priceLabel(service)}</td>
                     <td>
                       <span className={`badge ${service.isActive ? 'green' : 'rose'}`}>
-                        {service.isActive ? 'Visible' : 'Removed'}
+                        {service.isActive ? t('Visible') : t('Removed')}
                       </span>
                     </td>
                     <td>
@@ -349,7 +351,7 @@ export default function ServicesPage() {
                           disabled={Boolean(pending[service.id])}
                           onClick={() => openEdit(service)}
                         >
-                          <Pencil size={14} /> Edit
+                          <Pencil size={14} /> {t('Edit')}
                         </button>
                         {service.isActive ? (
                           <button
@@ -358,7 +360,7 @@ export default function ServicesPage() {
                             onClick={() => void removeService(service)}
                           >
                             {pending[service.id] ? <span className="spinner spinner-sm" /> : <Trash2 size={14} />}
-                            Remove
+                            {t('Remove')}
                           </button>
                         ) : (
                           <button
@@ -367,7 +369,7 @@ export default function ServicesPage() {
                             onClick={() => void restoreService(service)}
                           >
                             {pending[service.id] ? <span className="spinner spinner-sm" /> : <RotateCcw size={14} />}
-                            Restore
+                            {t('Restore')}
                           </button>
                         )}
                       </div>
@@ -378,10 +380,10 @@ export default function ServicesPage() {
             </table>
           )}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
-            <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} services</span>
+            <span className="cell-muted">{t('Page {page} of {pages} · {total} services', { page: meta.page, pages: Math.max(meta.pages, 1), total: meta.total })}</span>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
-              <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+              <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>{t('Previous')}</button>
+              <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>{t('Next')}</button>
             </div>
           </div>
         </Card>

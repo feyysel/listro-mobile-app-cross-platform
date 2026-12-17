@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'api.dart';
+import 'localization.dart';
 
 /// Handles FCM messages while the app is in the background or terminated.
 /// Notification payloads are rendered by the operating system, so nothing
@@ -25,7 +26,8 @@ class PushNotifications {
   static final PushNotifications instance = PushNotifications._();
 
   static const String _channelId = 'listro_updates';
-  static const String _channelName = 'Listro updates';
+  static String get _channelName =>
+      appText('Listro updates', 'የሊስትሮ ማሳወቂያዎች');
 
   final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
   final StreamController<String> _orderTaps = StreamController<String>.broadcast();
@@ -176,10 +178,13 @@ class PushNotifications {
       },
     );
 
-    const channel = AndroidNotificationChannel(
+    final channel = AndroidNotificationChannel(
       _channelId,
       _channelName,
-      description: 'Order and delivery updates from Listro.',
+      description: appText(
+        'Order and delivery updates from Listro.',
+        'የትዕዛዝና የዴሊቨሪ ማሳወቂያዎች ከሊስትሮ።',
+      ),
       importance: Importance.max,
       playSound: true,
     );
@@ -234,6 +239,8 @@ class PushNotifications {
         'Listro';
     final body = notification?.body ?? message.data['body'] as String? ?? '';
     if (title.isEmpty && body.isEmpty) return;
+    final localizedTitle = localizeNotificationTitle(title);
+    final localizedBody = localizeNotificationMessage(body);
 
     final orderId = message.data['orderId'];
     final id = message.messageId?.hashCode ??
@@ -242,13 +249,16 @@ class PushNotifications {
     try {
       await _local.show(
         id: id & 0x7fffffff,
-        title: title,
-        body: body,
-        notificationDetails: const NotificationDetails(
+        title: localizedTitle,
+        body: localizedBody,
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
             _channelName,
-            channelDescription: 'Order and delivery updates from Listro.',
+            channelDescription: appText(
+              'Order and delivery updates from Listro.',
+              'የትዕዛዝና የዴሊቨሪ ማሳወቂያዎች ከሊስትሮ።',
+            ),
             importance: Importance.max,
             priority: Priority.high,
             playSound: true,

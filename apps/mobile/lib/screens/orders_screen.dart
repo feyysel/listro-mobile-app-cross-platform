@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../theme.dart';
@@ -114,7 +115,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Live orders'),
+        title: Text(AppStrings.of(context).t('Live orders','??? ?????')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -129,7 +130,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search booking code or service',
+                hintText: AppStrings.of(context).t('Search booking code or service','??? ???? ?? ??? ?????? ???'),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: _searching
                     ? const Padding(
@@ -205,7 +206,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         LoadMoreButton(
                           loading: _loadingMore,
                           onPressed: _loadMore,
-                          label: 'Load more orders',
+                          label: AppStrings.of(context).t('Load more orders', '???? ????? ???'),
                         ),
                     ],
                   );
@@ -254,7 +255,7 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.checkroom_rounded, size: 18, color: AppColors.primary),
                   const SizedBox(width: 8),
-                  Text('${order.itemCount} item(s)'),
+                  Text(AppStrings.of(context).t('${order.itemCount} item(s)', '${order.itemCount} ??(??)')),
                   const Spacer(),
                   Text(money(order.totalAmount, currency: order.currency),
                       style: const TextStyle(fontWeight: FontWeight.w800)),

@@ -65,12 +65,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _chooseBranch() async {
+    final s = AppStrings.of(context);
     final selected = await showBranchPicker(
       context: context,
       branches: _branches,
       selectedId: _branch?.id,
-      title: 'Choose your branch',
-      message: 'Your orders go only to the branch you select. You can change it later in Profile.',
+      title: s.t('Choose your branch', 'ቅርንጫፍዎን ይምረጡ'),
+      message: s.t(
+        'Your orders go only to the branch you select. You can change it later in Profile.',
+        'ትዕዛዞችዎ ወደሚመርጡት ቅርንጫፍ ብቻ ይላካሉ። በኋላ በመገለጫ ውስጥ መቀየር ይችላሉ።',
+      ),
     );
     if (selected != null && mounted) setState(() => _branch = selected);
   }
@@ -146,8 +150,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final s = AppStrings.of(context);
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -199,7 +204,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 30),
                     Text(
-                      _registering ? 'Join Listro' : 'Your shoes,\nbeautifully cared for.',
+                      _registering
+                          ? s.t('Join Listro', 'Listroን ይቀላቀሉ')
+                          : s.t('Your shoes,\nbeautifully cared for.', 'ጫማዎችዎ\nበጥንቃቄ ይንከባከባሉ።'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 34,
@@ -211,8 +218,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 14),
                     Text(
                       _registering
-                          ? 'Create an account to request pickup and track every clean.'
-                          : 'Book a clean in moments. Follow every step to your doorstep.',
+                          ? s.t('Create an account to request pickup and track every clean.', 'መሰብሰብ ለመጠየቅ እና እያንዳንዱን ጽዳት ለመከታተል መለያ ይፍጠሩ።')
+                          : s.t('Book a clean in moments. Follow every step to your doorstep.', 'ጽዳት በጥቂት ጊዜ ይዘዙ። እያንዳንዱን እርምጃ እስከ ቤትዎ ድረስ ይከታተሉ።'),
                       style: const TextStyle(color: Color(0xFFAEBBD1), fontSize: 14, height: 1.5),
                     ),
                   ],
@@ -231,15 +238,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             Expanded(
                               child: TextFormField(
                                 controller: _firstName,
-                                decoration: const InputDecoration(labelText: 'First name'),
-                                validator: (value) => value == null || value.trim().isEmpty ? 'Required' : null,
+                                decoration: InputDecoration(labelText: s.t('First name','?????? ??')),
+                                validator: (value) => value == null || value.trim().isEmpty ? s.t('Required','??????') : null,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: TextFormField(
                                 controller: _lastName,
-                                decoration: const InputDecoration(labelText: 'Last name'),
+                                decoration: InputDecoration(labelText: s.t('Last name','???? ??')),
                               ),
                             ),
                           ],
@@ -248,16 +255,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextFormField(
                           controller: _phone,
                           keyboardType: TextInputType.phone,
-                          decoration: const InputDecoration(labelText: 'Phone number'),
-                          validator: (value) => value == null || value.trim().length < 9 ? 'Enter a valid phone' : null,
+                          decoration: InputDecoration(labelText: s.t('Phone number','??? ???')),
+                          validator: (value) => value == null || value.trim().length < 9 ? s.t('Enter a valid phone','????? ??? ??? ????') : null,
                         ),
                         const SizedBox(height: 14),
                       ],
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'Email address'),
-                        validator: (value) => value == null || !value.contains('@') ? 'Enter a valid email' : null,
+                        decoration: InputDecoration(labelText: s.t('Email address','????? ????')),
+                        validator: (value) => value == null || !value.contains('@') ? s.t('Enter a valid email','????? ???? ????') : null,
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
@@ -265,16 +272,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         obscureText: _obscure,
                         onChanged: _registering ? (_) => setState(() {}) : null,
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: s.t('Password','???? ??'),
                           suffixIcon: IconButton(
                             icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
                             onPressed: () => setState(() => _obscure = !_obscure),
                           ),
                         ),
                         validator: (value) {
-                          if (value == null || value.length < 8) return 'At least 8 characters';
+                          if (value == null || value.length < 8) return s.t('At least 8 characters','???? 8 ?????');
                           if (_registering && _passwordScore(value) < 4) {
-                            return 'Use upper, lower and a number';
+                            return s.t('Use upper, lower and a number','??? ??? ??? ?? ?? ??? ????');
                           }
                           return null;
                         },
@@ -287,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _confirmPassword,
                           obscureText: _confirmObscure,
                           decoration: InputDecoration(
-                            labelText: 'Confirm password',
+                            labelText: s.t('Confirm password','???? ?? ?????'),
                             suffixIcon: IconButton(
                               icon: Icon(_confirmObscure ? Icons.visibility : Icons.visibility_off),
                               onPressed: () => setState(() => _confirmObscure = !_confirmObscure),
@@ -354,7 +361,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 width: 20,
                                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                               )
-                            : Text(_registering ? 'Create account' : 'Sign in'),
+                            : Text(_registering ? s.t('Create account','??? ???') : s.t('Sign in','??')),
                       ),
                       const SizedBox(height: 16),
                       TextButton(
@@ -371,7 +378,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Demo customer (debug only)', style: TextStyle(fontWeight: FontWeight.w700)),
+                              Text(s.t('Demo customer (debug only)','???? ???? (???? ??)'), style: const TextStyle(fontWeight: FontWeight.w700)),
                               const SizedBox(height: 4),
                               Text(
                                 'customer@listro.test · Customer@123',
@@ -399,6 +406,7 @@ class _PasswordStrength extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final colors = Theme.of(context).colorScheme;
     final filled = score >= 5 ? 4 : score >= 4 ? 3 : score >= 2 ? 2 : score >= 1 ? 1 : 0;
     final color = score >= 5
@@ -409,19 +417,19 @@ class _PasswordStrength extends StatelessWidget {
                 ? AppColors.amber
                 : AppColors.rose;
     final label = score >= 5
-        ? 'Strong'
+        ? s.t('Strong', '????')
         : score >= 4
-            ? 'Good'
+            ? s.t('Good', '??')
             : score >= 2
-                ? 'Fair'
-                : 'Weak';
+                ? s.t('Fair', '?????')
+                : s.t('Weak', '???');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Text('Password strength', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            Text(s.t('Password strength','???? ?? ????'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
             const Spacer(),
             Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
           ],

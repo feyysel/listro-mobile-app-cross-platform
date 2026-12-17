@@ -3,30 +3,33 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
+import 'localization.dart';
 import 'theme.dart';
 
 enum NetworkStatus { good, weak, offline }
 
 extension NetworkStatusInfo on NetworkStatus {
   String get label {
+    final s = AppStrings.current;
     switch (this) {
       case NetworkStatus.good:
-        return 'Good connection';
+        return s.t('Good connection', 'ጥሩ ግንኙነት');
       case NetworkStatus.weak:
-        return 'Weak connection';
+        return s.t('Weak connection', 'ደካማ ግንኙነት');
       case NetworkStatus.offline:
-        return 'No internet connection';
+        return s.t('No internet connection', 'የኢንተርኔት ግንኙነት የለም');
     }
   }
 
   String get failureLabel {
+    final s = AppStrings.current;
     switch (this) {
       case NetworkStatus.good:
-        return 'Unable to sync';
+        return s.t('Unable to sync', 'ማመሳሰል አልተቻለም');
       case NetworkStatus.weak:
-        return 'Weak connection';
+        return s.t('Weak connection', 'ደካማ ግንኙነት');
       case NetworkStatus.offline:
-        return 'No internet connection';
+        return s.t('No internet connection', 'የኢንተርኔት ግንኙነት የለም');
     }
   }
 

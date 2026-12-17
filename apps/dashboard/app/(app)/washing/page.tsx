@@ -2,9 +2,10 @@
 
 import { CheckCircle2, Droplets, Play, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Skeleton, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
+import { Card, Empty, Skeleton, SkeletonRows, StatusBadge, Toast, dateTime, humanStatus } from '@/components/ui';
 import { api, asPage, patch, post, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
+import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
 import type { Page, Role, SessionUser, WashingTask } from '@/lib/types';
@@ -12,6 +13,7 @@ import type { Page, Role, SessionUser, WashingTask } from '@/lib/types';
 const tabs = ['ALL', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
 
 export default function WashingPage() {
+  const { t } = useI18n();
   const [tasks, setTasks] = useState<WashingTask[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
   const [page, setPage] = useState(1);
@@ -42,12 +44,12 @@ export default function WashingPage() {
         setTasks(next.items);
         setMeta(next.meta);
       } catch (error) {
-        notify(error instanceof Error ? error.message : 'Unable to load cleaning tasks', true);
+        notify(error instanceof Error ? error.message : t('Unable to load cleaning tasks'), true);
       } finally {
         if (initial) setLoading(false);
       }
     },
-    [isManager, notify, page, status],
+    [isManager, notify, page, status, t],
   );
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function WashingPage() {
       notify(message);
       await refresh();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Update failed', true);
+      notify(error instanceof Error ? error.message : t('Update failed'), true);
     } finally {
       markPending(taskId, false);
     }
@@ -105,10 +107,10 @@ export default function WashingPage() {
     markPending(taskId, true);
     try {
       await post(`/washing-tasks/${taskId}/assign`, { operatorId });
-      notify('Task assigned');
+      notify(t('Task assigned'));
       await refresh();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Assignment failed', true);
+      notify(error instanceof Error ? error.message : t('Assignment failed'), true);
     } finally {
       markPending(taskId, false);
     }
@@ -146,28 +148,28 @@ export default function WashingPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Cleaning floor</div>
-          <h1 className="title">Washing bench</h1>
-          <p className="subtitle">Assign, start and finish shoe care tasks with a complete audit trail.</p>
+          <div className="eyebrow">{t('Cleaning floor')}</div>
+          <h1 className="title">{t('Washing bench')}</h1>
+          <p className="subtitle">{t('Assign, start and finish shoe care tasks with a complete audit trail.')}</p>
         </div>
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-        <Card title="Queued" subtitle="Waiting for an operator">
+        <Card title={t('Queued')} subtitle={t('Waiting for an operator')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
             <div className="stat-value">{tasks.filter((task) => task.status === 'PENDING').length}</div>
           )}
         </Card>
-        <Card title="In progress" subtitle="Currently on the bench">
+        <Card title={t('In progress')} subtitle={t('Currently on the bench')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
             <div className="stat-value" style={{ color: 'var(--brand)' }}>{active}</div>
           )}
         </Card>
-        <Card title="Completed" subtitle="Ready for quality check">
+        <Card title={t('Completed')} subtitle={t('Ready for quality check')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
@@ -180,7 +182,7 @@ export default function WashingPage() {
         <div className="tabs">
           {tabs.map((tab) => (
             <button key={tab} className={`tab${status === tab ? ' active' : ''}`} onClick={() => { setStatus(tab); setPage(1); }}>
-              {tab === 'ALL' ? 'All tasks' : tab.replaceAll('_', ' ')}
+              {tab === 'ALL' ? t('All tasks') : humanStatus(tab)}
             </button>
           ))}
         </div>
@@ -189,44 +191,44 @@ export default function WashingPage() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Booking, shoe, customer or operator"
-            aria-label="Search cleaning queue"
+            placeholder={t('Booking, shoe, customer or operator')}
+            aria-label={t('Search cleaning queue')}
           />
         </div>
       </div>
 
-      <Card title="Cleaning queue" subtitle={isManager ? 'All tasks in your branch scope' : 'Tasks assigned to you'} bodyClassName="table-wrap">
+      <Card title={t('Cleaning queue')} subtitle={isManager ? t('All tasks in your branch scope') : t('Tasks assigned to you')} bodyClassName="table-wrap">
         {loading ? (
           <table>
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Shoe</th>
-                <th>Customer</th>
-                <th>Operator</th>
-                <th>Status</th>
-                <th className="cell-right">Created</th>
-                <th className="cell-right">Action</th>
+                <th>{t('Order')}</th>
+                <th>{t('Shoe')}</th>
+                <th>{t('Customer')}</th>
+                <th>{t('Operator')}</th>
+                <th>{t('Status')}</th>
+                <th className="cell-right">{t('Created')}</th>
+                <th className="cell-right">{t('Action')}</th>
               </tr>
             </thead>
             <SkeletonRows rows={7} columns={7} />
           </table>
         ) : visible.length === 0 ? (
           <Empty
-            title="Queue is clear"
-            message={query ? `No cleaning tasks match "${search.trim()}".` : 'No cleaning tasks match this filter.'}
+            title={t('Queue is clear')}
+            message={query ? t('No cleaning tasks match "{search}".', { search: search.trim() }) : t('No cleaning tasks match this filter.')}
           />
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Shoe</th>
-                <th>Customer</th>
-                <th>Operator</th>
-                <th>Status</th>
-                <th className="cell-right">Created</th>
-                <th className="cell-right">Action</th>
+                <th>{t('Order')}</th>
+                <th>{t('Shoe')}</th>
+                <th>{t('Customer')}</th>
+                <th>{t('Operator')}</th>
+                <th>{t('Status')}</th>
+                <th className="cell-right">{t('Created')}</th>
+                <th className="cell-right">{t('Action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -235,11 +237,11 @@ export default function WashingPage() {
                   <td className="cell-strong">{task.order.bookingCode}</td>
                   <td>
                     <div className="cell-strong">{task.orderItem.serviceName}</div>
-                    <div className="cell-muted">{task.orderItem.shoeBrand ?? 'Unbranded'} · {task.orderItem.shoeCategory}</div>
+                    <div className="cell-muted">{task.orderItem.shoeBrand ?? t('Unbranded')} · {task.orderItem.shoeCategory}</div>
                   </td>
                   <td>{task.order.customer?.user ? `${task.order.customer.user.firstName} ${task.order.customer.user.lastName ?? ''}`.trim() : '—'}</td>
                   <td className="cell-muted">
-                    {task.operator?.user ? `${task.operator.user.firstName} ${task.operator.user.lastName ?? ''}`.trim() : 'Unassigned'}
+                    {task.operator?.user ? `${task.operator.user.firstName} ${task.operator.user.lastName ?? ''}`.trim() : t('Unassigned')}
                   </td>
                   <td><StatusBadge status={task.status} /></td>
                   <td className="cell-right cell-muted">{dateTime(task.createdAt)}</td>
@@ -254,7 +256,7 @@ export default function WashingPage() {
                               value={assignments[task.id] ?? ''}
                               onChange={(event) => setAssignments((current) => ({ ...current, [task.id]: event.target.value }))}
                             >
-                              <option value="">Operator</option>
+                              <option value="">{t('Operator')}</option>
                               {operators.map((operator) => (
                                 <option key={operator.id} value={operator.id}>{operator.name}</option>
                               ))}
@@ -265,12 +267,12 @@ export default function WashingPage() {
                               onClick={() => void assign(task.id)}
                             >
                               {pending[task.id] ? <span className="spinner spinner-sm" /> : null}
-                              Assign
+                              {t('Assign')}
                             </button>
                           </>
                         ) : (
                           <span className="cell-muted" style={{ fontSize: 12 }}>
-                            Waiting for center handoff
+                            {t('Waiting for center handoff')}
                           </span>
                         )
                       ) : null}
@@ -278,20 +280,20 @@ export default function WashingPage() {
                         <button
                           className="btn btn-primary btn-sm"
                           disabled={Boolean(pending[task.id])}
-                          onClick={() => void update(task.id, 'IN_PROGRESS', 'Task started')}
+                          onClick={() => void update(task.id, 'IN_PROGRESS', t('Task started'))}
                         >
                           {pending[task.id] ? <span className="spinner spinner-sm" /> : <Play size={14} />}
-                          Start
+                          {t('Start')}
                         </button>
                       ) : null}
                       {task.status === 'IN_PROGRESS' ? (
                         <button
                           className="btn btn-primary btn-sm"
                           disabled={Boolean(pending[task.id])}
-                          onClick={() => void update(task.id, 'COMPLETED', 'Task completed')}
+                          onClick={() => void update(task.id, 'COMPLETED', t('Task completed'))}
                         >
                           {pending[task.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
-                          Finish
+                          {t('Finish')}
                         </button>
                       ) : null}
                     </div>
@@ -303,10 +305,10 @@ export default function WashingPage() {
         )}
       </Card>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
-        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} tasks</span>
+        <span className="cell-muted">{t('Page {page} of {pages} · {total} tasks', { page: meta.page, pages: Math.max(meta.pages, 1), total: meta.total })}</span>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
-          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>{t('Previous')}</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>{t('Next')}</button>
         </div>
       </div>
       {toast ? <Toast {...toast} /> : null}

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../roles.dart';
@@ -153,12 +154,12 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   Future<void> _setStatus(WashingTaskModel task, String status) async {
     if (_pending.contains(task.id)) return;
     setState(() => _pending.add(task.id));
-    final message = status == 'IN_PROGRESS' ? 'Cleaning started' : 'Task completed';
+    final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started','??? ?????') : AppStrings.of(context).t('Task completed','??? ?????');
     try {
       await ApiClient.instance.updateTaskStatus(
         task.id,
         status,
-        notes: status == 'IN_PROGRESS' ? 'Cleaning started' : 'Cleaning completed',
+        notes: status == 'IN_PROGRESS' ? 'Cleaning started' : 'Cleaning completed', // server note
       );
       await _load();
       _showMessage(message);
@@ -176,7 +177,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
     try {
       await ApiClient.instance.markOrderReady(orderId);
       await _load();
-      _showMessage('Delivery has been notified that cleaning is complete');
+      _showMessage(AppStrings.of(context).t('Delivery has been notified that cleaning is complete','??? ???????? ??????? ?????'));
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     } finally {
@@ -242,10 +243,10 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? 'operator'}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('operator','????')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        const Text('Cleaning overview',
+                        Text(AppStrings.of(context).t('Cleaning overview', '???? ????? ???'),
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
@@ -286,17 +287,17 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             ),
                           ),
                         ),
-                        const SectionHeader(title: 'Assigned shoes'),
+                        SectionHeader(title: AppStrings.of(context).t('Assigned shoes', '????? ????')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _TaskSkeleton()
                         else if (active.isEmpty)
-                          const GlassCard(
+                          GlassCard(
                             child: Padding(
-                              padding: EdgeInsets.all(22),
-                              child: Text('No cleaning tasks assigned right now.',
+                              padding: const EdgeInsets.all(22),
+                              child: Text(AppStrings.of(context).t('No cleaning tasks assigned right now.', '??? ????? ???? ?? ????'),
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                             ),
                           )
                         else
@@ -311,11 +312,11 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMoreActive,
                             onPressed: _loadMoreActive,
-                            label: 'Load more active tasks',
+                            label: AppStrings.of(context).t('Load more active tasks', '???? ?? ???? ???'),
                           ),
                         if (!loading && canMarkReady.isNotEmpty) ...[
                           const SizedBox(height: 22),
-                          const SectionHeader(title: 'Ready to dispatch'),
+                          SectionHeader(title: AppStrings.of(context).t('Ready to dispatch', '?????? ???')),
                           const SizedBox(height: 10),
                           for (final orderId in canMarkReady)
                             GlassCard(
@@ -330,8 +331,8 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                       style: const TextStyle(fontWeight: FontWeight.w800),
                                     ),
                                     const SizedBox(height: 6),
-                                    const Text(
-                                      'All shoes are clean. Marking ready notifies the delivery partner automatically.',
+                                    Text(
+                                      AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.','??? ???? ?????? ??? ?? ???? ???? ??????? ???-?? ??????'),
                                       style: TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
                                     ),
                                     const SizedBox(height: 12),
@@ -349,7 +350,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                               ),
                                             )
                                           : const Icon(Icons.check_circle_outline),
-                                      label: const Text('Mark cleaning complete'),
+                                      label: Text(AppStrings.of(context).t('Mark cleaning complete', '???? ???????? ???? ????')),
                                     ),
                                   ],
                                 ),
@@ -358,7 +359,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                         ],
                         if (!loading) ...[
                           const SizedBox(height: 22),
-                          const SectionHeader(title: 'Finished'),
+                          SectionHeader(title: AppStrings.of(context).t('Finished', '??????')),
                           const SizedBox(height: 10),
                           for (final task in completed)
                             _TaskCard(task: task, busy: false, onStart: null, onComplete: null),
@@ -366,7 +367,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             LoadMoreButton(
                               loading: _loadingMoreCompleted,
                               onPressed: _loadMoreCompleted,
-                              label: 'Load more tasks',
+                              label: AppStrings.of(context).t('Load more tasks', '???? ???? ???'),
                             ),
                         ],
                       ],
@@ -440,7 +441,7 @@ class _TaskCard extends StatelessWidget {
                                 width: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Text('Start cleaning'),
+                            : Text(AppStrings.of(context).t('Start cleaning', '??? ???')),
                       ),
                     ),
                   if (canStart && canComplete) const SizedBox(width: 10),
@@ -457,7 +458,7 @@ class _TaskCard extends StatelessWidget {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Finish task'),
+                            : Text(AppStrings.of(context).t('Finish task', '???? ???')),
                       ),
                     ),
                 ],
@@ -470,7 +471,7 @@ class _TaskCard extends StatelessWidget {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: task.orderId)),
                 ),
-                child: const Text('View order'),
+                child: Text(AppStrings.of(context).t('View order', '???? ?????')),
               ),
             ),
           ],

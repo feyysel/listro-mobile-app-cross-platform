@@ -6,6 +6,7 @@ import { OrderDrawer } from '@/components/OrderDrawer';
 import { Card, dateTime, Empty, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
+import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
 
@@ -23,6 +24,7 @@ const statusTabs = [
 ];
 
 export default function OrdersPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<PageType<OrderSummary> | null>(null);
   const [status, setStatus] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -52,11 +54,11 @@ export default function OrdersPage() {
     try {
       setData(await api<PageType<OrderSummary>>(`/orders?${params.toString()}`));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load orders', true);
+      notify(error instanceof Error ? error.message : t('Unable to load orders'), true);
     } finally {
       setLoading(false);
     }
-  }, [page, search, status, notify]);
+  }, [page, search, status, notify, t]);
 
   useEffect(() => {
     void refresh();
@@ -69,12 +71,12 @@ export default function OrdersPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Order control center</div>
-          <h1 className="title">Orders</h1>
-          <p className="subtitle">Live orders only. Completed orders are in History.</p>
+          <div className="eyebrow">{t('Order control center')}</div>
+          <h1 className="title">{t('Orders')}</h1>
+          <p className="subtitle">{t('Live orders only. Completed orders are in History.')}</p>
         </div>
         <div className="header-actions">
-          <span className="badge blue">{data?.meta.total ?? 0} total orders</span>
+          <span className="badge blue">{t('{count} total orders', { count: data?.meta.total ?? 0 })}</span>
         </div>
       </div>
 
@@ -89,7 +91,7 @@ export default function OrdersPage() {
                 setPage(1);
               }}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -101,41 +103,41 @@ export default function OrdersPage() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Booking code or customer"
+            placeholder={t('Booking code or customer')}
           />
         </div>
       </div>
 
-      <Card title="Order queue" subtitle="Click a row to inspect and act" bodyClassName="table-wrap">
+      <Card title={t('Order queue')} subtitle={t('Click a row to inspect and act')} bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>
               <tr>
-                <th>Booking</th>
-                <th>Customer</th>
-                <th>Branch</th>
-                <th>Items</th>
-                <th>Status</th>
-                <th className="cell-right">Total</th>
-                <th className="cell-right">Placed</th>
+                <th>{t('Booking')}</th>
+                <th>{t('Customer')}</th>
+                <th>{t('Branch')}</th>
+                <th>{t('Items')}</th>
+                <th>{t('Status')}</th>
+                <th className="cell-right">{t('Total')}</th>
+                <th className="cell-right">{t('Placed')}</th>
               </tr>
             </thead>
             <SkeletonRows rows={8} columns={7} />
           </table>
         ) : !data || data.items.length === 0 ? (
-          <Empty title="No matching orders" message="Try a different status or search term." />
+          <Empty title={t('No matching orders')} message={t('Try a different status or search term.')} />
         ) : (
           <>
             <table>
               <thead>
                 <tr>
-                  <th>Booking</th>
-                  <th>Customer</th>
-                  <th>Branch</th>
-                  <th>Items</th>
-                  <th>Status</th>
-                  <th className="cell-right">Total</th>
-                  <th className="cell-right">Placed</th>
+                  <th>{t('Booking')}</th>
+                  <th>{t('Customer')}</th>
+                  <th>{t('Branch')}</th>
+                  <th>{t('Items')}</th>
+                  <th>{t('Status')}</th>
+                  <th className="cell-right">{t('Total')}</th>
+                  <th className="cell-right">{t('Placed')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -157,18 +159,18 @@ export default function OrdersPage() {
             </table>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
               <span className="cell-muted">
-                Page {data.meta.page} of {Math.max(data.meta.pages, 1)} · {data.meta.total} orders
+                {t('Page {page} of {pages} · {total} orders', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-                  <ChevronLeft size={15} /> Previous
+                  <ChevronLeft size={15} /> {t('Previous')}
                 </button>
                 <button
                   className="btn btn-secondary btn-sm"
                   disabled={page >= data.meta.pages}
                   onClick={() => setPage((value) => value + 1)}
                 >
-                  Next <ChevronRight size={15} />
+                  {t('Next')} <ChevronRight size={15} />
                 </button>
               </div>
             </div>

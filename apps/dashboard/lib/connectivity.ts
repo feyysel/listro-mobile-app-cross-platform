@@ -8,6 +8,7 @@ export interface ConnectionSnapshot {
 
 export const CONNECTION_TOAST_EVENT = 'listro:toast';
 
+import { tCurrent } from './i18n/core';
 import { API_BASE } from './config';
 
 const HEALTH_URL = `${API_BASE}/health`;
@@ -147,7 +148,7 @@ export async function runSyncFeedback(
     window.dispatchEvent(
       new CustomEvent(CONNECTION_TOAST_EVENT, {
         detail: {
-          message: success ? 'Account synced' : 'Sync failed',
+          message: success ? tCurrent('Account synced') : tCurrent('Sync failed'),
           error: !success,
         },
       }),

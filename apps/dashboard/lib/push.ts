@@ -1,6 +1,7 @@
 'use client';
 
 import { api, getToken, post } from './api';
+import { tCurrent } from './i18n/core';
 
 export type PushPermission = 'unsupported' | 'default' | 'granted' | 'denied';
 
@@ -54,7 +55,7 @@ export async function enablePushNotifications(): Promise<PushPermission> {
 
   const { publicKey } = await api<{ publicKey: string | null }>('/push/public-key');
   if (!publicKey) {
-    throw new Error('Push notifications are not configured on the server yet.');
+    throw new Error(tCurrent('Push notifications are not configured on the server yet.'));
   }
   const serverKey = urlBase64ToUint8Array(publicKey);
 

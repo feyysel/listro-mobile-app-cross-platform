@@ -295,6 +295,7 @@ class ConnectionIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final service = ConnectivityService.instance;
     return ValueListenableBuilder<NetworkStatus>(
       valueListenable: service.status,
@@ -302,7 +303,7 @@ class ConnectionIndicator extends StatelessWidget {
         final latency = service.latency.value;
         final detail = latency == null ? status.label : '${status.label} · $latency ms';
         return Tooltip(
-          message: '$detail\nTap to check the connection',
+          message: '$detail\n${s.t('Tap to check the connection', 'ግንኙነቱን ለመፈተሽ ነካ ያድርጉ')}',
           child: InkWell(
             onTap: () => service.check(force: true),
             borderRadius: BorderRadius.circular(999),
@@ -356,12 +357,15 @@ Future<void> refreshWithFeedback(
       : await service.check(force: true);
   final success = failure == null && status == NetworkStatus.good;
   if (!context.mounted) return;
+  final s = AppStrings.of(context);
   final messenger = ScaffoldMessenger.of(context);
   messenger.hideCurrentSnackBar();
   messenger.showSnackBar(
     SnackBar(
       content: Text(
-        success ? 'Account synced' : 'Sync failed · ${status.failureLabel}',
+        success
+            ? s.t('Account synced', 'መለያ ተመሳስሏል')
+            : '${s.t('Sync failed', 'ማመሳሰል አልተሳካም')} · ${status.failureLabel}',
       ),
       backgroundColor: success ? AppColors.green : AppColors.rose,
       behavior: SnackBarBehavior.floating,
@@ -398,7 +402,7 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = status.replaceAll('_', ' ').toLowerCase();
+    final label = AppStrings.of(context).statusLabel(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -406,7 +410,7 @@ class StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        label[0].toUpperCase() + label.substring(1),
+        label,
         style: TextStyle(color: _color, fontSize: 11, fontWeight: FontWeight.w700),
       ),
     );
@@ -453,6 +457,7 @@ class LiveOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final colors = Theme.of(context).colorScheme;
     return GlassCard(
       margin: const EdgeInsets.only(bottom: 18),
@@ -487,7 +492,10 @@ class LiveOrderCard extends StatelessWidget {
                   ),
                 ),
                 if (onSeeAll != null)
-                  TextButton(onPressed: onSeeAll, child: const Text('See all')),
+                  TextButton(
+                    onPressed: onSeeAll,
+                    child: Text(s.t('See all', 'ሁሉንም ተመልከት')),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -505,7 +513,10 @@ class LiveOrderCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'No live orders need attention right now.',
+                  s.t(
+                    'No live orders need attention right now.',
+                    'አሁን ትኩረት የሚፈልግ ቀጥታ ትዕዛዝ የለም።',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: colors.onSurface.withValues(alpha: 0.6), fontSize: 12),
                 ),
@@ -678,10 +689,13 @@ class SectionHeader extends StatelessWidget {
 }
 
 Future<void> callPhoneNumber(BuildContext context, String phone) async {
+  final s = AppStrings.of(context);
   final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
   if (cleaned.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No phone number available')),
+      SnackBar(
+        content: Text(s.t('No phone number available', 'የስልክ ቁጥር የለም')),
+      ),
     );
     return;
   }
@@ -691,7 +705,14 @@ Future<void> callPhoneNumber(BuildContext context, String phone) async {
   );
   if (opened || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Unable to start a call on this device')),
+    SnackBar(
+      content: Text(
+        s.t(
+          'Unable to start a call on this device',
+          'በዚህ መሣሪያ ላይ ጥሪ መጀመር አልተቻለም',
+        ),
+      ),
+    ),
   );
 }
 
@@ -709,7 +730,14 @@ class SupportContactCard extends StatelessWidget {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (opened || !context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Unable to open $uri')),
+      SnackBar(
+        content: Text(
+          AppStrings.of(context).t(
+            'Unable to open $uri',
+            'መክፈት አልተቻለም $uri',
+          ),
+        ),
+      ),
     );
   }
 
@@ -877,31 +905,39 @@ class InlineError extends StatelessWidget {
                 style: const TextStyle(color: AppColors.rose, fontSize: 11, height: 1.3),
               ),
             ),
-            TextButton(onPressed: onRetry, child: const Text('Retry')),
+            TextButton(
+              onPressed: onRetry,
+              child: Text(
+                AppStrings.of(context).t('Retry', 'እንደገና ሞክር'),
+              ),
+            ),
           ],
         ),
       );
 }
 
 String money(double value, {String currency = 'ETB'}) {
+  final s = AppStrings.current;
   final formatter = NumberFormat('#,##0', 'en_US');
-  return '$currency ${formatter.format(value)}';
+  final prefix = currency == 'ETB' && s.isAmharic ? 'ብር' : currency;
+  return '$prefix ${formatter.format(value)}';
 }
 
 class LoadMoreButton extends StatelessWidget {
   final bool loading;
   final VoidCallback onPressed;
-  final String label;
+  final String? label;
 
   const LoadMoreButton({
     super.key,
     required this.loading,
     required this.onPressed,
-    this.label = 'Load more',
+    this.label,
   });
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: OutlinedButton(
@@ -916,19 +952,23 @@ class LoadMoreButton extends StatelessWidget {
                 width: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            : Text(
+                label ?? s.t('Load more', 'ተጨማሪ አሳይ'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
       ),
     );
   }
 }
 
 String shortDate(DateTime value) {
-  return DateFormat('d MMM · HH:mm').format(value);
+  return formatAppDate(value);
 }
 
 String greeting() {
+  final s = AppStrings.current;
   final hour = DateTime.now().hour;
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return s.t('Good morning', 'እንደ ማለዳዎ ደህና');
+  if (hour < 17) return s.t('Good afternoon', 'እንደ ቀኑዎ ደህና');
+  return s.t('Good evening', 'እንደ ምሽትዎ ደህና');
 }

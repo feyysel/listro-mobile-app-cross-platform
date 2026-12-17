@@ -1,5 +1,6 @@
 import { clearSelectedBranch, getSelectedBranchId } from './branch';
 import { reportApiFailure, reportApiResponse } from './connectivity';
+import { localizeError, tCurrent } from './i18n/core';
 import { API_BASE } from './config';
 
 export { API_BASE } from './config';
@@ -202,11 +203,12 @@ async function readPayload(response: Response): Promise<unknown> {
 function failureMessage(payload: unknown, status: number): string {
   if (typeof payload === 'object' && payload !== null && 'message' in payload) {
     const message = (payload as { message: unknown }).message;
-    return Array.isArray(message)
+    const raw = Array.isArray(message)
       ? message.join(', ')
       : String(message);
+    return localizeError(raw);
   }
-  return `Request failed with status ${status}`;
+  return tCurrent('Request failed with status {status}', { status });
 }
 
 const inflightGets = new Map<string, Promise<unknown>>();
@@ -253,7 +255,7 @@ async function performRequest<T>(
     } catch {
       reportApiFailure();
       throw new ApiError(
-        'No internet connection. Check your connection and try again.',
+        tCurrent('No internet connection. Check your connection and try again.'),
         0,
       );
     }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../roles.dart';
@@ -293,7 +294,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final isDelivery = _isDelivery;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDelivery ? 'Task history' : 'Order history'),
+        title: Text(isDelivery ? AppStrings.of(context).t('Task history','??? ???') : AppStrings.of(context).t('Order history','????? ???')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -310,7 +311,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: isDelivery ? 'Search completed tasks' : 'Search orders or customers',
+                    hintText: isDelivery ? AppStrings.of(context).t('Search completed tasks','?????? ????? ???') : AppStrings.of(context).t('Search orders or customers','?????? ??? ?????? ???'),
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
@@ -328,7 +329,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         onPressed: () => _pickDate(isFrom: true),
                         icon: const Icon(Icons.event_rounded, size: 16),
                         label: Text(
-                          _from == null ? 'From date' : shortDate(_from!),
+                          _from == null ? AppStrings.of(context).t('From date','? ??') : formatAppDate(_from!, pattern: 'd MMM yyyy'),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -339,14 +340,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         onPressed: () => _pickDate(isFrom: false),
                         icon: const Icon(Icons.event_available_rounded, size: 16),
                         label: Text(
-                          _to == null ? 'To date' : shortDate(_to!),
+                          _to == null ? AppStrings.of(context).t('To date','??? ??') : formatAppDate(_to!, pattern: 'd MMM yyyy'),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
                     if (_from != null || _to != null)
                       IconButton(
-                        tooltip: 'Clear dates',
+                        tooltip: AppStrings.of(context).t('Clear dates','???? ???'),
                         onPressed: _clearDates,
                         icon: const Icon(Icons.close_rounded, size: 18),
                       ),
@@ -360,16 +361,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         key: ValueKey('history-status-$_status'),
                         initialValue: _status,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Status',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: InputDecoration(
+                          labelText: AppStrings.of(context).t('Status','???'),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
                         items: [
                           for (final option in _statusOptions)
                             DropdownMenuItem(
                               value: option,
                               child: Text(
-                                option == 'ALL' ? 'All history statuses' : option.replaceAll('_', ' '),
+                                option == 'ALL' ? AppStrings.of(context).t('All history statuses','??? ???? ?????') : AppStrings.of(context).statusLabel(option),
                               ),
                             ),
                         ],
@@ -378,7 +379,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                     if (_filtersActive) ...[
                       const SizedBox(width: 8),
-                      TextButton(onPressed: _resetFilters, child: const Text('Reset')),
+                      TextButton(onPressed: _resetFilters, child: Text(AppStrings.of(context).t('Reset','??? ?????'))),
                     ],
                   ],
                 ),
@@ -420,17 +421,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 const SizedBox(height: 12),
                                 Text(
                                   _filtersActive || _searchController.text.trim().isNotEmpty
-                                      ? 'No matching history'
-                                      : (isDelivery ? 'No completed tasks yet' : 'No completed orders yet'),
+                                      ? AppStrings.of(context).t('No matching history','????? ??? ???')
+                                      : (isDelivery ? AppStrings.of(context).t('No completed tasks yet','?? ?????? ?? ???') : AppStrings.of(context).t('No completed orders yet','?? ?????? ???? ???')),
                                   style: const TextStyle(fontWeight: FontWeight.w800),
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   _filtersActive || _searchController.text.trim().isNotEmpty
-                                      ? 'Try a different date range, status, or search.'
+                                      ? AppStrings.of(context).t('Try a different date range, status, or search.','???? ??? ???? ??? ??? ??? ?????')
                                       : (isDelivery
-                                          ? 'Completed pickups and return deliveries will appear here.'
-                                          : 'Delivered orders will appear here with their payments.'),
+                                          ? AppStrings.of(context).t('Completed pickups and return deliveries will appear here.','?????? ?????? ?? ????? ??? ?????')
+                                          : AppStrings.of(context).t('Delivered orders will appear here with their payments.','???? ????? ???????? ?? ??? ?????')),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                                 ),

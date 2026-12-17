@@ -4,6 +4,7 @@ import { Building2, Pencil, Plus, Power } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, StatusBadge, Toast } from '@/components/ui';
 import { api, asPage, patch, post, qs } from '@/lib/api';
+import { enumLabel, useI18n } from '@/lib/i18n';
 import { useStoredUser } from '@/lib/session';
 import type { Page, SessionUser } from '@/lib/types';
 
@@ -52,6 +53,7 @@ const emptyForm: BranchForm = {
 };
 
 export default function BranchesPage() {
+  const { t, lang } = useI18n();
   const user = useStoredUser<SessionUser>();
   const [branches, setBranches] = useState<BranchApiItem[]>([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
@@ -77,11 +79,11 @@ export default function BranchesPage() {
       setBranches(next.items);
       setMeta(next.meta);
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load branches', true);
+      notify(error instanceof Error ? error.message : t('Unable to load branches'), true);
     } finally {
       setLoading(false);
     }
-  }, [notify, page]);
+  }, [notify, page, t]);
 
   useEffect(() => {
     void load();
@@ -131,11 +133,11 @@ export default function BranchesPage() {
     const latitude = form.latitude.trim() ? Number(form.latitude) : null;
     const longitude = form.longitude.trim() ? Number(form.longitude) : null;
     if (latitude !== null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) {
-      notify('Latitude must be between -90 and 90', true);
+      notify(t('Latitude must be between -90 and 90'), true);
       return;
     }
     if (longitude !== null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180)) {
-      notify('Longitude must be between -180 and 180', true);
+      notify(t('Longitude must be between -180 and 180'), true);
       return;
     }
 
@@ -156,15 +158,15 @@ export default function BranchesPage() {
       };
       if (editingId) {
         await patch(`/branches/${editingId}`, payload);
-        notify(`${payload.name} updated`);
+        notify(t('{name} updated', { name: payload.name }));
       } else {
         await post('/branches', payload);
-        notify(`${payload.name} created`);
+        notify(t('{name} created', { name: payload.name }));
       }
       closeForm();
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to save branch', true);
+      notify(error instanceof Error ? error.message : t('Unable to save branch'), true);
     } finally {
       setSaving(false);
     }
@@ -176,10 +178,10 @@ export default function BranchesPage() {
     markPending(branch.id, true);
     try {
       await patch(`/branches/${branch.id}`, { status: next });
-      notify(`${branch.name} is now ${next.toLowerCase()}`);
+      notify(t('{name} is now {status}', { name: branch.name, status: enumLabel(next, lang) }));
       await load();
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to update branch', true);
+      notify(error instanceof Error ? error.message : t('Unable to update branch'), true);
     } finally {
       markPending(branch.id, false);
     }
@@ -187,10 +189,10 @@ export default function BranchesPage() {
 
   if (user && user.role !== 'ADMIN') {
     return (
-      <Card title="Admins only" subtitle="Branch management">
+      <Card title={t('Admins only')} subtitle={t('Branch management')}>
         <Empty
-          title="You do not have access"
-          message="Only an administrator can create and manage branches."
+          title={t('You do not have access')}
+          message={t('Only an administrator can create and manage branches.')}
         />
       </Card>
     );
@@ -200,29 +202,29 @@ export default function BranchesPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Network</div>
-          <h1 className="title">Branches</h1>
-          <p className="subtitle">Create cleaning centers, keep contact details current and control availability.</p>
+          <div className="eyebrow">{t('Network')}</div>
+          <h1 className="title">{t('Branches')}</h1>
+          <p className="subtitle">{t('Create cleaning centers, keep contact details current and control availability.')}</p>
         </div>
         <button className="btn btn-primary" onClick={openCreate}>
-          <Plus size={16} /> Add branch
+          <Plus size={16} /> {t('Add branch')}
         </button>
       </div>
 
       {showForm ? (
         <Card
-          title={editingId ? 'Edit branch' : 'New branch'}
-          subtitle="Customers, orders and team accounts are grouped by branch."
+          title={editingId ? t('Edit branch') : t('New branch')}
+          subtitle={t('Customers, orders and team accounts are grouped by branch.')}
           action={
             <button className="link-button" onClick={closeForm} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </button>
           }
         >
           <form onSubmit={saveBranch}>
             <div className="grid three">
               <div className="field">
-                <label htmlFor="branch-name">Branch name</label>
+                <label htmlFor="branch-name">{t('Branch name')}</label>
                 <input
                   id="branch-name"
                   value={form.name}
@@ -232,7 +234,7 @@ export default function BranchesPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-code">Branch code</label>
+                <label htmlFor="branch-code">{t('Branch code')}</label>
                 <input
                   id="branch-code"
                   value={form.code}
@@ -242,42 +244,42 @@ export default function BranchesPage() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-status">Status</label>
+                <label htmlFor="branch-status">{t('Status')}</label>
                 <select
                   id="branch-status"
                   value={form.status}
                   onChange={(event) => setForm({ ...form, status: event.target.value })}
                 >
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
+                  <option value="ACTIVE">{t('Active')}</option>
+                  <option value="INACTIVE">{t('Inactive')}</option>
                 </select>
               </div>
             </div>
             <div className="grid three">
               <div className="field">
-                <label htmlFor="branch-phone">Phone</label>
+                <label htmlFor="branch-phone">{t('Phone')}</label>
                 <input
                   id="branch-phone"
                   type="tel"
                   value={form.phone}
                   onChange={(event) => setForm({ ...form, phone: event.target.value })}
                   maxLength={30}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-email">Email</label>
+                <label htmlFor="branch-email">{t('Email')}</label>
                 <input
                   id="branch-email"
                   type="email"
                   value={form.email}
                   onChange={(event) => setForm({ ...form, email: event.target.value })}
                   maxLength={180}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-city">City</label>
+                <label htmlFor="branch-city">{t('City')}</label>
                 <input
                   id="branch-city"
                   value={form.city}
@@ -289,27 +291,27 @@ export default function BranchesPage() {
             </div>
             <div className="grid three">
               <div className="field">
-                <label htmlFor="branch-subcity">Sub-city</label>
+                <label htmlFor="branch-subcity">{t('Sub-city')}</label>
                 <input
                   id="branch-subcity"
                   value={form.subCity}
                   onChange={(event) => setForm({ ...form, subCity: event.target.value })}
                   maxLength={80}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-woreda">Woreda</label>
+                <label htmlFor="branch-woreda">{t('Woreda')}</label>
                 <input
                   id="branch-woreda"
                   value={form.woreda}
                   onChange={(event) => setForm({ ...form, woreda: event.target.value })}
                   maxLength={80}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-address">Address</label>
+                <label htmlFor="branch-address">{t('Address')}</label>
                 <input
                   id="branch-address"
                   value={form.address}
@@ -321,7 +323,7 @@ export default function BranchesPage() {
             </div>
             <div className="grid two">
               <div className="field">
-                <label htmlFor="branch-latitude">Latitude</label>
+                <label htmlFor="branch-latitude">{t('Latitude')}</label>
                 <input
                   id="branch-latitude"
                   type="number"
@@ -330,11 +332,11 @@ export default function BranchesPage() {
                   max="90"
                   value={form.latitude}
                   onChange={(event) => setForm({ ...form, latitude: event.target.value })}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
               <div className="field">
-                <label htmlFor="branch-longitude">Longitude</label>
+                <label htmlFor="branch-longitude">{t('Longitude')}</label>
                 <input
                   id="branch-longitude"
                   type="number"
@@ -343,31 +345,31 @@ export default function BranchesPage() {
                   max="180"
                   value={form.longitude}
                   onChange={(event) => setForm({ ...form, longitude: event.target.value })}
-                  placeholder="Optional"
+                  placeholder={t('Optional')}
                 />
               </div>
             </div>
             <button className="btn btn-primary" disabled={saving}>
               {saving ? <span className="spinner spinner-sm" /> : <Building2 size={16} />}
-              {saving ? 'Saving...' : editingId ? 'Save changes' : 'Create branch'}
+              {saving ? t('Saving...') : editingId ? t('Save changes') : t('Create branch')}
             </button>
           </form>
         </Card>
       ) : null}
 
       <div style={{ marginTop: showForm ? 18 : 0 }}>
-        <Card title="Cleaning centers" subtitle="Inactive branches stay in history but stop new branch work." bodyClassName="table-wrap">
+        <Card title={t('Cleaning centers')} subtitle={t('Inactive branches stay in history but stop new branch work.')} bodyClassName="table-wrap">
           {loading ? (
             <table>
               <thead>
                 <tr>
-                  <th>Branch</th>
-                  <th>Location</th>
-                  <th>Contact</th>
-                  <th className="cell-right">Team</th>
-                  <th className="cell-right">Orders</th>
-                  <th>Status</th>
-                  <th className="cell-right">Actions</th>
+                  <th>{t('Branch')}</th>
+                  <th>{t('Location')}</th>
+                  <th>{t('Contact')}</th>
+                  <th className="cell-right">{t('Team')}</th>
+                  <th className="cell-right">{t('Orders')}</th>
+                  <th>{t('Status')}</th>
+                  <th className="cell-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -385,18 +387,18 @@ export default function BranchesPage() {
               </tbody>
             </table>
           ) : branches.length === 0 ? (
-            <Empty title="No branches yet" message="Create your first cleaning center." />
+            <Empty title={t('No branches yet')} message={t('Create your first cleaning center.')} />
           ) : (
             <table>
               <thead>
                 <tr>
-                  <th>Branch</th>
-                  <th>Location</th>
-                  <th>Contact</th>
-                  <th className="cell-right">Team</th>
-                  <th className="cell-right">Orders</th>
-                  <th>Status</th>
-                  <th className="cell-right">Actions</th>
+                  <th>{t('Branch')}</th>
+                  <th>{t('Location')}</th>
+                  <th>{t('Contact')}</th>
+                  <th className="cell-right">{t('Team')}</th>
+                  <th className="cell-right">{t('Orders')}</th>
+                  <th>{t('Status')}</th>
+                  <th className="cell-right">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -422,7 +424,7 @@ export default function BranchesPage() {
                     <td>
                       <div className="drawer-actions" style={{ justifyContent: 'flex-end' }}>
                         <button className="btn btn-secondary btn-sm" onClick={() => openEdit(branch)}>
-                          <Pencil size={14} /> Edit
+                          <Pencil size={14} /> {t('Edit')}
                         </button>
                         <button
                           className={`btn btn-sm ${branch.status === 'ACTIVE' ? 'btn-danger' : 'btn-primary'}`}
@@ -430,7 +432,7 @@ export default function BranchesPage() {
                           onClick={() => void toggleStatus(branch)}
                         >
                           {pending[branch.id] ? <span className="spinner spinner-sm" /> : <Power size={14} />}
-                          {branch.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                          {branch.status === 'ACTIVE' ? t('Deactivate') : t('Activate')}
                         </button>
                       </div>
                     </td>
@@ -442,10 +444,10 @@ export default function BranchesPage() {
         </Card>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
-        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} total</span>
+        <span className="cell-muted">{t('Page {page} of {pages} · {total} total', { page: meta.page, pages: Math.max(meta.pages, 1), total: meta.total })}</span>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
-          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>{t('Previous')}</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>{t('Next')}</button>
         </div>
       </div>
       {toast ? <Toast {...toast} /> : null}

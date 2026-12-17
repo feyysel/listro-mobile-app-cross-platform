@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../roles.dart';
@@ -217,17 +218,17 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel this order?'),
-        content: Text('Order ${order.bookingCode} will be cancelled and the customer notified.'),
+        title: Text(AppStrings.of(context).t('Cancel this order?', '?? ???? ?????')),
+        content: Text(AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.','???? ${order.bookingCode} ????? ?? ????? ??????')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep order'),
+            child: Text(AppStrings.of(context).t('Keep order', '????? ???')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel order'),
+            child: Text(AppStrings.of(context).t('Cancel order', '???? ???')),
           ),
         ],
       ),
@@ -235,7 +236,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
     if (confirmed != true) return;
     await _run(
       () => ApiClient.instance.cancelOrder(order.id, 'Cancelled by manager'),
-      'Order cancelled',
+      AppStrings.of(context).t('Order cancelled','???? ?????'),
       'cancel:${order.id}',
     );
   }
@@ -301,17 +302,22 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? 'manager'}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('manager','??????')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        const Text('Operations overview',
+                        Text(AppStrings.of(context).t('Operations overview', '???? ????? ???'),
                             style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 170)
                         else
-                          Text('$placedCount to confirm · $confirmedCount to dispatch',
-                              style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
+                          Text(
+                            AppStrings.of(context).t(
+                              '$placedCount to confirm ? $confirmedCount to dispatch',
+                              '$placedCount ?????? ? $confirmedCount ?????',
+                            ),
+                            style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11),
+                          ),
                       ],
                     ),
                   ),
@@ -346,22 +352,22 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             ),
                           ),
                         ),
-                        const SectionHeader(title: 'Waiting for confirmation'),
+                        SectionHeader(title: AppStrings.of(context).t('Waiting for confirmation', '????? ????? ??')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _OrderSkeleton()
                         else if (placed.isEmpty)
-                          const _EmptyCard(text: 'No new orders right now.')
+                          _EmptyCard(text: AppStrings.of(context).t('No new orders right now.','??? ??? ???? ????'))
                         else
                           for (final order in placed)
                             _OrderCard(
                               order: order,
                               busy: _pending.contains('confirm:${order.id}') ||
                                   _pending.contains('cancel:${order.id}'),
-                              actionLabel: 'Confirm order',
+                              actionLabel: AppStrings.of(context).t('Confirm order', '???? ?????'),
                               onAction: () => _run(
                                 () => ApiClient.instance.confirmOrder(order.id),
-                                'Order confirmed',
+                                AppStrings.of(context).t('Order confirmed','???? ??????'),
                                 'confirm:${order.id}',
                               ),
                               onCancel: () => _cancel(order),
@@ -370,15 +376,15 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMorePlaced,
                             onPressed: _loadMorePlaced,
-                            label: 'Load more orders',
+                            label: AppStrings.of(context).t('Load more orders', '???? ????? ???'),
                           ),
                         const SizedBox(height: 22),
-                        const SectionHeader(title: 'Need pickup assignment'),
+                        SectionHeader(title: AppStrings.of(context).t('Need pickup assignment', '?????? ??? ??????')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _OrderSkeleton()
                         else if (confirmed.isEmpty)
-                          const _EmptyCard(text: 'No confirmed orders waiting for pickup.')
+                          _EmptyCard(text: AppStrings.of(context).t('No confirmed orders waiting for pickup.','?????? ????? ?????? ???? ????'))
                         else
                           for (final order in confirmed)
                             _OrderCard(
@@ -391,14 +397,14 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                               onDeliveryChanged: (id) =>
                                   setState(() => _selectedDeliveryId = id),
                               actionLabel: selectedDelivery == null
-                                  ? 'No delivery partner'
-                                  : 'Assign ${selectedDelivery.name}',
+                                  ? AppStrings.of(context).t('No delivery partner','????? ??? ???')
+                                  : AppStrings.of(context).t('Assign ${selectedDelivery.name}','${selectedDelivery.name}? ???'),
                               onAction: selectedDelivery == null
                                   ? null
                                   : () => _run(
                                       () => ApiClient.instance
                                           .assignPickup(order.id, selectedDelivery.id),
-                                      'Pickup assigned',
+                                      AppStrings.of(context).t('Pickup assigned','????? ?????'),
                                       'pickup:${order.id}',
                                     ),
                               onCancel: () => _cancel(order),
@@ -410,7 +416,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             label: 'Load more orders',
                           ),
                         const SizedBox(height: 22),
-                        const SectionHeader(title: 'Cleaning queue'),
+                        SectionHeader(title: AppStrings.of(context).t('Cleaning queue', '???? ???')),
                         const SizedBox(height: 10),
                         if (loading)
                           const SkeletonCard(
@@ -434,7 +440,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                             ),
                           )
                         else if (unassignedTasks.isEmpty)
-                          const _EmptyCard(text: 'No cleaning tasks waiting.')
+                          _EmptyCard(text: AppStrings.of(context).t('No cleaning tasks waiting.','????? ???? ?? ????'))
                         else
                           for (final task in unassignedTasks)
                             GlassCard(
@@ -464,7 +470,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                           ? null
                                           : () => _run(
                                               () => ApiClient.instance.assignTask(task.id, operator.id),
-                                              'Task assigned',
+                                              AppStrings.of(context).t('Task assigned','??? ?????'),
                                               'task:${task.id}',
                                             ),
                                       child: _pending.contains('task:${task.id}')
@@ -475,10 +481,10 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                             )
                                           : Text(
                                               operator == null
-                                                  ? 'No operator'
+                                                  ? AppStrings.of(context).t('No operator','???? ???')
                                                   : task.canAssignOperator
-                                                      ? 'Assign'
-                                                      : 'At center first',
+                                                      ? AppStrings.of(context).t('Assign','???')
+                                                      : AppStrings.of(context).t('At center first','????? ?????'),
                                             ),
                                     ),
                                   ],
@@ -551,8 +557,8 @@ class _OrderCard extends StatelessWidget {
               DropdownButtonFormField<String>(
                 initialValue: selectedDeliveryId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Delivery person',
+                decoration: InputDecoration(
+                  labelText: AppStrings.of(context).t('Delivery person','?????'),
                   prefixIcon: Icon(Icons.local_shipping_rounded),
                   border: OutlineInputBorder(),
                 ),
@@ -574,7 +580,7 @@ class _OrderCard extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: order.id)),
                     ),
-                    child: const Text('Details'),
+                    child: Text(AppStrings.of(context).t('Details', '?????')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -596,7 +602,7 @@ class _OrderCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: onCancel,
-                child: const Text('Cancel order',
+                child: Text(AppStrings.of(context).t('Cancel order', '???? ???'),
                     style: TextStyle(color: AppColors.rose, fontSize: 12)),
               ),
             ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../localization.dart';
+
 class SplashScreen extends StatefulWidget {
   final Widget next;
 
@@ -128,7 +130,7 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Shoes cared for, every step of the way',
+                          appText('Shoes cared for, every step of the way', 'ጫማዎችዎ በእያንዳንዱ እርምጃ ይንከባከባሉ'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.65),
                             fontSize: 12,

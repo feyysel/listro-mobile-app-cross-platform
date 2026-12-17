@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -85,12 +86,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
       if (bytes.length > 10 * 1024 * 1024) {
-        _showError('Receipt image must be 10MB or smaller');
+        _showError(AppStrings.current.t('Receipt image must be 10MB or smaller', '????? ??? 10MB ??? ??? ??? ??? ????'));
         return;
       }
       final contentType = _contentTypeFor(picked.name, picked.mimeType);
       if (contentType == null) {
-        _showError('Receipt must be a JPG, PNG or WebP image');
+        _showError(AppStrings.current.t('Receipt must be a JPG, PNG or WebP image', '???? JPG? PNG ??? WebP ??? ??? ????'));
         return;
       }
       if (!mounted) return;
@@ -119,7 +120,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final receiptName = _receiptName;
     final receiptContentType = _receiptContentType;
     if (receiptBytes == null || receiptName == null || receiptContentType == null) {
-      _showError('Upload a clear receipt image before submitting');
+      _showError(AppStrings.current.t('Upload a clear receipt image before submitting', '??????? ??? ??? ????? ??? ????'));
       return;
     }
     setState(() {
@@ -135,7 +136,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final uploadUrl = signed['uploadUrl'] as String?;
       final assetId = signed['assetId'] as String?;
       if (uploadUrl == null || assetId == null) {
-        throw ApiException('Receipt upload could not be started', 500);
+        throw ApiException(AppStrings.current.t('Receipt upload could not be started', '????? ???? ???? ??????'), 500);
       }
       await ApiClient.instance.uploadToSignedUrl(
         uploadUrl,
@@ -175,7 +176,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final isDeposit = widget.kind == 'DEPOSIT';
     return Scaffold(
       appBar: AppBar(
-        title: Text(isDeposit ? 'Pay 50% deposit' : 'Pay final balance'),
+        title: Text(isDeposit ? AppStrings.of(context).t('Pay 50% deposit', '50% ??? ??? ????') : AppStrings.of(context).t('Pay final balance', '?? ??? ????')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -211,8 +212,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 8),
                   Text(
                     isDeposit
-                        ? 'Pay at least half now. Your manager verifies the payment before confirming the order.'
-                        : 'Pay the remaining balance after delivery. Your manager verifies the payment.',
+                        ? AppStrings.of(context).t('Pay at least half now. Your manager verifies the payment before confirming the order.', '???? ???? ??? ????? ??????? ????? ?????? ??? ????? ???????')
+                        : AppStrings.of(context).t('Pay the remaining balance after delivery. Your manager verifies the payment.', '????? ??? ?? ????? ????? ??????? ????? ???????'),
                     style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12, height: 1.4),
                   ),
                 ],
@@ -222,12 +223,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             TextFormField(
               controller: _amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Amount (ETB)'),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Amount (ETB)', '??? (??)')),
               validator: (value) {
                 final amount = double.tryParse(value ?? '');
-                if (amount == null || amount <= 0) return 'Enter a valid amount';
+                if (amount == null || amount <= 0) return AppStrings.of(context).t('Enter a valid amount', '????? ??? ????');
                 if (isDeposit && amount + 0.01 < widget.suggestedAmount) {
-                  return 'Deposit must be at least ${widget.suggestedAmount.toStringAsFixed(0)} ETB';
+                  return AppStrings.of(context).t('Deposit must be at least ${widget.suggestedAmount.toStringAsFixed(0)} ETB','??? ??? ???? ${widget.suggestedAmount.toStringAsFixed(0)} ?? ??? ????');
                 }
                 return null;
               },
@@ -235,12 +236,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _method,
-              decoration: const InputDecoration(labelText: 'Payment method'),
+              decoration: InputDecoration(labelText: AppStrings.of(context).t('Payment method', '???? ??')),
               items: [
                 for (final method in _methods)
                   DropdownMenuItem(
                     value: method,
-                    child: Text(method.replaceAll('_', ' ')),
+                    child: Text(AppStrings.of(context).methodLabel(method)),
                   ),
               ],
               onChanged: (value) => setState(() => _method = value ?? _methods.first),
@@ -248,12 +249,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _referenceController,
-              decoration: const InputDecoration(
-                labelText: 'Transaction reference',
-                hintText: 'e.g. Telebirr receipt number',
+              decoration: InputDecoration(
+                labelText: AppStrings.of(context).t('Transaction reference', '????? ????'),
+                hintText: AppStrings.of(context).t('e.g. Telebirr receipt number', '???? ????? ???? ???'),
               ),
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Enter the transaction reference'
+                  ? AppStrings.of(context).t('Enter the transaction reference', '????? ???? ????')
                   : null,
             ),
             const SizedBox(height: 20),

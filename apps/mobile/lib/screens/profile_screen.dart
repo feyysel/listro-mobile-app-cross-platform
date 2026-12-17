@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
-import '../branch_picker.dart';
 import '../config.dart';
+import '../branch_picker.dart';
 import '../localization.dart';
 import '../models.dart';
 import '../push.dart';
@@ -24,7 +24,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   BranchModel? _branch;
-  bool _branchLoading = true;
+  bool _branchLoading = false;
 
   @override
   void initState() {
@@ -33,19 +33,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadBranch() async {
-    if (ApiClient.instance.user?.role != 'CUSTOMER') {
-      if (mounted) setState(() => _branchLoading = false);
-      return;
-    }
+    final user = ApiClient.instance.user;
+    if (user?.role != 'CUSTOMER') return;
+    final preferredId = ApiClient.instance.user?.preferredBranchId;
+    if (preferredId == null || preferredId.isEmpty) return;
+    setState(() => _branchLoading = true);
     try {
       final branches = await ApiClient.instance.branches();
-      final preferredId = ApiClient.instance.user?.preferredBranchId;
-      final savedId = await ApiClient.instance.savedBranchId();
-      final selected = branches.where((branch) => branch.id == preferredId).firstOrNull ??
-          branches.where((branch) => branch.id == savedId).firstOrNull;
       if (!mounted) return;
       setState(() {
-        _branch = selected;
+        _branch = branches.where((b) => b.id == preferredId).firstOrNull;
         _branchLoading = false;
       });
     } catch (_) {
@@ -55,21 +52,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showMessage(String message, {bool error = false}) {
     if (!mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? AppColors.rose : null,
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: error ? AppColors.rose : null),
     );
   }
 
   Future<void> _chooseBranch() async {
-    final branches = await ApiClient.instance.branches();
+    final s = AppStrings.of(context);
+    List<BranchModel> branches;
+    try {
+      branches = await ApiClient.instance.branches();
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+      return;
+    }
     if (!mounted) return;
     if (branches.isEmpty) {
-      _showMessage('No cleaning branches are available right now.', error: true);
+      _showMessage(
+        s.t(
+          'No cleaning branches are available right now.',
+          'አሁን ምንም የጽዳት ቅርንጫፎች አይገኙም።',
+        ),
+        error: true,
+      );
       return;
     }
 
@@ -77,8 +82,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       branches: branches,
       selectedId: _branch?.id,
-      title: 'Change preferred branch',
-      message: 'This is where your future orders will be cleaned. Your current orders are unchanged.',
+      title: s.t('Change preferred branch', 'የሚመረጠውን ቅርንጫፍ ቀይር'),
+      message: s.t(
+        'This is where your future orders will be cleaned. Your current orders are unchanged.',
+        'የወደፊት ትዕዛዞችዎ የሚጸዱበት ቅርንጫፍ ይህ ነው። ያሉት ትዕዛዞችዎ አይቀየሩም።',
+      ),
     );
     if (selected == null || !mounted || selected.id == _branch?.id) return;
 
@@ -86,19 +94,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await ApiClient.instance.setPreferredBranch(selected.id);
       if (!mounted) return;
       setState(() => _branch = selected);
-      _showMessage('Preferred branch updated');
+      _showMessage(s.t('Preferred branch updated', 'የሚመረጠው ቅርንጫፍ ተዘምኗል'));
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     }
   }
 
   Future<void> _openDeletionPage() async {
+    final s = AppStrings.of(context);
     final opened = await launchUrl(
       Uri.parse(accountDeletionUrl),
       mode: LaunchMode.externalApplication,
     );
     if (!opened) {
-      _showMessage('Unable to open the account deletion page.', error: true);
+      _showMessage(
+        s.t(
+          'Unable to open the account deletion page.',
+          'የመለያ ስረዛ ገጹን መክፈት አልተቻለም።',
+        ),
+        error: true,
+      );
     }
   }
 
@@ -107,12 +122,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(s.t('Sign out?', 'ውጣ?')),
+        title: Text(s.t('Sign out?', 'ይወጡ?')),
         content: Text(s.t('You can sign back in any time.', 'በማንኛውም ጊዜ እንደገና መግባት ይችላሉ።')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(s.t('Stay', 'ቈይ')),
+            child: Text(s.t('Stay', 'ቆይ')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -159,8 +174,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 4),
                 Text(
                   s.t(
-                    'Use English or Amharic across your profile.',
-                    'በመገለጫዎ ውስጥ እንግሊዝኛ ወይም አማርኛ ይጠቀሙ።',
+                    'Use English or Amharic across the app.',
+                    'በመተግበሪያው ውስጥ እንግሊዝኛን ወይም አማርኛን ይጠቀሙ።',
                   ),
                   style: TextStyle(
                     color: colors.onSurface.withValues(alpha: 0.6),
@@ -186,10 +201,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ),
                           title: Text(
-                            appLanguages[index].nativeName,
+                            appLanguages[index].code == 'am' ? 'አማርኛ' : s.t('English', 'እንግሊዝኛ'),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
-                          subtitle: Text(appLanguages[index].englishName),
+                          subtitle: Text(
+                            appLanguages[index].code == 'am' ? s.t('Amharic', 'አማርኛ') : s.t('English', 'እንግሊዝኛ'),
+                          ),
                           trailing: current == appLanguages[index].code
                               ? Icon(Icons.check_circle_rounded, color: colors.primary)
                               : null,
@@ -259,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        user?.fullName ?? s.t('Listro customer', 'የሊስትሮ ደንበኛ'),
+                        user?.fullName ?? s.t('Listro customer', 'የListro ደንበኛ'),
                         style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 4),
@@ -275,7 +292,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
-                          user?.role ?? 'CUSTOMER',
+                          s.roleLabel(user?.role ?? 'CUSTOMER'),
                           style: const TextStyle(color: Color(0xFF9AF0E8), fontSize: 10, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -292,7 +309,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
-                  title: Text(s.t('Edit profile', 'መገለጫ አስተካክል')),
+                  title: Text(s.t('Edit profile', 'መገለጫ አርትዕ')),
                   subtitle: Text(s.t('Update your name and phone number', 'ስምዎን እና ስልክ ቁጥርዎን ያዘምኑ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _openEditProfile,
@@ -301,7 +318,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.lock_reset_rounded, color: AppColors.primary),
                   title: Text(s.t('Change password', 'የይለፍ ቃል ቀይር')),
-                  subtitle: Text(s.t('Keep your account secure', 'መለያዎን ደህንነቱ የተጠበቀ ያድርጉ')),
+                  subtitle: Text(s.t('Keep your account secure', 'መለያዎን ደህንነቱ እንደተጠበቀ ያቆዩ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _open(const ChangePasswordScreen()),
                 ),
@@ -318,22 +335,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     color: AppColors.primary,
                   ),
-                  title: Text(s.t('Dark mode', 'ጨለማ ገጽታ')),
-                  subtitle: Text(
-                    s.t('Switch between light and dark appearance', 'በብሩህ እና ጨለማ ገጽታ መካከል ይቀያይሩ'),
-                  ),
+                  title: Text(s.t('Dark mode', 'ጨለማ ሁነታ')),
+                  subtitle: Text(s.t('Switch between light and dark appearance', 'በብርሃን እና በጨለማ መልክ መካከል ይቀያይሩ')),
                   value: dark,
-                  onChanged: (_) => AppThemeController.setMode(
-                    dark ? ThemeMode.light : ThemeMode.dark,
-                  ),
+                  onChanged: (_) => AppThemeController.setMode(dark ? ThemeMode.light : ThemeMode.dark),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.translate_rounded, color: AppColors.teal),
                   title: Text(s.t('Language', 'ቋንቋ')),
-                  subtitle: Text(
-                    AppLanguageController.labelFor(AppLanguageController.code.value),
-                  ),
+                  subtitle: Text(AppLanguageController.code.value == 'am' ? 'አማርኛ' : s.t('English', 'እንግሊዝኛ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _chooseLanguage,
                 ),
@@ -341,12 +352,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.storefront_rounded, color: AppColors.teal),
-                    title: Text(s.t('Preferred branch', 'የሚመርጡት ቅርንጫፍ')),
+                    title: Text(s.t('Preferred branch', 'የሚመረጠው ቅርንጫፍ')),
                     subtitle: Text(
                       _branchLoading
-                          ? s.t('Loading…', 'በመጫን ላይ…')
-                          : _branch?.name ??
-                              s.t('Choose where your orders are cleaned', 'ትዕዛዞችዎ የሚጸዱበትን ቅርንጫፍ ይምረጡ'),
+                          ? s.t('Loading...', 'በመጫን ላይ...')
+                          : _branch?.name ?? s.t('Choose where your orders are cleaned', 'ትዕዛዞችዎ የሚጸዱበትን ቅርንጫፍ ይምረጡ'),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: _branchLoading ? null : _chooseBranch,
@@ -363,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
                   title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
-                  subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና መረጃዎን እንዴት እንጠብቃለን')),
+                  subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና ውሂብዎን እንዴት እንደምንጠብቅ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _open(const PrivacySecurityScreen()),
                 ),
@@ -371,8 +381,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.delete_outline_rounded, color: AppColors.rose),
-                    title: Text(s.t('Delete account', 'መለያን ሰርዝ')),
-                    subtitle: Text(s.t('Request removal of your account and data', 'መለያዎን እና መረጃዎን ለማስወገድ ይጠይቁ')),
+                    title: Text(s.t('Delete account', 'መለያ ሰርዝ')),
+                    subtitle: Text(s.t('Request removal of your account and data', 'የመለያዎ እና የውሂብዎ መወገድን ይጠይቁ')),
                     trailing: const Icon(Icons.open_in_new_rounded),
                     onTap: _openDeletionPage,
                   ),
@@ -381,12 +391,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 22),
-          _SectionTitle(s.t('About', 'ስለ አፕሊኬሽኑ')),
+          _SectionTitle(s.t('About', 'ስለ እኛ')),
           GlassCard(
             child: ListTile(
               leading: const Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
-              title: Text(s.t('About Listro', 'ስለ ሊስትሮ')),
-              subtitle: Text(s.t('Our story, features and app details', 'ታሪካችን፣ ባህሪያት እና የአፕሊኬሽኑ መረጃ')),
+              title: Text(s.t('About Listro', 'ስለ Listro')),
+              subtitle: Text(s.t('Our story, features and app details', 'ታሪካችን፣ ባህሪያት እና የመተግበሪያ ዝርዝሮች')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const AboutScreen()),
             ),
@@ -397,7 +407,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListTile(
               leading: const Icon(Icons.support_agent_rounded, color: AppColors.amber),
               title: Text(s.t('Help & support', 'እርዳታ እና ድጋፍ')),
-              subtitle: Text(s.t('FAQs and ways to reach our team', 'ተደጋጋሚ ጥያቄዎች እና ቡድናችንን የሚያገኙበት መንገድ')),
+              subtitle: Text(s.t('FAQs and ways to reach our team', 'ተደጋጋሚ ጥያቄዎች እና ቡድናችንን የሚያገኙበት መንገዶች')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const SupportScreen()),
             ),
@@ -406,10 +416,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           OutlinedButton.icon(
             onPressed: _logout,
             icon: const Icon(Icons.logout_rounded, color: AppColors.rose),
-            label: Text(
-              s.t('Sign out', 'ውጣ'),
-              style: const TextStyle(color: AppColors.rose),
-            ),
+            label: Text(s.t('Sign out', 'ውጣ'), style: const TextStyle(color: AppColors.rose)),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
               side: const BorderSide(color: AppColors.rose),
@@ -431,7 +438,10 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      child: Text(
+        title,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.muted),
+      ),
     );
   }
 }

@@ -19,6 +19,7 @@ import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { api, ApiError, getToken, setSession } from '@/lib/api';
 import { clearSelectedBranch } from '@/lib/branch';
 import { DOCS_URL } from '@/lib/config';
+import { useI18n } from '@/lib/i18n';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 
 interface LoginResponse {
@@ -38,6 +39,7 @@ const demoAccounts = [
 ];
 
 export default function LoginPage() {
+  const { t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -67,7 +69,7 @@ export default function LoginPage() {
       setError(
         caught instanceof ApiError
           ? caught.message
-          : 'Unable to reach the API. Make sure it is running on port 3000.',
+          : t('Unable to reach the API. Make sure it is running on port 3000.'),
       );
     } finally {
       setLoading(false);
@@ -80,7 +82,7 @@ export default function LoginPage() {
         type="button"
         className="icon-button theme-floating"
         onClick={() => setDark(toggleTheme())}
-        aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+        aria-label={dark ? t('Switch to light mode') : t('Switch to dark mode')}
         aria-pressed={dark}
       >
         {dark ? <Sun size={18} /> : <Moon size={18} />}
@@ -93,43 +95,42 @@ export default function LoginPage() {
           </div>
           <div>
             <div className="brand-name">Listro</div>
-            <div className="brand-sub">Shoe care OS</div>
+            <div className="brand-sub">{t('Shoe care OS')}</div>
           </div>
         </div>
 
         <div className="login-hero">
-          <h1>Every pair, perfectly cared for.</h1>
+          <h1>{t('Every pair, perfectly cared for.')}</h1>
           <p>
-            One calm workspace for orders, pickup routes, cleaning benches, payments and
-            customer updates — built for teams who care about the details.
+            {t('One calm workspace for orders, pickup routes, cleaning benches, payments and customer updates — built for teams who care about the details.')}
           </p>
           <div className="login-feature">
             <span><ShieldCheck size={18} /></span>
-            Role-aware workflows with server-side authorization
+            {t('Role-aware workflows with server-side authorization')}
           </div>
           <div className="login-feature">
             <span><Droplets size={18} /></span>
-            Live cleaning status from pickup to final polish
+            {t('Live cleaning status from pickup to final polish')}
           </div>
           <div className="login-feature">
             <span><Truck size={18} /></span>
-            Pickup and return visibility for every order
+            {t('Pickup and return visibility for every order')}
           </div>
         </div>
 
         <div className="login-quote">
-          Designed for modern cleaning centers · Dire Dawa · ETB
+          {t('Designed for modern cleaning centers · Dire Dawa · ETB')}
         </div>
       </section>
 
       <section className="login-panel">
         <div className="login-form-wrap">
-          <h2>Welcome back</h2>
-          <p>Sign in to your Listro operations workspace.</p>
+          <h2>{t('Welcome back')}</h2>
+          <p>{t('Sign in to your Listro operations workspace.')}</p>
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="field">
-              <label htmlFor="email">Email address</label>
+              <label htmlFor="email">{t('Email address')}</label>
               <input
                 id="email"
                 type="email"
@@ -140,7 +141,7 @@ export default function LoginPage() {
               />
             </div>
             <div className="field">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">{t('Password')}</label>
               <div style={{ position: 'relative' }}>
                 <input
                   id="password"
@@ -156,7 +157,7 @@ export default function LoginPage() {
                   className="icon-button"
                   style={{ position: 'absolute', right: 4, top: 4, width: 36, height: 36, border: 0 }}
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('Hide password') : t('Show password')}
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
@@ -164,7 +165,7 @@ export default function LoginPage() {
             </div>
             <button className="btn btn-primary" type="submit" disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : null}
-              {loading ? 'Signing in…' : 'Sign in'}
+              {loading ? t('Signing in…') : t('Sign in')}
               {!loading ? <ArrowRight size={17} /> : null}
             </button>
             {error ? <div className="error-text">{error}</div> : null}
@@ -172,7 +173,7 @@ export default function LoginPage() {
 
           {showDemo ? (
             <>
-              <div className="demo-heading">Quick demo access</div>
+              <div className="demo-heading">{t('Quick demo access')}</div>
               <div className="demo-grid">
                 {demoAccounts.map((account) => (
                   <button
@@ -185,7 +186,7 @@ export default function LoginPage() {
                       setError('');
                     }}
                   >
-                    <strong>{account.role}</strong>
+                    <strong>{t(account.role)}</strong>
                     <span>{account.email}</span>
                   </button>
                 ))}
@@ -193,7 +194,7 @@ export default function LoginPage() {
             </>
           ) : null}
           <p style={{ marginTop: 20, fontSize: 12, color: '#98a1b2' }}>
-            API docs are available at{' '}
+            {t('API docs are available at')}{' '}
             <Link href={DOCS_URL} style={{ color: '#5b5bd6' }}>
               {DOCS_URL.replace(/^https?:\/\//, '')}
             </Link>

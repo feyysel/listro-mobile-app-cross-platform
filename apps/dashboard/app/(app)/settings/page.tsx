@@ -1,11 +1,12 @@
 'use client';
 
-import { LogOut, Mail, MessageSquare, Phone, Save, Server, ShieldCheck } from 'lucide-react';
+import { Languages, LogOut, Mail, MessageSquare, Phone, Save, Server, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Skeleton, Toast } from '@/components/ui';
 import { api, logout, patch } from '@/lib/api';
 import { API_BASE } from '@/lib/config';
+import { enumLabel, LANGUAGES, useI18n } from '@/lib/i18n';
 import { detachPushFromAccount } from '@/lib/push';
 import { useStoredUser } from '@/lib/session';
 import type { SessionUser, SupportContact } from '@/lib/types';
@@ -15,6 +16,7 @@ export default function SettingsPage() {
   const user = useStoredUser<SessionUser>();
   const apiBase = API_BASE;
   const isAdmin = user?.role === 'ADMIN';
+  const { lang, setLang, t } = useI18n();
 
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -39,7 +41,7 @@ export default function SettingsPage() {
       })
       .catch((error) => {
         if (!active) return;
-        notify(error instanceof Error ? error.message : 'Unable to load support contact', true);
+        notify(error instanceof Error ? error.message : t('Unable to load support contact'), true);
       })
       .finally(() => {
         if (active) setLoadingContact(false);
@@ -47,7 +49,7 @@ export default function SettingsPage() {
     return () => {
       active = false;
     };
-  }, [notify]);
+  }, [notify, t]);
 
   async function saveSupportContact(event: React.FormEvent) {
     event.preventDefault();
@@ -61,9 +63,9 @@ export default function SettingsPage() {
       setEmail(contact.email);
       setPhone(contact.phone);
       setVerificationNote(contact.verificationNote);
-      notify('Support contact updated');
+      notify(t('Support contact updated'));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to save support contact', true);
+      notify(error instanceof Error ? error.message : t('Unable to save support contact'), true);
     } finally {
       setSavingContact(false);
     }
@@ -73,19 +75,23 @@ export default function SettingsPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Workspace</div>
-          <h1 className="title">Settings</h1>
-          <p className="subtitle">Session, access and integration details.</p>
+          <div className="eyebrow">{t('Workspace')}</div>
+          <h1 className="title">{t('Settings')}</h1>
+          <p className="subtitle">{t('Session, access and integration details.')}</p>
         </div>
       </div>
 
       <div className="grid two">
-        <Card title="Signed-in profile" subtitle="Your active Listro session" action={<StatusBadge status={user?.role ?? 'MEMBER'} />}>
+        <Card
+          title={t('Signed-in profile')}
+          subtitle={t('Your active Listro session')}
+          action={<StatusBadge status={user?.role ?? 'MEMBER'} />}
+        >
           <div className="detail-grid">
-            <div className="detail-box"><span>Name</span><strong>{user?.firstName ?? '—'} {user?.lastName ?? ''}</strong></div>
-            <div className="detail-box"><span>Email</span><strong>{user?.email ?? '—'}</strong></div>
-            <div className="detail-box"><span>User ID</span><strong>{user?.id ?? '—'}</strong></div>
-            <div className="detail-box"><span>Customer ID</span><strong>{user?.customerId ?? '—'}</strong></div>
+            <div className="detail-box"><span>{t('Name')}</span><strong>{user?.firstName ?? '—'} {user?.lastName ?? ''}</strong></div>
+            <div className="detail-box"><span>{t('Email')}</span><strong>{user?.email ?? '—'}</strong></div>
+            <div className="detail-box"><span>{t('User ID')}</span><strong>{user?.id ?? '—'}</strong></div>
+            <div className="detail-box"><span>{t('Customer ID')}</span><strong>{user?.customerId ?? '—'}</strong></div>
           </div>
           <div style={{ marginTop: 18 }}>
             <button
@@ -98,27 +104,27 @@ export default function SettingsPage() {
                   });
               }}
             >
-              <LogOut size={16} /> Sign out
+              <LogOut size={16} /> {t('Sign out')}
             </button>
           </div>
         </Card>
 
         <div className="grid">
-          <Card title="API connection" subtitle="Backend used by this dashboard">
+          <Card title={t('API connection')} subtitle={t('Backend used by this dashboard')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon teal"><Server size={19} /></span>
               <div>
                 <strong>{apiBase}</strong>
-                <div className="cell-muted">Swagger docs at /api/docs</div>
+                <div className="cell-muted">{t('Swagger docs at /api/docs')}</div>
               </div>
             </div>
           </Card>
-          <Card title="Security" subtitle="Access model">
+          <Card title={t('Security')} subtitle={t('Access model')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon"><ShieldCheck size={19} /></span>
               <div>
-                <strong>Role-based access enforced server-side</strong>
-                <div className="cell-muted">JWT access tokens, hashed refresh tokens and audit logs.</div>
+                <strong>{t('Role-based access enforced server-side')}</strong>
+                <div className="cell-muted">{t('JWT access tokens, hashed refresh tokens and audit logs.')}</div>
               </div>
             </div>
           </Card>
@@ -127,8 +133,45 @@ export default function SettingsPage() {
 
       <div style={{ marginTop: 18 }}>
         <Card
-          title="Support contact"
-          subtitle="Shown to customers when payments are pending, rejected or delayed"
+          title={t('Display language')}
+          subtitle={t('Choose the language used across the entire dashboard.')}
+          action={<span className="badge blue">{t('Current language')}: {lang === 'am' ? 'አማርኛ' : 'English'}</span>}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span className="stat-icon teal"><Languages size={19} /></span>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <p className="cell-muted" style={{ margin: 0 }}>
+                {t('Language selection is saved on this browser and applies immediately to every page, label, status and message.')}
+              </p>
+            </div>
+            <div className="segmented" role="group" aria-label={t('Choose language')} style={{ display: 'flex', gap: 8 }}>
+              {LANGUAGES.map((option) => (
+                <button
+                  key={option.code}
+                  type="button"
+                  className={`btn ${lang === option.code ? 'btn-primary' : 'btn-secondary'}`}
+                  aria-pressed={lang === option.code}
+                  onClick={() => {
+                    setLang(option.code);
+                    notify(option.code === 'am' ? 'ቋንቋ ተዘምኗል' : t('Language updated'));
+                  }}
+                >
+                  {option.code === 'am'
+                    ? 'አማርኛ'
+                    : lang === 'am'
+                      ? 'እንግሊዝኛ'
+                      : 'English'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <div style={{ marginTop: 18 }}>
+        <Card
+          title={t('Support contact')}
+          subtitle={t('Shown to customers when payments are pending, rejected or delayed')}
           action={<StatusBadge status={isAdmin ? 'ADMIN EDITABLE' : 'READ ONLY'} />}
         >
           {loadingContact ? (
@@ -146,7 +189,7 @@ export default function SettingsPage() {
             <form onSubmit={saveSupportContact}>
               <div className="grid three">
                 <div className="field">
-                  <label htmlFor="support-email">Support email</label>
+                  <label htmlFor="support-email">{t('Support email')}</label>
                   <input
                     id="support-email"
                     type="email"
@@ -156,7 +199,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="support-phone">Support phone</label>
+                  <label htmlFor="support-phone">{t('Support phone')}</label>
                   <input
                     id="support-phone"
                     type="tel"
@@ -166,7 +209,7 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="support-note">Verification note</label>
+                  <label htmlFor="support-note">{t('Verification note')}</label>
                   <input
                     id="support-note"
                     value={verificationNote}
@@ -177,14 +220,14 @@ export default function SettingsPage() {
                 </div>
               </div>
               <button className="btn btn-primary" disabled={savingContact}>
-                <Save size={16} /> {savingContact ? 'Saving…' : 'Save support contact'}
+                <Save size={16} /> {savingContact ? t('Saving…') : t('Save support contact')}
               </button>
             </form>
           ) : (
             <div className="grid three">
-              <ContactValue icon={<Mail size={18} />} label="Email" value={email} />
-              <ContactValue icon={<Phone size={18} />} label="Phone" value={phone} />
-              <ContactValue icon={<MessageSquare size={18} />} label="Verification note" value={verificationNote} />
+              <ContactValue icon={<Mail size={18} />} label={t('Email')} value={email} />
+              <ContactValue icon={<Phone size={18} />} label={t('Phone')} value={phone} />
+              <ContactValue icon={<MessageSquare size={18} />} label={t('Verification note')} value={verificationNote} />
             </div>
           )}
         </Card>
@@ -207,5 +250,6 @@ function ContactValue({ icon, label, value }: { icon: React.ReactNode; label: st
 }
 
 function StatusBadge({ status }: { status: string }) {
-  return <span className="badge blue">{status}</span>;
+  const { lang } = useI18n();
+  return <span className="badge blue">{enumLabel(status, lang)}</span>;
 }

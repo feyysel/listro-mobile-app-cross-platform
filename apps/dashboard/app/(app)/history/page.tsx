@@ -3,15 +3,17 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
-import { Card, dateTime, Empty, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
+import { Card, dateTime, Empty, humanStatus, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
+import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
 
 const STATUS_OPTIONS = ['DELIVERED', 'CANCELLED', 'REJECTED', 'ALL'] as const;
 
 export default function HistoryPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<PageType<OrderSummary> | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('DELIVERED');
@@ -48,11 +50,11 @@ export default function HistoryPage() {
     try {
       setData(await api<PageType<OrderSummary>>(`/orders?${params.toString()}`));
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Unable to load history', true);
+      notify(error instanceof Error ? error.message : t('Unable to load history'), true);
     } finally {
       setLoading(false);
     }
-  }, [page, search, status, from, to, notify]);
+  }, [page, search, status, from, to, notify, t]);
 
   useEffect(() => {
     void refresh();
@@ -70,12 +72,12 @@ export default function HistoryPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">Archive</div>
-          <h1 className="title">Order history</h1>
-          <p className="subtitle">Past orders with their payment records. Filter by date and status.</p>
+          <div className="eyebrow">{t('Archive')}</div>
+          <h1 className="title">{t('Order history')}</h1>
+          <p className="subtitle">{t('Past orders with their payment records. Filter by date and status.')}</p>
         </div>
         <div className="header-actions">
-          <span className="badge blue">{data?.meta.total ?? 0} history orders</span>
+          <span className="badge blue">{t('{count} history orders', { count: data?.meta.total ?? 0 })}</span>
         </div>
       </div>
 
@@ -88,25 +90,25 @@ export default function HistoryPage() {
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Booking code or customer"
+            placeholder={t('Booking code or customer')}
           />
         </div>
         <label className="field" style={{ minWidth: 160 }}>
-          <span>Status</span>
+          <span>{t('Status')}</span>
           <select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}>
             {STATUS_OPTIONS.map((value) => (
               <option key={value} value={value}>
-                {value === 'ALL' ? 'All history statuses' : value.replaceAll('_', ' ')}
+                {value === 'ALL' ? t('All history statuses') : humanStatus(value)}
               </option>
             ))}
           </select>
         </label>
         <label className="field" style={{ minWidth: 150 }}>
-          <span>From</span>
+          <span>{t('From')}</span>
           <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
         </label>
         <label className="field" style={{ minWidth: 150 }}>
-          <span>To</span>
+          <span>{t('To')}</span>
           <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
         </label>
         {(search || status !== 'DELIVERED' || from || to) ? (
@@ -120,41 +122,41 @@ export default function HistoryPage() {
               setPage(1);
             }}
           >
-            Clear
+            {t('Clear')}
           </button>
         ) : null}
       </div>
 
-      <Card title="Order history" subtitle="Click a row to view the full order and payment history" bodyClassName="table-wrap">
+      <Card title={t('Order history')} subtitle={t('Click a row to view the full order and payment history')} bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>
               <tr>
-                <th>Booking</th>
-                <th>Customer</th>
-                <th>Items</th>
-                <th>Status</th>
-                <th>Payments</th>
-                <th className="cell-right">Paid</th>
-                <th className="cell-right">Delivered</th>
+                <th>{t('Booking')}</th>
+                <th>{t('Customer')}</th>
+                <th>{t('Items')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Payments')}</th>
+                <th className="cell-right">{t('Paid')}</th>
+                <th className="cell-right">{t('Delivered')}</th>
               </tr>
             </thead>
             <SkeletonRows rows={6} columns={7} />
           </table>
         ) : !data || data.items.length === 0 ? (
-          <Empty title="No completed orders" message="Delivered orders will appear here with their payments." />
+          <Empty title={t('No completed orders')} message={t('Delivered orders will appear here with their payments.')} />
         ) : (
           <>
             <table>
               <thead>
                 <tr>
-                  <th>Booking</th>
-                  <th>Customer</th>
-                  <th>Items</th>
-                  <th>Status</th>
-                  <th>Payments</th>
-                  <th className="cell-right">Paid</th>
-                  <th className="cell-right">Delivered</th>
+                  <th>{t('Booking')}</th>
+                  <th>{t('Customer')}</th>
+                  <th>{t('Items')}</th>
+                  <th>{t('Status')}</th>
+                  <th>{t('Payments')}</th>
+                  <th className="cell-right">{t('Paid')}</th>
+                  <th className="cell-right">{t('Delivered')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -170,7 +172,7 @@ export default function HistoryPage() {
                       <td>{order._count.items}</td>
                       <td><StatusBadge status={order.status} /></td>
                       <td className="cell-muted">
-                        {completed.length}/{order.payments?.length ?? 0} cleared
+                        {t('{cleared}/{total} cleared', { cleared: completed.length, total: order.payments?.length ?? 0 })}
                       </td>
                       <td className="cell-right cell-strong">{money(paidAmount(order), order.currency)}</td>
                       <td className="cell-right cell-muted">{dateTime(order.completedAt ?? order.placedAt)}</td>
@@ -181,18 +183,18 @@ export default function HistoryPage() {
             </table>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
               <span className="cell-muted">
-                Page {data.meta.page} of {Math.max(data.meta.pages, 1)} · {data.meta.total} orders
+                {t('Page {page} of {pages} · {total} orders', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
-                  <ChevronLeft size={15} /> Previous
+                  <ChevronLeft size={15} /> {t('Previous')}
                 </button>
                 <button
                   className="btn btn-secondary btn-sm"
                   disabled={page >= data.meta.pages}
                   onClick={() => setPage((value) => value + 1)}
                 >
-                  Next <ChevronRight size={15} />
+                  {t('Next')} <ChevronRight size={15} />
                 </button>
               </div>
             </div>

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../localization.dart';
 import '../models.dart';
 import '../realtime.dart';
 import '../roles.dart';
@@ -225,9 +226,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Future<void> _openReceipt(String assetId) async {
     try {
       final url = await ApiClient.instance.signedFileUrl(assetId);
-      if (url.isEmpty) throw ApiException('Receipt link is unavailable', 404);
+      if (url.isEmpty) throw ApiException(AppStrings.current.t('Receipt link is unavailable','????? ??? ?????'), 404);
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!opened) throw ApiException('Could not open receipt', 400);
+      if (!opened) throw ApiException(AppStrings.current.t('Could not open receipt','????? ???? ??????'), 400);
     } catch (error) {
       _showMessage(friendlyError(error), error: true);
     }
@@ -266,7 +267,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
     if (paid == true) {
       await _load();
-      _showMessage('Payment submitted for verification');
+      _showMessage(AppStrings.of(context).t('Payment submitted for verification','???? ?????? ????'));
     }
   }
 
@@ -279,11 +280,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Rate your clean'),
+          title: Text(AppStrings.of(context).t('Rate your clean', '????? ??? ???')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('How was your Listro experience?'),
+              Text(AppStrings.of(context).t('How was your Listro experience?', '?Listro ????? ???? ????')),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -303,18 +304,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               TextField(
                 controller: controller,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Comment (optional)'),
+                decoration: InputDecoration(labelText: AppStrings.of(context).t('Comment (optional)','?????? (????)')),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Not now'),
+              child: Text(AppStrings.of(context).t('Not now', '??? ?????')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Submit rating'),
+              child: Text(AppStrings.of(context).t('Submit rating', '??? ????')),
             ),
           ],
         ),
@@ -325,7 +326,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       () async {
         await ApiClient.instance.submitRating(order.id, score, controller.text.trim());
       },
-      'Thank you for your feedback',
+      AppStrings.of(context).t('Thank you for your feedback','???????? ????????'),
     );
   }
 
@@ -337,7 +338,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         var errorText = '';
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Reject payment'),
+            title: Text(AppStrings.of(context).t('Reject payment', '??? ??? ????')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -346,9 +347,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   controller: controller,
                   autofocus: true,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason',
-                    hintText: 'Explain why this payment could not be verified',
+                  decoration: InputDecoration(
+                    labelText: AppStrings.of(context).t('Reason','?????'),
+                    hintText: AppStrings.of(context).t('Explain why this payment could not be verified','?? ??? ??? ????? ?????? ????'),
                   ),
                 ),
                 if (errorText.isNotEmpty) ...[
@@ -363,20 +364,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
+                child: Text(AppStrings.of(context).t('Cancel', '???')),
               ),
               FilledButton(
                 onPressed: () {
                   final value = controller.text.trim();
                   if (value.length < 3) {
                     setDialogState(
-                      () => errorText = 'Enter at least 3 characters',
+                      () => errorText = AppStrings.of(context).t('Enter at least 3 characters','???? 3 ????? ????'),
                     );
                     return;
                   }
                   Navigator.of(dialogContext).pop(value);
                 },
-                child: const Text('Reject payment'),
+                child: Text(AppStrings.of(context).t('Reject payment', '??? ??? ????')),
               ),
             ],
           ),
@@ -401,21 +402,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Cancel this order?'),
+        title: Text(AppStrings.of(context).t('Cancel this order?', '?? ???? ?????')),
         content: Text(
           _isManager
-              ? 'Order ${order.bookingCode} will be cancelled and the customer notified.'
-              : 'You can cancel only while the order is waiting for confirmation.',
+              ? AppStrings.of(context).t('Order ${order.bookingCode} will be cancelled and the customer notified.','???? ${order.bookingCode} ????? ?? ????? ??????')
+              : AppStrings.of(context).t('You can cancel only while the order is waiting for confirmation.','???? ????? ????? ?? ?? ???? ?????'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Keep order'),
+            child: Text(AppStrings.of(context).t('Keep order', '????? ???')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Cancel order'),
+            child: Text(AppStrings.of(context).t('Cancel order', '???? ???')),
           ),
         ],
       ),
@@ -424,9 +425,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     await _run(
       () => ApiClient.instance.cancelOrder(
         order.id,
-        _isManager ? 'Cancelled by manager' : 'Cancelled by customer',
+        _isManager ? AppStrings.of(context).t('Cancelled by manager','??????? ?????') : AppStrings.of(context).t('Cancelled by customer','????? ?????'),
       ),
-      'Order cancelled',
+      AppStrings.of(context).t('Order cancelled','???? ?????'),
       pop: true,
     );
   }
@@ -436,7 +437,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final role = ApiClient.instance.user?.role ?? AppRole.customer;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Order detail'),
+        title: Text(AppStrings.of(context).t('Order detail', '????? ????')),
         actions: const [
           Padding(
             padding: EdgeInsets.only(right: 12),
@@ -551,7 +552,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         !pendingDeposit &&
                         !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
-                        label: 'Pay 50% deposit',
+                        label: AppStrings.of(context).t('Pay 50% deposit', '50% ??? ??? ????'),
                         icon: Icons.payment_rounded,
                         onPressed: () => _openPayment(
                           'DEPOSIT',
@@ -569,7 +570,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         !pendingFinal &&
                         !['REJECTED', 'CANCELLED'].contains(order.status))
                       _ActionButton(
-                        label: 'Pay final balance',
+                        label: AppStrings.of(context).t('Pay final balance', '?? ??? ????'),
                         icon: Icons.account_balance_wallet_rounded,
                         onPressed: () => _openPayment('FINAL', requirements.outstanding),
                       ),
@@ -578,18 +579,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         (requirements == null || requirements.fullyPaid) &&
                         _rating == null)
                       _ActionButton(
-                        label: 'Rate service',
+                        label: AppStrings.of(context).t('Rate service', '??????? ??? ???'),
                         icon: Icons.star_rounded,
                         onPressed: _rate,
                       ),
                     if (_isManager && order.status == 'PLACED')
                       _ActionButton(
-                        label: 'Confirm order',
+                        label: AppStrings.of(context).t('Confirm order', '???? ?????'),
                         icon: Icons.check_circle_outline_rounded,
                         enabled: requirements == null || requirements.depositComplete,
                         onPressed: () => _run(
                           () => ApiClient.instance.confirmOrder(order.id),
-                          'Order confirmed',
+                          AppStrings.of(context).t('Order confirmed','???? ??????'),
                         ),
                       ),
                     if (_isManager && order.status == 'CONFIRMED') ...[
@@ -597,8 +598,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         DropdownButtonFormField<String>(
                           initialValue: _selectedDeliveryId,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Delivery person',
+                          decoration: InputDecoration(
+                            labelText: AppStrings.of(context).t('Delivery person','?????'),
                             prefixIcon: Icon(Icons.local_shipping_rounded),
                             border: OutlineInputBorder(),
                           ),
@@ -615,8 +616,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ),
                       _ActionButton(
                         label: selectedDelivery == null
-                            ? 'No delivery partner'
-                            : 'Assign ${selectedDelivery.name}',
+                            ? AppStrings.of(context).t('No delivery partner','????? ??? ???')
+                            : AppStrings.of(context).t('Assign ${selectedDelivery.name}','${selectedDelivery.name}? ???'),
                         icon: Icons.local_shipping_rounded,
                         enabled: selectedDelivery != null,
                         onPressed: selectedDelivery == null
@@ -626,13 +627,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   order.id,
                                   selectedDelivery.id,
                                 ),
-                                'Pickup assigned',
+                                AppStrings.of(context).t('Pickup assigned','????? ?????'),
                               ),
                       ),
                     ],
                     if (order.status == 'READY_FOR_DELIVERY' && !hasReturn)
                       _ActionButton(
-                        label: 'Request return delivery',
+                        label: AppStrings.of(context).t('Request return delivery', '????? ???? ????'),
                         icon: Icons.delivery_dining_rounded,
                         onPressed: () => _run(
                           () async {
@@ -641,22 +642,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               employeeId: selectedDelivery?.id,
                             );
                           },
-                          'Delivery partner notified',
+                          AppStrings.of(context).t('Delivery partner notified','?????? ?????'),
                         ),
                       ),
                     if ((role == AppRole.operator || _isManager) &&
                         order.status == 'WASHING_COMPLETED')
                       _ActionButton(
-                        label: 'Mark cleaning ready',
+                        label: AppStrings.of(context).t('Mark cleaning ready', '??? ??? ????? ???? ????'),
                         icon: Icons.cleaning_services_rounded,
                         onPressed: () => _run(
                           () => ApiClient.instance.markOrderReady(order.id),
-                          'Cleaning marked ready',
+                          AppStrings.of(context).t('Cleaning marked ready','??? ??? ????? ?????'),
                         ),
                       ),
                     if (cancellable)
                       _ActionButton(
-                        label: 'Cancel order',
+                        label: AppStrings.of(context).t('Cancel order', '???? ???'),
                         icon: Icons.cancel_outlined,
                         color: AppColors.rose,
                         onPressed: _cancel,
@@ -664,7 +665,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 22),
-                const SectionHeader(title: 'Progress'),
+                SectionHeader(title: AppStrings.of(context).t('Progress', '???')),
                 GlassCard(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -676,13 +677,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             isLast: index == order.statusHistory.length - 1,
                           ),
                         if (order.statusHistory.isEmpty)
-                          const Text('Status updates will appear here.', style: TextStyle(color: AppColors.muted)),
+                          Text(AppStrings.of(context).t('Status updates will appear here.', '???? ?????? ??? ?????'), style: const TextStyle(color: AppColors.muted)),
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 22),
-                const SectionHeader(title: 'Payments'),
+                SectionHeader(title: AppStrings.of(context).t('Payments', '?????')),
                 if (requirements != null)
                   GlassCard(
                     child: Padding(
@@ -690,18 +691,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _PaymentLine('Order total', money(requirements.total, currency: order.currency)),
-                          _PaymentLine('Deposit required', money(requirements.depositRequired, currency: order.currency)),
-                          _PaymentLine('Verified deposit', money(requirements.depositPaid, currency: order.currency)),
-                          _PaymentLine('Outstanding', money(requirements.outstanding, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Order total','????? ????'), money(requirements.total, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Deposit required','??????? ??? ???'), money(requirements.depositRequired, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Verified deposit','?????? ??? ???'), money(requirements.depositPaid, currency: order.currency)),
+                          _PaymentLine(AppStrings.of(context).t('Outstanding','??'), money(requirements.outstanding, currency: order.currency)),
                           const SizedBox(height: 8),
                           Row(
                             children: [
                               StatusPill(
-                                status: requirements.depositComplete ? 'DEPOSIT VERIFIED' : 'DEPOSIT PENDING',
+                                status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED','??? ??? ??????') : AppStrings.of(context).t('DEPOSIT PENDING','??? ??? ?????? ??'),
                               ),
                               const SizedBox(width: 8),
-                              if (requirements.fullyPaid) const StatusPill(status: 'PAID'),
+                              if (requirements.fullyPaid) StatusPill(status: 'PAID'),
                             ],
                           ),
                         ],
@@ -712,10 +713,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   SupportContactCard(
                     contact: support,
                     message: pendingPayments.isNotEmpty
-                        ? 'Your payment is with a manager for review. ${support.verificationNote}'
+                        ? AppStrings.of(context).t('Your payment is with a manager for review. ${support.verificationNote}','???? ????? ??????? ??? ??? ${support.verificationNote}')
                         : failedPayments.isNotEmpty
-                            ? 'You can retry the payment or contact support for help.'
-                            : 'Contact support if your order is delayed, rejected, or cancelled.',
+                            ? AppStrings.of(context).t('You can retry the payment or contact support for help.','????? ????? ???? ??? ????? ???? ???? ?????')
+                            : AppStrings.of(context).t('Contact support if your order is delayed, rejected, or cancelled.','????? ????? ??????? ???? ??? ????? ???? ????'),
                   ),
                 for (final payment in _payments)
                   GlassCard(
@@ -728,7 +729,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           Row(
                             children: [
                               Text(
-                                '${payment.isDeposit ? 'Deposit' : 'Final payment'} · ${money(payment.amount, currency: order.currency)}',
+                                '${payment.isDeposit ? AppStrings.of(context).t('Deposit','??? ???') : AppStrings.of(context).t('Final payment','????? ???')} · ${money(payment.amount, currency: order.currency)}',
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                               ),
                               const Spacer(),
@@ -737,7 +738,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            '${payment.method.replaceAll('_', ' ')} · ${payment.reference ?? 'No reference'}',
+                            '${AppStrings.of(context).methodLabel(payment.method)} · ${payment.reference ?? AppStrings.of(context).t('No reference','???? ???')}',
                             style: const TextStyle(color: AppColors.muted, fontSize: 11),
                           ),
                           const SizedBox(height: 6),
@@ -747,7 +748,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               child: TextButton.icon(
                                 onPressed: () => _openReceipt(payment.receipt!.id),
                                 icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                                label: const Text('View payment receipt'),
+                                label: Text(AppStrings.of(context).t('View payment receipt', '???? ???? ?????')),
                                 style: TextButton.styleFrom(
                                   padding: EdgeInsets.zero,
                                   minimumSize: const Size(0, 32),
@@ -757,7 +758,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             )
                           else
                             Text(
-                              _isManager ? 'No receipt attached to this payment' : 'Receipt pending',
+                              _isManager ? AppStrings.of(context).t('No receipt attached to this payment','??? ??? ???? ???????') : AppStrings.of(context).t('Receipt pending','???? ?????? ??'),
                               style: TextStyle(
                                 color: _isManager ? AppColors.rose : AppColors.muted,
                                 fontSize: 11,
@@ -768,7 +769,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             const SizedBox(height: 6),
                             Text(
                               payment.isFailed
-                                  ? 'Reason: ${payment.notes}'
+                                  ? '${AppStrings.of(context).t('Reason','?????')}: ${payment.notes}'
                                   : payment.notes!,
                               style: const TextStyle(
                                 color: AppColors.muted,
@@ -788,9 +789,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         : () => _run(
                                             () => ApiClient.instance
                                                 .verifyPayment(payment.id),
-                                            'Payment verified',
+                                            AppStrings.of(context).t('Payment verified','???? ??????'),
                                           ),
-                                    child: const Text('Verify'),
+                                    child: Text(AppStrings.of(context).t('Verify', '?????')),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -799,7 +800,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                     onPressed: _busy
                                         ? null
                                         : () => _rejectPayment(payment),
-                                    child: const Text('Reject'),
+                                    child: Text(AppStrings.of(context).t('Reject', '??? ????')),
                                   ),
                                 ),
                               ],
@@ -813,19 +814,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   LoadMoreButton(
                     loading: _loadingMorePayments,
                     onPressed: _loadMorePayments,
-                    label: 'Load more payments',
+                    label: AppStrings.of(context).t('Load more payments', '???? ????? ???'),
                   ),
                 if (_payments.isEmpty)
-                  const GlassCard(
+                  GlassCard(
                     child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('No payments recorded yet.',
-                          style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                      padding: const EdgeInsets.all(16),
+                      child: Text(AppStrings.of(context).t('No payments recorded yet.', '?? ??? ??? ?????????'),
+                          style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                     ),
                   ),
                 if (_rating != null) ...[
                   const SizedBox(height: 22),
-                  const SectionHeader(title: 'Your rating'),
+                  SectionHeader(title: AppStrings.of(context).t('Your rating', '????? ???')),
                   GlassCard(
                     child: ListTile(
                       leading: const Icon(Icons.star_rounded, color: Colors.amber),
@@ -838,7 +839,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 ],
                 if (_deliveries.isNotEmpty) ...[
                   const SizedBox(height: 22),
-                  const SectionHeader(title: 'Deliveries'),
+                  SectionHeader(title: AppStrings.of(context).t('Deliveries', '?????')),
                   for (final delivery in _deliveries)
                     GlassCard(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -847,7 +848,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           delivery.isPickup ? Icons.local_shipping_rounded : Icons.delivery_dining_rounded,
                           color: AppColors.teal,
                         ),
-                        title: Text(delivery.isPickup ? 'Pickup' : 'Return delivery'),
+                        title: Text(delivery.isPickup ? AppStrings.of(context).t('Pickup', '?????') : AppStrings.of(context).t('Return delivery', '????? ????')),
                         subtitle: Text([
                           delivery.assigneeName,
                           delivery.location,
@@ -859,11 +860,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     LoadMoreButton(
                       loading: _loadingMoreDeliveries,
                       onPressed: _loadMoreDeliveries,
-                      label: 'Load more deliveries',
+                      label: AppStrings.of(context).t('Load more deliveries', '???? ????? ???'),
                     ),
                 ],
                 const SizedBox(height: 22),
-                const SectionHeader(title: 'Items'),
+                SectionHeader(title: AppStrings.of(context).t('Items', '????')),
                 for (final item in order.items)
                   GlassCard(
                     margin: const EdgeInsets.only(bottom: 10),
@@ -910,7 +911,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Customer'),
+        SectionHeader(title: AppStrings.of(context).t('Customer', '????')),
         const SizedBox(height: 10),
         GlassCard(
           child: Padding(
@@ -927,7 +928,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        name.isEmpty ? 'Customer' : name,
+                        name.isEmpty ? AppStrings.of(context).t('Customer','????') : name,
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                       ),
                     ),
@@ -964,7 +965,7 @@ class _DeliveryCustomerCard extends StatelessWidget {
                       FilledButton.tonalIcon(
                         onPressed: () => callPhoneNumber(context, phone),
                         icon: const Icon(Icons.call_rounded, size: 17),
-                        label: const Text('Call customer'),
+                        label: Text(AppStrings.of(context).t('Call customer', '?????? ???')),
                       ),
                     ],
                   ),
@@ -990,7 +991,7 @@ class _ActionSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Actions'),
+        SectionHeader(title: AppStrings.of(context).t('Actions', '??????')),
         const SizedBox(height: 10),
         for (final button in buttons)
           Padding(

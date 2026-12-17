@@ -121,23 +121,23 @@ class _MainShellState extends State<MainShell> {
           if (index == 3) unawaited(_loadUnread());
         },
         items: [
-          GlassNavItem(icon: Icons.home_rounded, label: s.t('Home', 'መነሻ')),
+          GlassNavItem(icon: Icons.home_rounded, label: s.t('Home', '??')),
           GlassNavItem(
             icon: Icons.receipt_long_rounded,
-            label: s.t('Orders', 'ትዕዛዞች'),
+            label: s.t('Orders', '?????'),
           ),
           GlassNavItem(
             icon: Icons.history_rounded,
-            label: s.t('History', 'ታሪክ'),
+            label: s.t('History', '???'),
           ),
           GlassNavItem(
             icon: Icons.notifications_rounded,
-            label: s.t('Updates', 'ማሳወቂያዎች'),
+            label: s.t('Updates', '???????'),
             badgeCount: _unread,
           ),
           GlassNavItem(
             icon: Icons.person_rounded,
-            label: s.t('Profile', 'መገለጫ'),
+            label: s.t('Profile', '????'),
           ),
         ],
       ),

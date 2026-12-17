@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Noto+Sans+Ethiopic:wght@400;500;600;700;800&display=swap');
 
 :root {
   --ink: #101828;
@@ -185,7 +185,7 @@ body {
   min-height: 100%;
   color: var(--ink);
   background: var(--canvas);
-  font-family: 'DM Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'DM Sans', 'Noto Sans Ethiopic', ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -253,7 +253,7 @@ a {
 }
 
 .brand-name {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: 21px;
   font-weight: 800;
   color: #fff;
@@ -731,7 +731,7 @@ a {
 }
 
 .title {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: clamp(25px, 2.4vw, 34px);
   letter-spacing: -1px;
   line-height: 1.12;
@@ -818,7 +818,7 @@ a {
 }
 
 .stat-value {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.8px;
@@ -868,7 +868,7 @@ a {
 }
 
 .card-title {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: 16px;
   font-weight: 800;
   letter-spacing: -0.3px;
@@ -1423,7 +1423,7 @@ tbody tr:last-child td {
 }
 
 .donut-center {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: 20px;
   font-weight: 800;
 }
@@ -1628,7 +1628,7 @@ tbody tr:last-child td {
 }
 
 .login-hero h1 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: clamp(38px, 4.2vw, 62px);
   line-height: 1.05;
   letter-spacing: -2px;
@@ -1680,7 +1680,7 @@ tbody tr:last-child td {
 }
 
 .login-form-wrap h2 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
   font-size: 30px;
   letter-spacing: -1px;
   margin: 0 0 8px;

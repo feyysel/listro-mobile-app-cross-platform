@@ -1,8 +1,15 @@
+'use client';
+
+'use client';
+
+import { enumLabel, useI18n } from '@/lib/i18n';
+
 const palette = ['#5b5bd6', '#8b5cf6', '#0ea5a4', '#f59e0b', '#e5484d', '#12a594'];
 
 export function RevenueChart({ byDay }: { byDay: Record<string, number> }) {
+  const { t } = useI18n();
   const entries = Object.entries(byDay).sort(([a], [b]) => a.localeCompare(b)).slice(-14);
-  if (entries.length === 0) return <div className="empty"><strong>No revenue data yet</strong></div>;
+  if (entries.length === 0) return <div className="empty"><strong>{t('No revenue data yet')}</strong></div>;
 
   const values = entries.map(([, value]) => Number(value));
   const max = Math.max(...values, 1);
@@ -18,7 +25,7 @@ export function RevenueChart({ byDay }: { byDay: Record<string, number> }) {
   const area = `${padding},${height - padding} ${line} ${padding + (entries.length - 1) * stepX},${height - padding}`;
 
   return (
-    <svg className="line-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Revenue trend">
+    <svg className="line-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={t('Revenue trend')}>
       <defs>
         <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#5b5bd6" stopOpacity="0.24" />
@@ -45,13 +52,14 @@ export function RevenueChart({ byDay }: { byDay: Record<string, number> }) {
 }
 
 export function StatusDonut({ counts }: { counts: Record<string, number> }) {
+  const { lang, t } = useI18n();
   const entries = Object.entries(counts)
     .filter(([, value]) => value > 0)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 6);
   const total = entries.reduce((sum, [, value]) => sum + value, 0);
 
-  if (total === 0) return <div className="empty"><strong>No orders yet</strong></div>;
+  if (total === 0) return <div className="empty"><strong>{t('No orders yet')}</strong></div>;
 
   let offset = 0;
   const segments = entries.map(([, value], index) => {
@@ -92,7 +100,7 @@ export function StatusDonut({ counts }: { counts: Record<string, number> }) {
         {entries.map(([status, value], index) => (
           <div className="legend-item" key={status}>
             <span className="legend-dot" style={{ background: palette[index % palette.length] }} />
-            <span>{status.replaceAll('_', ' ').toLowerCase()}</span>
+            <span>{enumLabel(status, lang)}</span>
             <span>{value}</span>
           </div>
         ))}

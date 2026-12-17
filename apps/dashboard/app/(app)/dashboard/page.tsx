@@ -24,6 +24,7 @@ import {
   useSelectedBranchId,
 } from '@/lib/branch';
 import { runSyncFeedback } from '@/lib/connectivity';
+import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
 import type {
   BranchOverview,
@@ -107,6 +108,7 @@ function liveOrdersForRole(orders: OrderSummary[], role?: Role) {
 }
 
 export default function DashboardPage() {
+  const { t } = useI18n();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [orders, setOrders] = useState<OrderSummary[]>([]);
   const [revenue, setRevenue] = useState<RevenueData>({ byDay: {}, total: 0, count: 0 });
@@ -160,13 +162,13 @@ export default function DashboardPage() {
       setServices(serviceData);
       setBranchOverview(branchData);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to load dashboard';
+      const message = error instanceof Error ? error.message : t('Unable to load dashboard');
       setError(message);
       if (!silent) notify(message, true);
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, t]);
 
   useEffect(() => {
     void refresh();
@@ -198,14 +200,14 @@ export default function DashboardPage() {
 
   const liveOrdersCard = (
     <Card
-      title={isOperator ? 'My active work' : 'Live orders'}
-      subtitle={role ? roleLiveSubtitles[role] : 'Active work across your workspace'}
+      title={isOperator ? t('My active work') : t('Live orders')}
+      subtitle={role ? t(roleLiveSubtitles[role]) : t('Active work across your workspace')}
       action={
         <button
           className="link-button"
           onClick={() => void runSyncFeedback(() => refresh(true))}
         >
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} /> {t('Refresh')}
         </button>
       }
       bodyClassName="live-order-body"
@@ -214,11 +216,11 @@ export default function DashboardPage() {
         <SkeletonList rows={3} />
       ) : liveOrders.length === 0 ? (
         <Empty
-          title={isOperator ? 'No active cleaning tasks' : 'Nothing needs attention'}
+          title={isOperator ? t('No active cleaning tasks') : t('Nothing needs attention')}
           message={
             isOperator
-              ? 'Orders assigned to you will appear here when they are ready for cleaning.'
-              : 'Live orders for your role will appear here.'
+              ? t('Orders assigned to you will appear here when they are ready for cleaning.')
+              : t('Live orders for your role will appear here.')
           }
         />
       ) : (
@@ -234,7 +236,7 @@ export default function DashboardPage() {
                 <span className="live-order-code">{order.bookingCode}</span>
                 <span className="live-order-meta">
                   {order.customer.user.firstName} {order.customer.user.lastName ?? ''} -{' '}
-                  {order._count.items} item(s) - {dateTime(order.placedAt)}
+                  {t('{count} item(s)', { count: order._count.items })} - {dateTime(order.placedAt)}
                 </span>
               </div>
               <StatusBadge status={order.status} />
@@ -248,35 +250,35 @@ export default function DashboardPage() {
 
   const recentOrdersCard = (
     <Card
-      title="Recent orders"
-      subtitle={isOperator ? 'Orders related to your work' : 'Latest activity across your workspace'}
-      action={<Link className="link-button" href="/orders">Open orders</Link>}
+      title={t('Recent orders')}
+      subtitle={isOperator ? t('Orders related to your work') : t('Latest activity across your workspace')}
+      action={<Link className="link-button" href="/orders">{t('Open orders')}</Link>}
       bodyClassName="table-wrap"
     >
       {pending ? (
         <table>
           <thead>
             <tr>
-              <th>Booking</th>
-              <th>Customer</th>
-              <th>Status</th>
-              <th className="cell-right">Total</th>
-              <th className="cell-right">Placed</th>
+              <th>{t('Booking')}</th>
+              <th>{t('Customer')}</th>
+              <th>{t('Status')}</th>
+              <th className="cell-right">{t('Total')}</th>
+              <th className="cell-right">{t('Placed')}</th>
             </tr>
           </thead>
           <SkeletonRows rows={6} columns={5} />
         </table>
       ) : orders.length === 0 ? (
-        <Empty title="No orders yet" message="Orders will appear here when available." />
+        <Empty title={t('No orders yet')} message={t('Orders will appear here when available.')} />
       ) : (
         <table>
           <thead>
             <tr>
-              <th>Booking</th>
-              <th>Customer</th>
-              <th>Status</th>
-              <th className="cell-right">Total</th>
-              <th className="cell-right">Placed</th>
+              <th>{t('Booking')}</th>
+              <th>{t('Customer')}</th>
+              <th>{t('Status')}</th>
+              <th className="cell-right">{t('Total')}</th>
+              <th className="cell-right">{t('Placed')}</th>
             </tr>
           </thead>
           <tbody>
@@ -285,7 +287,7 @@ export default function DashboardPage() {
                 <td className="cell-strong">{order.bookingCode}</td>
                 <td>
                   <div className="cell-strong">{order.customer.user.firstName} {order.customer.user.lastName ?? ''}</div>
-                  <div className="cell-muted">{order._count.items} item(s)</div>
+                  <div className="cell-muted">{t('{count} item(s)', { count: order._count.items })}</div>
                 </td>
                 <td><StatusBadge status={order.status} /></td>
                 <td className="cell-right cell-strong">{money(order.totalAmount, order.currency)}</td>
@@ -300,7 +302,7 @@ export default function DashboardPage() {
 
   const insightCards = (
     <>
-      <Card title="Service demand" subtitle="Most requested services">
+      <Card title={t('Service demand')} subtitle={t('Most requested services')}>
         {pending ? (
           <div style={{ display: 'grid', gap: 16 }}>
             {Array.from({ length: 4 }).map((_, index) => (
@@ -314,13 +316,13 @@ export default function DashboardPage() {
             ))}
           </div>
         ) : services.length === 0 ? (
-          <Empty title="No service data" message="Service demand appears after the first orders." />
+          <Empty title={t('No service data')} message={t('Service demand appears after the first orders.')} />
         ) : (
           services.slice(0, 5).map((service) => (
             <div className="progress-row" key={service.name}>
               <div className="progress-meta">
                 <strong>{service.name}</strong>
-                <span className="cell-muted">{service.orders} orders</span>
+                <span className="cell-muted">{t('{count} orders', { count: service.orders })}</span>
               </div>
               <div className="progress-track">
                 <div
@@ -333,7 +335,7 @@ export default function DashboardPage() {
         )}
       </Card>
 
-      <Card title="Cleaning throughput" subtitle="Bench activity snapshot">
+      <Card title={t('Cleaning throughput')} subtitle={t('Bench activity snapshot')}>
         {pending ? (
           <SkeletonBars bars={5} height={150} />
         ) : (
@@ -348,13 +350,13 @@ export default function DashboardPage() {
               ]}
             />
             <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-              Pending - Assigned - In progress - Completed - Ready
+              {t('Pending - Assigned - In progress - Completed - Ready')}
             </div>
           </>
         )}
       </Card>
 
-      <Card title="Team rhythm" subtitle="What needs attention now">
+      <Card title={t('Team rhythm')} subtitle={t('What needs attention now')}>
         {pending ? (
           <div style={{ display: 'grid', gap: 14 }}>
             {Array.from({ length: isManagerOrAdmin ? 3 : 2 }).map((_, index) => (
@@ -372,23 +374,23 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <span className="stat-icon teal"><CircleCheck size={19} /></span>
               <div>
-                <strong>{metrics?.orderCounts.READY_FOR_DELIVERY ?? 0} orders ready</strong>
-                <div className="cell-muted">Waiting for return dispatch</div>
+                <strong>{t('{count} orders ready', { count: metrics?.orderCounts.READY_FOR_DELIVERY ?? 0 })}</strong>
+                <div className="cell-muted">{t('Waiting for return dispatch')}</div>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <span className="stat-icon amber"><Clock3 size={19} /></span>
               <div>
-                <strong>{metrics?.overdueTasks ?? 0} aging tasks</strong>
-                <div className="cell-muted">Review the cleaning queue</div>
+                <strong>{t('{count} aging tasks', { count: metrics?.overdueTasks ?? 0 })}</strong>
+                <div className="cell-muted">{t('Review the cleaning queue')}</div>
               </div>
             </div>
             {isManagerOrAdmin ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <span className="stat-icon rose"><Truck size={19} /></span>
                 <div>
-                  <strong>{metrics?.failedDeliveries ?? 0} failed deliveries</strong>
-                  <div className="cell-muted">Needs follow-up with customers</div>
+                  <strong>{t('{count} failed deliveries', { count: metrics?.failedDeliveries ?? 0 })}</strong>
+                  <div className="cell-muted">{t('Needs follow-up with customers')}</div>
                 </div>
               </div>
             ) : null}
@@ -402,10 +404,10 @@ export default function DashboardPage() {
     return (
       <div className="page-header">
         <div>
-          <div className="eyebrow">{copy.eyebrow}</div>
-          <h1 className="title">Overview unavailable</h1>
-          <p className="subtitle">{error ?? 'Unable to load dashboard data.'}</p>
-          <button className="btn btn-primary" onClick={() => void refresh()}>Try again</button>
+          <div className="eyebrow">{t(copy.eyebrow)}</div>
+          <h1 className="title">{t('Overview unavailable')}</h1>
+          <p className="subtitle">{error ?? t('Unable to load dashboard data.')}</p>
+          <button className="btn btn-primary" onClick={() => void refresh()}>{t('Try again')}</button>
         </div>
       </div>
     );
@@ -415,29 +417,29 @@ export default function DashboardPage() {
     <>
       <div className="page-header">
         <div>
-          <div className="eyebrow">{copy.eyebrow}</div>
-          <h1 className="title">{copy.title}</h1>
-          <p className="subtitle">{copy.subtitle}</p>
+          <div className="eyebrow">{t(copy.eyebrow)}</div>
+          <h1 className="title">{t(copy.title)}</h1>
+          <p className="subtitle">{t(copy.subtitle)}</p>
         </div>
         <div className="header-actions">
           {isOperator ? (
             <Link className="btn btn-primary" href="/washing">
-              Open cleaning queue <ArrowUpRight size={16} />
+              {t('Open cleaning queue')} <ArrowUpRight size={16} />
             </Link>
           ) : isAdmin ? (
             <Link className="btn btn-primary" href="/reports">
-              Reports <ArrowUpRight size={16} />
+              {t('Reports')} <ArrowUpRight size={16} />
             </Link>
           ) : isManagerOrAdmin ? (
             <>
-              <Link className="btn btn-secondary" href="/orders">View all orders</Link>
+              <Link className="btn btn-secondary" href="/orders">{t('View all orders')}</Link>
               <Link className="btn btn-primary" href="/reports">
-                Reports <ArrowUpRight size={16} />
+                {t('Reports')} <ArrowUpRight size={16} />
               </Link>
             </>
           ) : (
             <Link className="btn btn-primary" href="/orders">
-              View all orders <ArrowUpRight size={16} />
+              {t('View all orders')} <ArrowUpRight size={16} />
             </Link>
           )}
         </div>
@@ -447,26 +449,29 @@ export default function DashboardPage() {
         <section className="branch-monitor">
           <div className="branch-monitor-head">
             <div>
-              <div className="eyebrow">Network monitor</div>
+              <div className="eyebrow">{t('Network monitor')}</div>
               <h2 className="branch-monitor-title">
-                {selectedBranchId ? 'Focused branch performance' : 'All branches at a glance'}
+                {selectedBranchId ? t('Focused branch performance') : t('All branches at a glance')}
               </h2>
               <p className="subtitle">
                 {selectedBranchId
-                  ? 'Every page is now scoped to this branch. Switch back to all branches to compare the full network.'
-                  : 'Monitor orders, revenue, cleaning and deliveries across every cleaning center.'}
+                  ? t('Every page is now scoped to this branch. Switch back to all branches to compare the full network.')
+                  : t('Monitor orders, revenue, cleaning and deliveries across every cleaning center.')}
               </p>
             </div>
             <div className="branch-monitor-actions">
               <span className="badge green">
-                {branchOverview.totals.activeBranches} active of {branchOverview.totals.branches}
+                {t('{active} active of {total}', {
+                  active: branchOverview.totals.activeBranches,
+                  total: branchOverview.totals.branches,
+                })}
               </span>
               {selectedBranchId ? (
                 <button
                   className="btn btn-secondary btn-sm"
                   onClick={() => setSelectedBranchId(null)}
                 >
-                  <Building2 size={14} /> All branches
+                  <Building2 size={14} /> {t('All branches')}
                 </button>
               ) : null}
             </div>
@@ -481,7 +486,7 @@ export default function DashboardPage() {
                   type="button"
                   className={`branch-card${isSelected ? ' selected' : ''}`}
                   onClick={() => setSelectedBranchId(branch.id)}
-                  title={`Switch to ${branch.name}`}
+                  title={t('Switch to {name}', { name: branch.name })}
                 >
                   <div className="branch-card-top">
                     <div>
@@ -496,27 +501,27 @@ export default function DashboardPage() {
                   </div>
                   <div className="branch-card-metrics">
                     <div>
-                      <span>Active orders</span>
+                      <span>{t('Active orders')}</span>
                       <strong>{branch.activeOrders}</strong>
                     </div>
                     <div>
-                      <span>Today</span>
+                      <span>{t('Today')}</span>
                       <strong>{branch.todayOrders}</strong>
                     </div>
                     <div>
-                      <span>Revenue</span>
+                      <span>{t('Revenue')}</span>
                       <strong>{money(branch.collectedRevenue)}</strong>
                     </div>
                     <div>
-                      <span>Cleaning</span>
+                      <span>{t('Cleaning')}</span>
                       <strong>{branch.washingInProgress}</strong>
                     </div>
                     <div>
-                      <span>Deliveries</span>
+                      <span>{t('Deliveries')}</span>
                       <strong>{branch.activePickups + branch.activeReturns}</strong>
                     </div>
                     <div>
-                      <span>Overdue</span>
+                      <span>{t('Overdue')}</span>
                       <strong className={branch.overdueTasks > 0 ? 'branch-alert' : undefined}>
                         {branch.overdueTasks}
                       </strong>
@@ -524,10 +529,13 @@ export default function DashboardPage() {
                   </div>
                   <div className="branch-card-foot">
                     <span>
-                      {branch.employees} team · {branch.orders} orders
+                      {t('{employees} team · {orders} orders', {
+                        employees: branch.employees,
+                        orders: branch.orders,
+                      })}
                     </span>
                     <span className={isSelected ? 'branch-selected-label' : undefined}>
-                      {isSelected ? 'Viewing branch' : 'Switch branch'}
+                      {isSelected ? t('Viewing branch') : t('Switch branch')}
                     </span>
                   </div>
                 </button>
@@ -543,32 +551,32 @@ export default function DashboardPage() {
         {isOperator ? (
           <>
             <StatCard
-              label="Waiting for me"
+              label={t('Waiting for me')}
               value={operatorAssigned}
-              hint="Pending or assigned to you"
+              hint={t('Pending or assigned to you')}
               icon={<Package size={20} />}
               loading={pending}
             />
             <StatCard
-              label="In progress"
+              label={t('In progress')}
               value={operatorInProgress}
-              hint="Currently on your bench"
+              hint={t('Currently on your bench')}
               icon={<Droplets size={20} />}
               tone="teal"
               loading={pending}
             />
             <StatCard
-              label="Completed"
+              label={t('Completed')}
               value={operatorCompleted}
-              hint="Cleaning tasks finished"
+              hint={t('Cleaning tasks finished')}
               icon={<CircleCheck size={20} />}
               tone="amber"
               loading={pending}
             />
             <StatCard
-              label="Aging tasks"
+              label={t('Aging tasks')}
               value={metrics?.overdueTasks ?? 0}
-              hint="Older than 48 hours"
+              hint={t('Older than 48 hours')}
               icon={<Clock3 size={20} />}
               tone="rose"
               loading={pending}
@@ -577,32 +585,32 @@ export default function DashboardPage() {
         ) : (
           <>
             <StatCard
-              label="Active orders"
+              label={t('Active orders')}
               value={activeOrders}
-              hint={`${metrics?.todayOrders ?? 0} placed today`}
+              hint={t('{count} placed today', { count: metrics?.todayOrders ?? 0 })}
               icon={<Package size={20} />}
               loading={pending}
             />
             <StatCard
-              label="Collected revenue"
+              label={t('Collected revenue')}
               value={money(metrics?.collectedRevenue ?? 0)}
-              hint={`${metrics?.completedPayments ?? 0} completed payments`}
+              hint={t('{count} completed payments', { count: metrics?.completedPayments ?? 0 })}
               icon={<Banknote size={20} />}
               tone="teal"
               loading={pending}
             />
             <StatCard
-              label="Cleaning in progress"
+              label={t('Cleaning in progress')}
               value={metrics?.washingCounts.WASHING_IN_PROGRESS ?? metrics?.washingCounts.IN_PROGRESS ?? 0}
-              hint={`${metrics?.overdueTasks ?? 0} tasks older than 48h`}
+              hint={t('{count} tasks older than 48h', { count: metrics?.overdueTasks ?? 0 })}
               icon={<Droplets size={20} />}
               tone="amber"
               loading={pending}
             />
             <StatCard
-              label="Pickups in motion"
+              label={t('Pickups in motion')}
               value={(metrics?.activePickups ?? 0) + (metrics?.activeReturns ?? 0)}
-              hint={`${metrics?.failedDeliveries ?? 0} failed deliveries`}
+              hint={t('{count} failed deliveries', { count: metrics?.failedDeliveries ?? 0 })}
               icon={<Truck size={20} />}
               tone="rose"
               loading={pending}
@@ -615,7 +623,7 @@ export default function DashboardPage() {
 
       {isOperator ? (
         <div className="grid two" style={{ marginBottom: 18 }}>
-          <Card title="My cleaning throughput" subtitle="Your task status snapshot">
+          <Card title={t('My cleaning throughput')} subtitle={t('Your task status snapshot')}>
             {pending ? (
               <SkeletonBars bars={5} height={150} />
             ) : (
@@ -630,12 +638,12 @@ export default function DashboardPage() {
                   ]}
                 />
                 <div className="cell-muted" style={{ marginTop: 10, fontSize: 11 }}>
-                  Pending - Assigned - In progress - Completed - Ready for delivery
+                  {t('Pending - Assigned - In progress - Completed - Ready for delivery')}
                 </div>
               </>
             )}
           </Card>
-          <Card title="What needs attention" subtitle="Keep the bench moving">
+          <Card title={t('What needs attention')} subtitle={t('Keep the bench moving')}>
             {pending ? (
               <div style={{ display: 'grid', gap: 14 }}>
                 {Array.from({ length: 3 }).map((_, index) => (
@@ -653,22 +661,22 @@ export default function DashboardPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                   <span className="stat-icon teal"><Droplets size={19} /></span>
                   <div>
-                    <strong>{operatorInProgress} item(s) in progress</strong>
-                    <div className="cell-muted">Finish and mark items completed when done</div>
+                    <strong>{t('{count} item(s) in progress', { count: operatorInProgress })}</strong>
+                    <div className="cell-muted">{t('Finish and mark items completed when done')}</div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                   <span className="stat-icon amber"><Clock3 size={19} /></span>
                   <div>
-                    <strong>{metrics?.overdueTasks ?? 0} aging task(s)</strong>
-                    <div className="cell-muted">Tasks older than 48 hours need review</div>
+                    <strong>{t('{count} aging task(s)', { count: metrics?.overdueTasks ?? 0 })}</strong>
+                    <div className="cell-muted">{t('Tasks older than 48 hours need review')}</div>
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span className="stat-icon"><CircleCheck size={19} /></span>
                   <div>
-                    <strong>{operatorCompleted} completed</strong>
-                    <div className="cell-muted">Good progress on your assigned work</div>
+                    <strong>{t('{count} completed', { count: operatorCompleted })}</strong>
+                    <div className="cell-muted">{t('Good progress on your assigned work')}</div>
                   </div>
                 </div>
               </>
@@ -678,13 +686,13 @@ export default function DashboardPage() {
       ) : (
         <div className="grid two" style={{ marginBottom: 18 }}>
           <Card
-            title="Revenue trend"
-            subtitle="Completed payments by day"
-            action={pending ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green">{money(revenue.total)} total</span>}
+            title={t('Revenue trend')}
+            subtitle={t('Completed payments by day')}
+            action={pending ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green">{t('{amount} total', { amount: money(revenue.total) })}</span>}
           >
             {pending ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
           </Card>
-          <Card title="Order mix" subtitle="Current order status distribution">
+          <Card title={t('Order mix')} subtitle={t('Current order status distribution')}>
             {pending ? <SkeletonBars height={200} /> : <StatusDonut counts={metrics?.orderCounts ?? {}} />}
           </Card>
         </div>
@@ -694,26 +702,26 @@ export default function DashboardPage() {
         {isAdmin ? null : recentOrdersCard}
 
         {isOperator ? (
-          <Card title="Quick actions" subtitle="Jump to the work that matters">
+          <Card title={t('Quick actions')} subtitle={t('Jump to the work that matters')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <span className="stat-icon teal"><Sparkles size={19} /></span>
               <div>
-                <Link className="link-button" href="/washing">Open cleaning queue</Link>
-                <div className="cell-muted">Update item status as you work</div>
+                <Link className="link-button" href="/washing">{t('Open cleaning queue')}</Link>
+                <div className="cell-muted">{t('Update item status as you work')}</div>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <span className="stat-icon"><Package size={19} /></span>
               <div>
-                <Link className="link-button" href="/orders">View orders</Link>
-                <div className="cell-muted">Check order details and item notes</div>
+                <Link className="link-button" href="/orders">{t('View orders')}</Link>
+                <div className="cell-muted">{t('Check order details and item notes')}</div>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon amber"><Clock3 size={19} /></span>
               <div>
-                <Link className="link-button" href="/history">View history</Link>
-                <div className="cell-muted">See completed work</div>
+                <Link className="link-button" href="/history">{t('View history')}</Link>
+                <div className="cell-muted">{t('See completed work')}</div>
               </div>
             </div>
           </Card>
