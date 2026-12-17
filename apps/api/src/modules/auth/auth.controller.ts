@@ -6,6 +6,7 @@ import type { AuthenticatedUser } from '../../common/decorators.js';
 import { AuthService, RequestContext } from './auth.service.js';
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   emailSchema,
   loginSchema,
   preferredBranchSchema,
@@ -14,6 +15,7 @@ import {
   resetPasswordSchema,
   updateProfileSchema,
   type ChangePasswordDto,
+  type DeleteAccountDto,
   type EmailDto,
   type LoginDto,
   type PreferredBranchDto,
@@ -138,7 +140,7 @@ export class MeController {
   }
 
   @Patch('branch')
-  @ApiOperation({ summary: 'Change the signed-in customer’s preferred branch' })
+  @ApiOperation({ summary: 'Change the signed-in customer preferred branch' })
   updateBranch(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: preferredBranchSchema }) body: PreferredBranchDto,
@@ -149,5 +151,17 @@ export class MeController {
       body,
       contextOf(request),
     );
+  }
+
+  @Post('delete-account')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Delete or anonymize the signed-in account' })
+  deleteAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: deleteAccountSchema }) body: DeleteAccountDto,
+    @Req() request: HttpRequest,
+  ) {
+    return this.authService.deleteOwnAccount(user.id, body.currentPassword, contextOf(request));
   }
 }

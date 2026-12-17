@@ -416,6 +416,14 @@ class ApiClient {
     });
   }
 
+  Future<void> deleteMyAccount({required String currentPassword}) async {
+    await post('/me/delete-account', {
+      'currentPassword': currentPassword,
+      'confirmation': 'DELETE',
+    });
+    await _clearSession();
+  }
+
   List<dynamic> _items(dynamic result) {
     if (result is List<dynamic>) return result;
     if (result is Map<String, dynamic> && result['items'] is List<dynamic>) {

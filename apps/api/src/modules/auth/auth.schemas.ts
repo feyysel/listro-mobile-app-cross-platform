@@ -64,6 +64,11 @@ export const preferredBranchSchema = z.object({
   branchId: z.string().min(1),
 });
 
+export const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  confirmation: z.literal('DELETE'),
+});
+
 export type RegisterDto = z.infer<typeof registerSchema>;
 export type LoginDto = z.infer<typeof loginSchema>;
 export type RefreshDto = z.infer<typeof refreshSchema>;
@@ -72,3 +77,4 @@ export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
 export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
 export type UpdateProfileDto = z.infer<typeof updateProfileSchema>;
 export type PreferredBranchDto = z.infer<typeof preferredBranchSchema>;
+export type DeleteAccountDto = z.infer<typeof deleteAccountSchema>;

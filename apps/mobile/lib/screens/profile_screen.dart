@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
-import '../config.dart';
 import '../branch_picker.dart';
 import '../localization.dart';
 import '../models.dart';
@@ -14,6 +12,7 @@ import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 import 'privacy_security_screen.dart';
 import 'support_screen.dart';
+import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -100,20 +99,80 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _openDeletionPage() async {
+  Future<void> _deleteAccount() async {
     final s = AppStrings.of(context);
-    final opened = await launchUrl(
-      Uri.parse(accountDeletionUrl),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!opened) {
-      _showMessage(
-        s.t(
-          'Unable to open the account deletion page.',
-          'የመለያ ስረዛ ገጹን መክፈት አልተቻለም።',
+    final passwordController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.t('Delete account?', 'መለያ ይሰረዝ?')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.t(
+                'This will permanently remove your account access and personal data. Order/payment records required by law may be retained.',
+                'ይህ የመለያ መዳረሻዎን እና የግል ውሂብዎን በቋሚነት ያስወግዳል። በህግ የሚያስፈልጉ የትዕዛዝ/ክፍያ መዝገቦች ሊቀመጡ ይችላሉ።',
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: s.t('Current password', 'የአሁኑ የይለፍ ቃል'),
+              ),
+            ),
+          ],
         ),
-        error: true,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(s.t('Cancel', 'ሰርዝ')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.t('Delete account', 'መለያ ሰርዝ')),
+          ),
+        ],
+      ),
+    );
+    final password = passwordController.text;
+    passwordController.dispose();
+    if (confirmed != true || !mounted) return;
+    if (password.trim().isEmpty) {
+      _showMessage(s.t('Enter your current password.', 'የአሁኑን የይለፍ ቃል ያስገቡ።'), error: true);
+      return;
+    }
+
+    final finalConfirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(s.t('Confirm deletion', 'ስረዛን ያረጋግጡ')),
+        content: Text(s.t('Are you sure? This action cannot be undone.', 'እርግጠኛ ነዎት? ይህ እርምጃ ሊቀለበስ አይችልም።')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(s.t('Cancel', 'ሰርዝ'))),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.rose),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(s.t('Delete', 'ሰርዝ')),
+          ),
+        ],
+      ),
+    );
+    if (finalConfirm != true || !mounted) return;
+
+    try {
+      await ApiClient.instance.deleteMyAccount(currentPassword: password);
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
       );
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
     }
   }
 
@@ -382,9 +441,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ListTile(
                     leading: const Icon(Icons.delete_outline_rounded, color: AppColors.rose),
                     title: Text(s.t('Delete account', 'መለያ ሰርዝ')),
-                    subtitle: Text(s.t('Request removal of your account and data', 'የመለያዎ እና የውሂብዎ መወገድን ይጠይቁ')),
-                    trailing: const Icon(Icons.open_in_new_rounded),
-                    onTap: _openDeletionPage,
+                    subtitle: Text(s.t('Permanently delete your account and personal data', 'መለያዎን እና የግል ውሂብዎን በቋሚነት ይሰርዙ')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _deleteAccount,
                   ),
                 ],
               ],

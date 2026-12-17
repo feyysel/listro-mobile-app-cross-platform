@@ -259,6 +259,78 @@ export class AuthService {
     return { success: true };
   }
 
+  async deleteOwnAccount(
+    userId: string,
+    currentPassword: string,
+    context: RequestContext = {},
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        passwordHash: true,
+        status: true,
+        role: true,
+        customer: { select: { id: true, _count: { select: { orders: true } } } },
+      },
+    });
+    if (!user || !user.passwordHash) throw new NotFoundException('User not found');
+
+    const valid = await verifyPassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new BadRequestException('Current password is incorrect');
+    }
+
+    const hasOrderHistory = (user.customer?._count.orders ?? 0) > 0;
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.refreshToken.deleteMany({ where: { userId } });
+      await tx.passwordResetToken.deleteMany({ where: { userId } });
+      await tx.pushSubscription.deleteMany({ where: { userId } });
+      await tx.notification.deleteMany({ where: { userId } });
+
+      if (user.customer) {
+        await tx.address.deleteMany({ where: { customerId: user.customer.id } });
+        await tx.customer.update({
+          where: { id: user.customer.id },
+          data: { notes: null, dateOfBirth: null, preferredBranchId: null },
+        });
+      }
+
+      if (hasOrderHistory) {
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            firstName: 'Deleted',
+            lastName: 'User',
+            email: `deleted+${userId}@deleted.listro.local`,
+            phone: null,
+            passwordHash: await hashPassword(randomBytes(32).toString('hex')),
+            status: UserStatus.INACTIVE,
+            emailVerifiedAt: null,
+            phoneVerifiedAt: null,
+          },
+        });
+      } else {
+        await tx.user.delete({ where: { id: userId } });
+      }
+    });
+
+    await this.auditService.record({
+      actorUserId: userId,
+      action: 'AUTH_ACCOUNT_DELETED',
+      entityType: 'User',
+      entityId: userId,
+      description: hasOrderHistory
+        ? 'Account self-deleted and personal data anonymized'
+        : 'Account self-deleted',
+      ...context,
+    });
+
+    return { success: true };
+  }
+
   async updateProfile(
     userId: string,
     dto: UpdateProfileDto,
