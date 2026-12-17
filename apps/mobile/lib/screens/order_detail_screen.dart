@@ -21,6 +21,7 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  static const int _pageSize = 10;
   late Future<void> _loading;
   OrderModel? _order;
   PaymentRequirements? _requirements;
@@ -33,6 +34,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _selectedDeliveryId;
   String? _error;
   bool _busy = false;
+  int _paymentsPage = 0;
+  int _deliveriesPage = 0;
+  bool _paymentsHasMore = false;
+  bool _deliveriesHasMore = false;
+  bool _loadingMorePayments = false;
+  bool _loadingMoreDeliveries = false;
 
   @override
   void initState() {
@@ -61,7 +68,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<List<PaymentModel>> _paymentsOrEmpty(String orderId) async {
     try {
-      return await ApiClient.instance.payments(orderId);
+      return await ApiClient.instance.payments(
+        orderId,
+        page: 1,
+        limit: _pageSize,
+      );
     } catch (_) {
       return <PaymentModel>[];
     }
@@ -77,7 +88,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<List<DeliveryModel>> _deliveriesOrEmpty(String orderId) async {
     try {
-      return await ApiClient.instance.orderDeliveries(orderId);
+      return await ApiClient.instance.orderDeliveries(
+        orderId,
+        page: 1,
+        limit: _pageSize,
+      );
     } catch (_) {
       return <DeliveryModel>[];
     }
@@ -115,9 +130,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       setState(() {
         _order = results[0] as OrderModel;
         _requirements = results[1] as PaymentRequirements?;
-        _payments = results[2] as List<PaymentModel>;
+        final payments = results[2] as List<PaymentModel>;
+        _payments = payments;
+        _paymentsPage = 1;
+        _paymentsHasMore = payments.length >= _pageSize;
         _rating = results[3] as RatingModel?;
-        _deliveries = results[4] as List<DeliveryModel>;
+        final deliveries = results[4] as List<DeliveryModel>;
+        _deliveries = deliveries;
+        _deliveriesPage = 1;
+        _deliveriesHasMore = deliveries.length >= _pageSize;
         _deliveryEmployees = manager
             ? results[5] as List<EmployeeModel>
             : <EmployeeModel>[];
@@ -132,6 +153,60 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
+    }
+  }
+
+  Future<void> _loadMorePayments() async {
+    if (_loadingMorePayments || !_paymentsHasMore) return;
+    setState(() => _loadingMorePayments = true);
+    try {
+      final nextPage = _paymentsPage + 1;
+      final more = await ApiClient.instance.payments(
+        widget.orderId,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _payments.map((payment) => payment.id).toSet();
+        _payments = [
+          ..._payments,
+          ...more.where((payment) => !existing.contains(payment.id)),
+        ];
+        _paymentsPage = nextPage;
+        _paymentsHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMorePayments = false);
+    }
+  }
+
+  Future<void> _loadMoreDeliveries() async {
+    if (_loadingMoreDeliveries || !_deliveriesHasMore) return;
+    setState(() => _loadingMoreDeliveries = true);
+    try {
+      final nextPage = _deliveriesPage + 1;
+      final more = await ApiClient.instance.orderDeliveries(
+        widget.orderId,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _deliveries.map((delivery) => delivery.id).toSet();
+        _deliveries = [
+          ..._deliveries,
+          ...more.where((delivery) => !existing.contains(delivery.id)),
+        ];
+        _deliveriesPage = nextPage;
+        _deliveriesHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreDeliveries = false);
     }
   }
 
@@ -734,6 +809,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                     ),
                   ),
+                if (_paymentsHasMore)
+                  LoadMoreButton(
+                    loading: _loadingMorePayments,
+                    onPressed: _loadMorePayments,
+                    label: 'Load more payments',
+                  ),
                 if (_payments.isEmpty)
                   const GlassCard(
                     child: Padding(
@@ -773,6 +854,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ].where((value) => value != null && value.isNotEmpty).join(' · ')),
                         trailing: StatusPill(status: delivery.status),
                       ),
+                    ),
+                  if (_deliveriesHasMore)
+                    LoadMoreButton(
+                      loading: _loadingMoreDeliveries,
+                      onPressed: _loadMoreDeliveries,
+                      label: 'Load more deliveries',
                     ),
                 ],
                 const SizedBox(height: 22),

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Delete,
@@ -6,11 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
+import { paginationSchema } from '../../common/pagination.js';
 import { AddressesService } from './addresses.service.js';
 
 const addressSchema = z.object({
@@ -35,8 +37,11 @@ export class AddressesController {
 
   @Get()
   @ApiOperation({ summary: 'List saved addresses for the customer' })
-  findMine(@CurrentUser() user: AuthenticatedUser) {
-    return this.addressesService.findMine(user.id);
+  findMine(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: paginationSchema }) query: z.infer<typeof paginationSchema>,
+  ) {
+    return this.addressesService.findMine(user.id, query);
   }
 
   @Post()

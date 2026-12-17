@@ -5,8 +5,11 @@ import {
   Headers,
   Param,
   Post,
+  Query,
   Req,
+  UseInterceptors,
 } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Public, Roles } from '../../common/decorators.js';
@@ -17,6 +20,8 @@ import {
   PaymentStatus,
   UserRole,
 } from '../../generated/prisma/client.js';
+import { paginationSchema } from '../../common/pagination.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { PaymentsService } from './payments.service.js';
 
 const paymentSchema = z.object({
@@ -34,6 +39,15 @@ const verifySchema = z.object({
   status: z.enum([PaymentStatus.COMPLETED, PaymentStatus.FAILED]),
   providerReference: z.string().trim().max(160).optional(),
   notes: z.string().trim().max(1000).optional(),
+});
+
+const listSchema = paginationSchema.extend({
+  status: z.nativeEnum(PaymentStatus).optional(),
+  method: z.nativeEnum(PaymentMethod).optional(),
+  kind: z.nativeEnum(PaymentKind).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  search: z.string().trim().max(120).optional(),
 });
 
 interface RawRequest {
@@ -77,9 +91,14 @@ export class PaymentsController {
 
   @Get('payments')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
-  @ApiOperation({ summary: 'List recent payments across the organization' })
-  findAll(@CurrentUser() user: AuthenticatedUser) {
-    return this.paymentsService.findAll(user);
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(15_000)
+  @ApiOperation({ summary: 'List payments with filters and pagination' })
+  findAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: listSchema }) query: z.infer<typeof listSchema>,
+  ) {
+    return this.paymentsService.findAll(user, query);
   }
 
   @Post('payments/:id/verify')

@@ -1,10 +1,11 @@
-import {
+﻿import {
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { pageMeta, skipTake } from '../../common/pagination.js';
 
 export interface AddressInput {
   label?: string | null;
@@ -39,13 +40,20 @@ export class AddressesService {
     return user.customer.id;
   }
 
-  async findMine(userId: string) {
+  async findMine(userId: string, options: { page?: number; limit?: number } = {}) {
     const customerId = await this.requireCustomerId(userId);
-    return this.prisma.address.findMany({
-      where: { customerId },
-      orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
-    });
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const where = { customerId };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.address.findMany({
+        where,
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+        ...skipTake(page, limit),
+      }),
+      this.prisma.address.count({ where }),
+    ]);
+    return { items, meta: pageMeta(total, page, limit) };
   }
 
   async create(userId: string, input: AddressInput) {

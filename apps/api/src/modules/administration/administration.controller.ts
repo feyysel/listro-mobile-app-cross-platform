@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Get,
@@ -6,12 +6,16 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Public, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { EmployeeStatus, UserRole, UserStatus } from '../../generated/prisma/client.js';
+import { paginationSchema } from '../../common/pagination.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { BranchesService } from './branches.service.js';
 import { EmployeesService } from './employees.service.js';
 
@@ -40,12 +44,16 @@ export class BranchesController {
   constructor(private readonly branchesService: BranchesService) {}
 
   @Get()
-  findAll() {
-    return this.branchesService.findAll();
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(30_000)
+  findAll(@Query({ schema: paginationSchema }) query: z.infer<typeof paginationSchema>) {
+    return this.branchesService.findAll(query);
   }
 
   @Get('public')
   @Public()
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(60_000)
   @ApiOperation({ summary: 'List active branches during customer registration' })
   findPublic() {
     return this.branchesService.findPublic();
@@ -117,13 +125,11 @@ const employeePasswordSchema = z.object({
   password: z.string().min(8).max(128),
 });
 
-const employeeListSchema = z.object({
+const employeeListSchema = paginationSchema.extend({
   role: z.nativeEnum(UserRole).optional(),
   status: z.nativeEnum(UserStatus).optional(),
   search: z.string().trim().optional(),
   branchId: z.string().optional(),
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 @ApiTags('Employees')
@@ -133,6 +139,8 @@ export class EmployeesController {
   constructor(private readonly employeesService: EmployeesService) {}
 
   @Get()
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(15_000)
   @ApiOperation({ summary: 'Search employees with pagination and filters' })
   findAll(
     @CurrentUser() user: AuthenticatedUser,

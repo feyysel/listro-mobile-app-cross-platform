@@ -9,9 +9,14 @@ import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import type { OrderSummary, Page as PageType } from '@/lib/types';
 
+const STATUS_OPTIONS = ['DELIVERED', 'CANCELLED', 'REJECTED', 'ALL'] as const;
+
 export default function HistoryPage() {
   const [data, setData] = useState<PageType<OrderSummary> | null>(null);
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('DELIVERED');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [drawerId, setDrawerId] = useState<string | null>(null);
@@ -31,12 +36,15 @@ export default function HistoryPage() {
   const refresh = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams({
-      status: 'DELIVERED',
       includePayments: 'true',
+      historyOnly: 'true',
       page: String(page),
-      limit: '20',
+      limit: '10',
     });
-    if (search) params.set('search', search);
+    if (status !== 'ALL') params.set('status', status);
+    if (search.trim()) params.set('search', search.trim());
+    if (from) params.set('from', new Date(from).toISOString());
+    if (to) params.set('to', new Date(`${to}T23:59:59.999`).toISOString());
     try {
       setData(await api<PageType<OrderSummary>>(`/orders?${params.toString()}`));
     } catch (error) {
@@ -44,7 +52,7 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, notify]);
+  }, [page, search, status, from, to, notify]);
 
   useEffect(() => {
     void refresh();
@@ -64,15 +72,15 @@ export default function HistoryPage() {
         <div>
           <div className="eyebrow">Archive</div>
           <h1 className="title">Order history</h1>
-          <p className="subtitle">Delivered orders with their payment records.</p>
+          <p className="subtitle">Past orders with their payment records. Filter by date and status.</p>
         </div>
         <div className="header-actions">
-          <span className="badge blue">{data?.meta.total ?? 0} completed orders</span>
+          <span className="badge blue">{data?.meta.total ?? 0} history orders</span>
         </div>
       </div>
 
-      <div className="filters">
-        <div className="search" style={{ width: 320 }}>
+      <div className="filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end' }}>
+        <div className="search" style={{ width: 280 }}>
           <Search size={16} />
           <input
             value={search}
@@ -83,9 +91,41 @@ export default function HistoryPage() {
             placeholder="Booking code or customer"
           />
         </div>
+        <label className="field" style={{ minWidth: 160 }}>
+          <span>Status</span>
+          <select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }}>
+            {STATUS_OPTIONS.map((value) => (
+              <option key={value} value={value}>
+                {value === 'ALL' ? 'All history statuses' : value.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field" style={{ minWidth: 150 }}>
+          <span>From</span>
+          <input type="date" value={from} onChange={(event) => { setFrom(event.target.value); setPage(1); }} />
+        </label>
+        <label className="field" style={{ minWidth: 150 }}>
+          <span>To</span>
+          <input type="date" value={to} onChange={(event) => { setTo(event.target.value); setPage(1); }} />
+        </label>
+        {(search || status !== 'DELIVERED' || from || to) ? (
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setSearch('');
+              setStatus('DELIVERED');
+              setFrom('');
+              setTo('');
+              setPage(1);
+            }}
+          >
+            Clear
+          </button>
+        ) : null}
       </div>
 
-      <Card title="Completed orders" subtitle="Click a row to view the full order and payment history" bodyClassName="table-wrap">
+      <Card title="Order history" subtitle="Click a row to view the full order and payment history" bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>

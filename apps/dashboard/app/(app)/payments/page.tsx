@@ -1,17 +1,26 @@
 'use client';
 
-import { CheckCircle2, RotateCcw, Search, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, Search, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart } from '@/components/Charts';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
-import { api, post } from '@/lib/api';
+import { api, asPage, post, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
-import type { PaymentRecord } from '@/lib/types';
+import type { Page, PaymentRecord } from '@/lib/types';
+
+const METHOD_OPTIONS = ['ALL', 'CASH', 'TELEBIRR', 'CBE_BIRR', 'BANK_TRANSFER', 'MANUAL'] as const;
+const STATUS_OPTIONS = ['ALL', 'PENDING', 'COMPLETED', 'FAILED', 'REFUNDED'] as const;
 
 export default function PaymentsPage() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('ALL');
+  const [method, setMethod] = useState<(typeof METHOD_OPTIONS)[number]>('ALL');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [revenue, setRevenue] = useState<{ byDay: Record<string, number>; total: number; count: number }>({ byDay: {}, total: 0, count: 0 });
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -28,11 +37,22 @@ export default function PaymentsPage() {
     async (initial = false) => {
       if (initial) setLoading(true);
       try {
-        const [paymentData, revenueData] = await Promise.all([
-          api<PaymentRecord[]>('/payments'),
+        const query = qs({
+          page,
+          limit: 10,
+          search: search.trim() || undefined,
+          status: status === 'ALL' ? undefined : status,
+          method: method === 'ALL' ? undefined : method,
+          from: from ? new Date(from).toISOString() : undefined,
+          to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
+        });
+        const [paymentRes, revenueData] = await Promise.all([
+          api<Page<PaymentRecord> | PaymentRecord[]>(`/payments${query}`),
           api<{ byDay: Record<string, number>; total: number; count: number }>('/reports/revenue'),
         ]);
-        setPayments(paymentData);
+        const pageData = asPage<PaymentRecord>(paymentRes, page, 10);
+        setPayments(pageData.items);
+        setMeta(pageData.meta);
         setRevenue(revenueData);
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Unable to load payments', true);
@@ -40,7 +60,7 @@ export default function PaymentsPage() {
         if (initial) setLoading(false);
       }
     },
-    [notify],
+    [notify, page, search, status, method, from, to],
   );
 
   useEffect(() => {
@@ -118,30 +138,8 @@ export default function PaymentsPage() {
     }
   }
 
-  const completed = payments.filter((payment) => payment.status === 'COMPLETED').length;
-  const pending = payments.filter((payment) => payment.status === 'PENDING').length;
-
-  const term = search.trim().toLowerCase();
-  const filteredPayments = term
-    ? payments.filter((payment) => {
-        const customer = `${payment.order.customer.user.firstName} ${payment.order.customer.user.lastName ?? ''}`;
-        return [
-          payment.order.bookingCode,
-          customer,
-          payment.method,
-          payment.method.replaceAll('_', ' '),
-          payment.kind,
-          payment.status,
-          payment.transactionReference ?? '',
-          payment.notes ?? '',
-          payment.currency,
-          String(payment.amount),
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(term);
-      })
-    : payments;
+  const completed = payments.filter((p) => p.status === 'COMPLETED').length;
+  const pending = payments.filter((p) => p.status === 'PENDING').length;
 
   return (
     <>
@@ -155,25 +153,13 @@ export default function PaymentsPage() {
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         <Card title="Collected" subtitle="Completed payments">
-          {loading && payments.length === 0 ? (
-            <Skeleton width="70%" height={28} />
-          ) : (
-            <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>
-          )}
+          {loading && payments.length === 0 ? <Skeleton width="70%" height={28} /> : <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>}
         </Card>
         <Card title="Transactions" subtitle="Completed count">
-          {loading && payments.length === 0 ? (
-            <Skeleton width="40%" height={28} />
-          ) : (
-            <div className="stat-value">{revenue.count}</div>
-          )}
+          {loading && payments.length === 0 ? <Skeleton width="40%" height={28} /> : <div className="stat-value">{revenue.count}</div>}
         </Card>
-        <Card title="Awaiting verification" subtitle="Pending records">
-          {loading && payments.length === 0 ? (
-            <Skeleton width="35%" height={28} />
-          ) : (
-            <div className="stat-value" style={{ color: 'var(--amber)' }}>{pending}</div>
-          )}
+        <Card title="Awaiting verification" subtitle="Pending on this page">
+          {loading && payments.length === 0 ? <Skeleton width="35%" height={28} /> : <div className="stat-value" style={{ color: 'var(--amber)' }}>{pending}</div>}
         </Card>
       </div>
 
@@ -183,150 +169,58 @@ export default function PaymentsPage() {
         </Card>
       </div>
 
-      <Card
-        title="Payment ledger"
-        subtitle={`${filteredPayments.length} of ${payments.length} records - ${completed} completed`}
-      >
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <div className="search" style={{ width: 320 }}>
+      <Card title="Payment ledger" subtitle={`${meta.total} records • ${completed} completed on this page`}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12, marginBottom: 14 }}>
+          <div className="search" style={{ width: 260 }}>
             <Search size={16} />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Booking code, customer or reference"
-              aria-label="Search payments"
-            />
+            <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Booking, customer or reference" aria-label="Search payments" />
           </div>
-          {term ? (
-            <span className="cell-muted">
-              {filteredPayments.length} matching {filteredPayments.length === 1 ? 'payment' : 'payments'}
-            </span>
-          ) : null}
+          <label className="field" style={{ minWidth: 150 }}><span>Status</span><select value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPage(1); }}>{STATUS_OPTIONS.map((v) => <option key={v} value={v}>{v === 'ALL' ? 'All statuses' : v.replaceAll('_', ' ')}</option>)}</select></label>
+          <label className="field" style={{ minWidth: 170 }}><span>Method</span><select value={method} onChange={(e) => { setMethod(e.target.value as typeof method); setPage(1); }}>{METHOD_OPTIONS.map((v) => <option key={v} value={v}>{v === 'ALL' ? 'All methods' : v.replaceAll('_', ' ')}</option>)}</select></label>
+          <label className="field" style={{ minWidth: 150 }}><span>From</span><input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} /></label>
+          <label className="field" style={{ minWidth: 150 }}><span>To</span><input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} /></label>
+          {(search || status !== 'ALL' || method !== 'ALL' || from || to) ? <button className="btn btn-secondary btn-sm" onClick={() => { setSearch(''); setStatus('ALL'); setMethod('ALL'); setFrom(''); setTo(''); setPage(1); }}>Clear</button> : null}
         </div>
         {loading && payments.length === 0 ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Method</th>
-                  <th>Reference</th>
-                  <th>Receipt</th>
-                  <th>Status</th>
-                  <th className="cell-right">Amount</th>
-                  <th className="cell-right">Date</th>
-                  <th className="cell-right">Action</th>
-                </tr>
-              </thead>
-              <SkeletonRows rows={6} columns={9} />
-            </table>
-          </div>
+          <div className="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th className="cell-right">Amount</th><th className="cell-right">Date</th><th className="cell-right">Action</th></tr></thead><SkeletonRows rows={6} columns={9} /></table></div>
         ) : payments.length === 0 ? (
-          <Empty title="No payments recorded" message="Payment activity appears here." />
-        ) : filteredPayments.length === 0 ? (
-          <Empty title="No matching payments" message={`Nothing matches "${search.trim()}".`} />
+          <Empty title="No payments found" message="Try different filters or date range." />
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Method</th>
-                  <th>Reference</th>
-                  <th>Receipt</th>
-                  <th>Status</th>
-                  <th className="cell-right">Amount</th>
-                  <th className="cell-right">Date</th>
-                  <th className="cell-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPayments.map((payment) => (
-                  <tr
-                    key={payment.id}
-                    onClick={() => setDrawerId(payment.orderId)}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    <td className="cell-strong">{payment.order.bookingCode}</td>
-                    <td>{payment.order.customer.user.firstName} {payment.order.customer.user.lastName ?? ''}</td>
-                    <td><StatusBadge status={payment.method} /></td>
-                    <td className="cell-muted">
-                      {payment.transactionReference ?? '-'}
-                      {payment.notes ? (
-                        <div style={{ fontSize: 11, marginTop: 3 }}>
-                          {payment.status === 'FAILED' ? 'Reason: ' : ''}
-                          {payment.notes}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td>
-                      {payment.receipt ? (
-                        <button
-                          className="btn btn-secondary btn-sm"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            void viewReceipt(payment.receipt!.id);
-                          }}
-                        >
-                          View receipt
-                        </button>
-                      ) : (
-                        <span className="cell-muted">{payment.method === 'CASH' ? 'Cash' : 'Missing'}</span>
-                      )}
-                    </td>
-                    <td><StatusBadge status={payment.status} /></td>
-                    <td className="cell-right cell-strong">{money(payment.amount, payment.currency)}</td>
-                    <td className="cell-right cell-muted">{dateTime(payment.paidAt ?? payment.createdAt)}</td>
-                    <td className="cell-right">
-                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                        {payment.status === 'PENDING' ? (
-                          <>
-                            <button
-                              className="btn btn-primary btn-sm"
-                              disabled={Boolean(pendingIds[payment.id])}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void verify(payment.id);
-                              }}
-                            >
-                              {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}
-                              Verify
-                            </button>
-                            <button
-                              className="btn btn-danger btn-sm"
-                              disabled={Boolean(pendingIds[payment.id])}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void reject(payment.id);
-                              }}
-                            >
-                              {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <XCircle size={14} />}
-                              Reject
-                            </button>
-                          </>
-                        ) : null}
-                        {payment.status === 'COMPLETED' ? (
-                          <button
-                            className="btn btn-danger btn-sm"
-                            disabled={Boolean(pendingIds[payment.id])}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              void refund(payment.id);
-                            }}
-                          >
-                            {pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <RotateCcw size={14} />}
-                            Refund
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Order</th><th>Customer</th><th>Method</th><th>Reference</th><th>Receipt</th><th>Status</th><th className="cell-right">Amount</th><th className="cell-right">Date</th><th className="cell-right">Action</th></tr></thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr key={payment.id} onClick={() => setDrawerId(payment.orderId)} style={{ cursor: 'pointer' }}>
+                      <td className="cell-strong">{payment.order.bookingCode}</td>
+                      <td>{payment.order.customer.user.firstName} {payment.order.customer.user.lastName ?? ''}</td>
+                      <td><StatusBadge status={payment.method} /></td>
+                      <td className="cell-muted">{payment.transactionReference ?? '-'}{payment.notes ? <div style={{ fontSize: 11, marginTop: 3 }}>{payment.status === 'FAILED' ? 'Reason: ' : ''}{payment.notes}</div> : null}</td>
+                      <td>{payment.receipt ? <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); void viewReceipt(payment.receipt!.id); }}>View receipt</button> : <span className="cell-muted">{payment.method === 'CASH' ? 'Cash' : 'Missing'}</span>}</td>
+                      <td><StatusBadge status={payment.status} /></td>
+                      <td className="cell-right cell-strong">{money(payment.amount, payment.currency)}</td>
+                      <td className="cell-right cell-muted">{dateTime(payment.paidAt ?? payment.createdAt)}</td>
+                      <td className="cell-right"><div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        {payment.status === 'PENDING' ? (<>
+                          <button className="btn btn-primary btn-sm" disabled={Boolean(pendingIds[payment.id])} onClick={(e) => { e.stopPropagation(); void verify(payment.id); }}>{pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <CheckCircle2 size={14} />}Verify</button>
+                          <button className="btn btn-danger btn-sm" disabled={Boolean(pendingIds[payment.id])} onClick={(e) => { e.stopPropagation(); void reject(payment.id); }}>{pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <XCircle size={14} />}Reject</button>
+                        </>) : null}
+                        {payment.status === 'COMPLETED' ? <button className="btn btn-danger btn-sm" disabled={Boolean(pendingIds[payment.id])} onClick={(e) => { e.stopPropagation(); void refund(payment.id); }}>{pendingIds[payment.id] ? <span className="spinner spinner-sm" /> : <RotateCcw size={14} />}Refund</button> : null}
+                      </div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
+              <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} total</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))}><ChevronLeft size={14} /> Previous</button>
+                <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((p) => p + 1)}>Next <ChevronRight size={14} /></button>
+              </div>
+            </div>
+          </>
         )}
       </Card>
       <OrderDrawer

@@ -4,7 +4,7 @@ import { BarChart3, TrendingUp } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueChart, StatusDonut } from '@/components/Charts';
 import { Card, Empty, money, Skeleton, SkeletonBars, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, asPage, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import type { DashboardMetrics } from '@/lib/types';
 
@@ -40,7 +40,7 @@ export default function ReportsPage() {
         setMetrics(metricData);
         setRevenue(revenueData);
         setServices(serviceData);
-        setWorkload(workloadData);
+        setWorkload(asPage<WorkloadRow>(workloadData, 1, 20).items);
       })
       .catch((error) => notify(error instanceof Error ? error.message : 'Unable to load reports', true))
       .finally(() => setLoading(false));

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { UserRole } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -158,11 +158,19 @@ export class BranchesService {
     };
   }
 
-  findAll() {
-    return this.prisma.branch.findMany({
-      include: { _count: { select: { orders: true, employees: true } } },
-      orderBy: { createdAt: 'asc' },
-    });
+  async findAll(options: { page?: number; limit?: number } = {}) {
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.branch.findMany({
+        include: { _count: { select: { orders: true, employees: true } } },
+        orderBy: { createdAt: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.branch.count(),
+    ]);
+    return { items, meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
   async findOne(id: string) {
@@ -219,3 +227,4 @@ export class BranchesService {
     return branch;
   }
 }
+

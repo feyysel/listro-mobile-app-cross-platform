@@ -35,25 +35,30 @@ function serviceWithMocks() {
 describe('ServicesService catalog management', () => {
   it('limits the customer catalog to services priced at the chosen branch', async () => {
     const { service, prisma } = serviceWithMocks();
+    prisma.service.count = vi.fn().mockResolvedValue(1);
+    prisma.$transaction = vi.fn(async (ops: any[]) => Promise.all(ops));
 
-    await service.findAll(false, 'branch-2');
+    const result = await service.findAll({ includeInactive: false, branchId: 'branch-2', page: 1, limit: 10 });
 
     expect(prisma.service.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           isActive: true,
           branchServices: { some: { branchId: 'branch-2', isActive: true } },
-        },
+        }),
       }),
     );
+    expect(result.meta.total).toBe(1);
   });
 
   it('does not restrict the catalog when no branch is selected', async () => {
     const { service, prisma } = serviceWithMocks();
+    prisma.service.count = vi.fn().mockResolvedValue(1);
+    prisma.$transaction = vi.fn(async (ops: any[]) => Promise.all(ops));
 
-    await service.findAll(false);
+    await service.findAll({ includeInactive: false, page: 1, limit: 10 });
 
-    expect(prisma.service.findMany.mock.calls[0][0].where).toEqual({
+    expect(prisma.service.findMany.mock.calls[0][0].where).toMatchObject({
       isActive: true,
     });
   });

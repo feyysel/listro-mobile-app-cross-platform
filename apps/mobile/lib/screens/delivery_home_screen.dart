@@ -23,6 +23,10 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
   String? _error;
   final Set<String> _pending = <String>{};
   bool _initialLoading = true;
+  static const int _pageSize = 10;
+  int _page = 0;
+  bool _hasMore = false;
+  bool _loadingMore = false;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
@@ -45,16 +49,49 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
 
   Future<void> _load() async {
     try {
-      final deliveries = await ApiClient.instance.myDeliveries();
+      final deliveries = await ApiClient.instance.myDeliveries(
+        page: 1,
+        limit: _pageSize,
+        activeOnly: true,
+      );
       if (!mounted) return;
       setState(() {
         _deliveries = deliveries;
+        _page = 1;
+        _hasMore = deliveries.length >= _pageSize;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _initialLoading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final nextPage = _page + 1;
+      final more = await ApiClient.instance.myDeliveries(
+        page: nextPage,
+        limit: _pageSize,
+        activeOnly: true,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _deliveries.map((delivery) => delivery.id).toSet();
+        _deliveries = [
+          ..._deliveries,
+          ...more.where((delivery) => !existing.contains(delivery.id)),
+        ];
+        _page = nextPage;
+        _hasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -224,6 +261,12 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
                               busy: _pending.contains(delivery.id),
                               onAdvance: () => _advance(delivery),
                             ),
+                        if (!loading && _hasMore && active.isNotEmpty)
+                          LoadMoreButton(
+                            loading: _loadingMore,
+                            onPressed: _loadMore,
+                            label: 'Load more tasks',
+                          ),
                       ],
                     );
                   },

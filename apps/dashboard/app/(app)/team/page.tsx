@@ -3,10 +3,10 @@
 import { KeyRound, Plus, Power, UserPlus, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, Empty, SkeletonCard, StatusBadge, Toast } from '@/components/ui';
-import { api, post } from '@/lib/api';
+import { api, asPage, post, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useStoredUser } from '@/lib/session';
-import type { Role, SessionUser } from '@/lib/types';
+import type { Page, Role, SessionUser } from '@/lib/types';
 
 interface EmployeeApiItem {
   id: string;
@@ -84,6 +84,8 @@ function toRow(employee: EmployeeApiItem): EmployeeRow {
 
 export default function TeamPage() {
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -111,19 +113,22 @@ export default function TeamPage() {
   );
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [employeeResult, branchResult] = await Promise.all([
-        api<{ items: EmployeeApiItem[] }>('/employees?limit=100'),
-        api<BranchOption[]>('/branches'),
+        api<any>(`/employees${qs({ page, limit: 10 })}`),
+        api<any>(`/branches${qs({ page: 1, limit: 100 })}`),
       ]);
-      setEmployees(employeeResult.items.map(toRow));
-      setBranches(branchResult);
+      const empPage = asPage<EmployeeApiItem>(employeeResult, page, 10);
+      setEmployees(empPage.items.map(toRow));
+      setMeta(empPage.meta);
+      setBranches(asPage<BranchOption>(branchResult, 1, 100).items);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load team', true);
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, page]);
 
   useEffect(() => {
     void load();
@@ -480,6 +485,13 @@ export default function TeamPage() {
             );
           })
         )}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
+        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} total</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+        </div>
       </div>
       {toast ? <Toast {...toast} /> : null}
     </>

@@ -19,10 +19,18 @@ class OperatorHomeScreen extends StatefulWidget {
 
 class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   late Future<void> _loading;
-  List<WashingTaskModel> _tasks = [];
+  static const int _pageSize = 10;
+  List<WashingTaskModel> _activeTasks = [];
+  List<WashingTaskModel> _completedTasks = [];
   String? _error;
   final Set<String> _pending = <String>{};
   bool _initialLoading = true;
+  int _activePage = 0;
+  int _completedPage = 0;
+  bool _activeHasMore = false;
+  bool _completedHasMore = false;
+  bool _loadingMoreActive = false;
+  bool _loadingMoreCompleted = false;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
@@ -45,16 +53,88 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
 
   Future<void> _load() async {
     try {
-      final tasks = await ApiClient.instance.myTasks();
+      final results = await Future.wait([
+        ApiClient.instance.myTasks(
+          activeOnly: true,
+          page: 1,
+          limit: _pageSize,
+        ),
+        ApiClient.instance.myTasks(
+          status: 'COMPLETED',
+          page: 1,
+          limit: _pageSize,
+        ),
+      ]);
       if (!mounted) return;
       setState(() {
-        _tasks = tasks;
+        final active = results[0];
+        final completed = results[1];
+        _activeTasks = active;
+        _completedTasks = completed;
+        _activePage = 1;
+        _completedPage = 1;
+        _activeHasMore = active.length >= _pageSize;
+        _completedHasMore = completed.length >= _pageSize;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _initialLoading = false);
+    }
+  }
+
+  Future<void> _loadMoreActive() async {
+    if (_loadingMoreActive || !_activeHasMore) return;
+    setState(() => _loadingMoreActive = true);
+    try {
+      final nextPage = _activePage + 1;
+      final more = await ApiClient.instance.myTasks(
+        activeOnly: true,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _activeTasks.map((task) => task.id).toSet();
+        _activeTasks = [
+          ..._activeTasks,
+          ...more.where((task) => !existing.contains(task.id)),
+        ];
+        _activePage = nextPage;
+        _activeHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreActive = false);
+    }
+  }
+
+  Future<void> _loadMoreCompleted() async {
+    if (_loadingMoreCompleted || !_completedHasMore) return;
+    setState(() => _loadingMoreCompleted = true);
+    try {
+      final nextPage = _completedPage + 1;
+      final more = await ApiClient.instance.myTasks(
+        status: 'COMPLETED',
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _completedTasks.map((task) => task.id).toSet();
+        _completedTasks = [
+          ..._completedTasks,
+          ...more.where((task) => !existing.contains(task.id)),
+        ];
+        _completedPage = nextPage;
+        _completedHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreCompleted = false);
     }
   }
 
@@ -107,8 +187,8 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
-    final active = _tasks.where((task) => !task.isCompleted).toList();
-    final completed = _tasks.where((task) => task.isCompleted).toList();
+    final active = _activeTasks;
+    final completed = _completedTasks;
     final role = AppRole.operator;
     final liveOrders = active.take(3).map(
       (task) => LiveOrderItem(
@@ -119,12 +199,17 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
       ),
     ).toList();
     final readyOrders = <String>{};
-    for (final task in _tasks) {
+    for (final task in completed) {
       readyOrders.add(task.orderId);
     }
     final canMarkReady = readyOrders.where((orderId) {
-      final orderTasks = _tasks.where((task) => task.orderId == orderId).toList();
-      return orderTasks.isNotEmpty && orderTasks.every((task) => task.isCompleted);
+      if (active.any((task) => task.orderId == orderId)) return false;
+      final orderTasks = completed.where((task) => task.orderId == orderId).toList();
+      if (orderTasks.isEmpty || orderTasks.any((task) => !task.isCompleted)) {
+        return false;
+      }
+      return orderTasks.first.orderStatus == 'WASHING_IN_PROGRESS' ||
+          orderTasks.first.orderStatus == 'WASHING_COMPLETED';
     }).toList();
 
     return Scaffold(
@@ -181,7 +266,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                   future: _loading,
                   builder: (context, snapshot) {
                     final loading = snapshot.connectionState == ConnectionState.waiting &&
-                        _tasks.isEmpty;
+                        _activeTasks.isEmpty;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -222,6 +307,12 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                               onStart: () => _setStatus(task, 'IN_PROGRESS'),
                               onComplete: () => _setStatus(task, 'COMPLETED'),
                             ),
+                        if (!loading && _activeHasMore)
+                          LoadMoreButton(
+                            loading: _loadingMoreActive,
+                            onPressed: _loadMoreActive,
+                            label: 'Load more active tasks',
+                          ),
                         if (!loading && canMarkReady.isNotEmpty) ...[
                           const SizedBox(height: 22),
                           const SectionHeader(title: 'Ready to dispatch'),
@@ -235,7 +326,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     Text(
-                                      _tasks.firstWhere((task) => task.orderId == orderId).bookingCode ?? orderId,
+                                      completed.firstWhere((task) => task.orderId == orderId).bookingCode ?? orderId,
                                       style: const TextStyle(fontWeight: FontWeight.w800),
                                     ),
                                     const SizedBox(height: 6),
@@ -269,8 +360,14 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           const SizedBox(height: 22),
                           const SectionHeader(title: 'Finished'),
                           const SizedBox(height: 10),
-                          for (final task in completed.take(8))
+                          for (final task in completed)
                             _TaskCard(task: task, busy: false, onStart: null, onComplete: null),
+                          if (_completedHasMore)
+                            LoadMoreButton(
+                              loading: _loadingMoreCompleted,
+                              onPressed: _loadMoreCompleted,
+                              label: 'Load more tasks',
+                            ),
                         ],
                       ],
                     );

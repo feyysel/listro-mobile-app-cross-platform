@@ -888,6 +888,40 @@ String money(double value, {String currency = 'ETB'}) {
   return '$currency ${formatter.format(value)}';
 }
 
+class LoadMoreButton extends StatelessWidget {
+  final bool loading;
+  final VoidCallback onPressed;
+  final String label;
+
+  const LoadMoreButton({
+    super.key,
+    required this.loading,
+    required this.onPressed,
+    this.label = 'Load more',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: OutlinedButton(
+        onPressed: loading ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(44),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: loading
+            ? const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
+    );
+  }
+}
+
 String shortDate(DateTime value) {
   return DateFormat('d MMM · HH:mm').format(value);
 }

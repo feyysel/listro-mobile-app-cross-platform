@@ -1,9 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+﻿import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseInterceptors } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { UserRole } from '../../generated/prisma/client.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
+import { paginationSchema } from '../../common/pagination.js';
 import { ServicesService } from './services.service.js';
 
 const createSchema = z.object({
@@ -16,9 +19,10 @@ const createSchema = z.object({
 });
 
 const updateSchema = createSchema.partial();
-const listSchema = z.object({
+const listSchema = paginationSchema.extend({
   includeInactive: z.coerce.boolean().default(false),
   branchId: z.string().optional(),
+  search: z.string().trim().max(120).optional(),
 });
 
 @ApiTags('Services')
@@ -27,11 +31,13 @@ export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 
   @Get()
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(30_000)
   @ApiOperation({ summary: 'Browse available cleaning services and prices' })
   findAll(
     @Query({ schema: listSchema }) query: z.infer<typeof listSchema>,
   ) {
-    return this.servicesService.findAll(query.includeInactive, query.branchId);
+    return this.servicesService.findAll(query);
   }
 
   @Get(':id')

@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   ForbiddenException,
   Injectable,
@@ -21,6 +21,38 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 
 const staff = (user: AuthenticatedUser) =>
   user.role !== UserRole.CUSTOMER && user.role !== UserRole.DELIVERY;
+
+function deliveryStatusWhere(status?: DeliveryStatus, activeOnly?: boolean) {
+  if (status) return { status };
+  if (activeOnly) {
+    return {
+      status: {
+        notIn: [DeliveryStatus.COMPLETED, DeliveryStatus.FAILED, DeliveryStatus.CANCELLED],
+      },
+    };
+  }
+  return {};
+}
+
+function taskStatusWhere(status?: WashingStatus, activeOnly?: boolean) {
+  if (status) return { status };
+  if (activeOnly) {
+    return {
+      status: { notIn: [WashingStatus.COMPLETED, WashingStatus.CANCELLED] },
+    };
+  }
+  return {};
+}
+
+function createdAtFilter(from?: string, to?: string) {
+  if (!from && !to) return {};
+  return {
+    createdAt: {
+      ...(from ? { gte: new Date(from) } : {}),
+      ...(to ? { lte: new Date(to) } : {}),
+    },
+  };
+}
 
 @Injectable()
 export class OperationsService {
@@ -125,82 +157,133 @@ export class OperationsService {
     });
   }
 
-  async myDeliveries(user: AuthenticatedUser, status?: DeliveryStatus) {
+  async myDeliveries(
+    user: AuthenticatedUser,
+    options: {
+      status?: DeliveryStatus;
+      page?: number;
+      limit?: number;
+      from?: string;
+      to?: string;
+      activeOnly?: boolean;
+    } = {},
+  ) {
     if (!user.employeeId) throw new ForbiddenException('Employee profile required');
-    return this.prisma.delivery.findMany({
-      where: {
-        employeeId: user.employeeId,
-        ...(status ? { status } : {}),
-      },
-      include: {
-        order: {
-          select: {
-            id: true,
-            bookingCode: true,
-            status: true,
-            customerNotes: true,
-            totalAmount: true,
-            customer: {
-              select: {
-                user: { select: { firstName: true, lastName: true, phone: true } },
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const where = {
+      employeeId: user.employeeId,
+      ...deliveryStatusWhere(options.status, options.activeOnly),
+      ...createdAtFilter(options.from, options.to),
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.delivery.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              id: true,
+              bookingCode: true,
+              status: true,
+              customerNotes: true,
+              totalAmount: true,
+              customer: {
+                select: {
+                  user: { select: { firstName: true, lastName: true, phone: true } },
+                },
               },
             },
           },
+          address: true,
+          branch: { select: { id: true, name: true } },
         },
-        address: true,
-        branch: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.delivery.count({ where }),
+    ]);
+    return { items, meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
-  async centerDeliveries(user: AuthenticatedUser, status?: DeliveryStatus) {
+  async centerDeliveries(
+    user: AuthenticatedUser,
+    options: {
+      status?: DeliveryStatus;
+      page?: number;
+      limit?: number;
+      from?: string;
+      to?: string;
+      activeOnly?: boolean;
+    } = {},
+  ) {
     const branchWhere = user.branchIds?.length
       ? { branchId: { in: user.branchIds } }
       : user.role === UserRole.ADMIN
         ? {}
         : null;
-    if (!branchWhere) return [];
-    return this.prisma.delivery.findMany({
-      where: {
-        ...branchWhere,
-        ...(status ? { status } : {}),
-      },
-      include: {
-        order: {
-          select: {
-            id: true,
-            bookingCode: true,
-            status: true,
-            customerNotes: true,
-            totalAmount: true,
-            customer: {
-              select: {
-                user: { select: { firstName: true, lastName: true, phone: true } },
+    if (!branchWhere) return { items: [], meta: { page: options.page ?? 1, limit: options.limit ?? 10, total: 0, pages: 1 } };
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const where = {
+      ...branchWhere,
+      ...deliveryStatusWhere(options.status, options.activeOnly),
+      ...createdAtFilter(options.from, options.to),
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.delivery.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              id: true,
+              bookingCode: true,
+              status: true,
+              customerNotes: true,
+              totalAmount: true,
+              customer: {
+                select: {
+                  user: { select: { firstName: true, lastName: true, phone: true } },
+                },
               },
             },
           },
+          address: true,
+          employee: { include: { user: { select: { firstName: true, lastName: true } } } },
+          branch: { select: { id: true, name: true } },
         },
-        address: true,
-        employee: { include: { user: { select: { firstName: true, lastName: true } } } },
-        branch: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.delivery.count({ where }),
+    ]);
+    return { items, meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
-  async orderDeliveries(orderId: string) {
-    return this.prisma.delivery.findMany({
-      where: { orderId },
-      include: {
-        employee: { include: { user: { select: { firstName: true, lastName: true } } } },
-        address: true,
-      },
-      orderBy: { createdAt: 'asc' },
-      take: 50,
-    });
+  async orderDeliveries(
+    orderId: string,
+    options: { page?: number; limit?: number } = {},
+  ) {
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.delivery.findMany({
+        where: { orderId },
+        include: {
+          employee: { include: { user: { select: { firstName: true, lastName: true } } } },
+          address: true,
+        },
+        orderBy: { createdAt: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.delivery.count({ where: { orderId } }),
+    ]);
+    return {
+      items,
+      meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+    };
   }
 
   async assignPickup(
@@ -581,51 +664,97 @@ export class OperationsService {
     return updated;
   }
 
-  async myTasks(user: AuthenticatedUser, status?: WashingStatus) {
+  async myTasks(
+    user: AuthenticatedUser,
+    options: {
+      status?: WashingStatus;
+      page?: number;
+      limit?: number;
+      from?: string;
+      to?: string;
+      activeOnly?: boolean;
+    } = {},
+  ) {
     if (!user.employeeId) throw new ForbiddenException('Employee profile required');
-    return this.prisma.washingTask.findMany({
-      where: { operatorId: user.employeeId, ...(status ? { status } : {}) },
-      include: {
-        order: {
-          select: {
-            id: true,
-            bookingCode: true,
-            status: true,
-            customer: { include: { user: { select: { firstName: true, lastName: true } } } },
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const where = {
+      operatorId: user.employeeId,
+      ...taskStatusWhere(options.status, options.activeOnly),
+      ...createdAtFilter(options.from, options.to),
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.washingTask.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              id: true,
+              bookingCode: true,
+              status: true,
+              customer: { include: { user: { select: { firstName: true, lastName: true } } } },
+            },
           },
+          orderItem: true,
+          operator: { include: { user: { select: { firstName: true, lastName: true } } } },
         },
-        orderItem: true,
-        operator: { include: { user: { select: { firstName: true, lastName: true } } } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.washingTask.count({ where }),
+    ]);
+    return { items, meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
-  async centerTasks(user: AuthenticatedUser, status?: WashingStatus) {
-    if (user.role !== UserRole.ADMIN && !user.branchIds?.length) {
-      throw new ForbiddenException('Branch scope required');
-    }
-    return this.prisma.washingTask.findMany({
-      where: {
-        ...(user.branchIds?.length ? { branchId: { in: user.branchIds } } : {}),
-        ...(status ? { status } : {}),
-      },
-      include: {
-        order: {
-          select: {
-            id: true,
-            bookingCode: true,
-            status: true,
-            customer: { include: { user: { select: { firstName: true, lastName: true } } } },
+  async centerTasks(
+    user: AuthenticatedUser,
+    options: {
+      status?: WashingStatus;
+      page?: number;
+      limit?: number;
+      from?: string;
+      to?: string;
+      activeOnly?: boolean;
+      unassigned?: boolean;
+    } = {},
+  ) {
+    const branchWhere = user.branchIds?.length
+      ? { branchId: { in: user.branchIds } }
+      : user.role === UserRole.ADMIN
+        ? {}
+        : null;
+    if (!branchWhere) return { items: [], meta: { page: options.page ?? 1, limit: options.limit ?? 10, total: 0, pages: 1 } };
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
+    const where = {
+      ...branchWhere,
+      ...taskStatusWhere(options.status, options.activeOnly),
+      ...(options.unassigned ? { operatorId: null } : {}),
+      ...createdAtFilter(options.from, options.to),
+    };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.washingTask.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              id: true,
+              bookingCode: true,
+              status: true,
+              customer: { include: { user: { select: { firstName: true, lastName: true } } } },
+            },
           },
+          orderItem: true,
+          operator: { include: { user: { select: { firstName: true, lastName: true } } } },
         },
-        orderItem: true,
-        operator: { include: { user: { select: { firstName: true, lastName: true } } } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.washingTask.count({ where }),
+    ]);
+    return { items, meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) } };
   }
 
   async assignTask(taskId: string, operatorId: string, actor: AuthenticatedUser) {
@@ -783,13 +912,14 @@ export class OperationsService {
   }
 
   async inspections(orderItemId: string) {
-    return this.prisma.shoeInspection.findMany({
+    const items = await this.prisma.shoeInspection.findMany({
       where: { orderItemId },
       include: {
         inspector: { include: { user: { select: { firstName: true, lastName: true } } } },
       },
-      take: 100,
+      take: 20,
     });
+    return { items, meta: { page: 1, limit: 20, total: items.length, pages: 1 } };
   }
 
   async upsertInspection(
@@ -849,3 +979,6 @@ export class OperationsService {
     return inspection;
   }
 }
+
+
+

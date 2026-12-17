@@ -3,7 +3,8 @@
 import { Bell, KeyRound, Pencil, Plus, Power, Search, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, money, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
-import { api, patch, post } from '@/lib/api';
+import { api, asPage, patch, post, qs } from '@/lib/api';
+import type { Page } from '@/lib/types';
 import { useBranchRefresh } from '@/lib/branch';
 
 interface CustomerRow {
@@ -46,6 +47,8 @@ const emptyForm: CustomerForm = {
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
@@ -61,15 +64,19 @@ export default function CustomersPage() {
   }, []);
 
   const refresh = useCallback(async () => {
+    setLoading(true);
     try {
-      const query = search ? `?search=${encodeURIComponent(search)}` : '';
-      setCustomers(await api<CustomerRow[]>(`/customers${query}`));
+      const query = qs({ page, limit: 10, search: search.trim() || undefined });
+      const res = await api<Page<CustomerRow> | CustomerRow[]>(`/customers${query}`);
+      const next = asPage<CustomerRow>(res, page, 10);
+      setCustomers(next.items);
+      setMeta(next.meta);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load customers', true);
     } finally {
       setLoading(false);
     }
-  }, [search, notify]);
+  }, [search, page, notify]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 300);
@@ -77,7 +84,7 @@ export default function CustomersPage() {
   }, [refresh]);
 
   useBranchRefresh(() => {
-    void refresh();
+    setPage(1); setPage(1); void refresh();
   });
 
   function markPending(id: string, value: boolean) {
@@ -375,9 +382,9 @@ export default function CustomersPage() {
       <div className="filters" style={{ marginTop: showForm ? 18 : 0 }}>
         <div className="search" style={{ width: 320 }}>
           <Search size={16} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, email or phone" />
+          <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search name, email or phone" />
         </div>
-        <span className="badge blue">{customers.length} customers</span>
+        <span className="badge blue">{meta.total} customers</span>
       </div>
 
       <Card title="Customer directory" subtitle="Deactivate accounts to block sign-in without losing history." bodyClassName="table-wrap">
@@ -477,6 +484,13 @@ export default function CustomersPage() {
             </tbody>
           </table>
         )}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
+          <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} customers</span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
+            <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+          </div>
+        </div>
       </Card>
       {toast ? <Toast {...toast} /> : null}
     </>

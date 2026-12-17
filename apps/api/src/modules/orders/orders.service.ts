@@ -283,7 +283,11 @@ export class OrdersService {
       limit: number;
       mineOnly?: boolean;
       liveOnly?: boolean;
+      historyOnly?: boolean;
       includePayments?: boolean;
+      summary?: boolean;
+      from?: string;
+      to?: string;
     },
   ) {
     const isStaff =
@@ -293,10 +297,22 @@ export class OrdersService {
     }
     const statusFilter = options.status
       ? { status: options.status }
-      : options.liveOnly
-        ? { status: { in: LIVE_ORDER_STATUSES } }
-        : {};
-    const where = {
+      : options.historyOnly
+        ? {
+            status: {
+              in: [
+                OrderStatus.DELIVERED,
+                OrderStatus.CANCELLED,
+                OrderStatus.REJECTED,
+              ],
+            },
+          }
+        : options.liveOnly
+          ? { status: { in: LIVE_ORDER_STATUSES } }
+          : {};
+    const from = options.from ? new Date(options.from) : undefined;
+    const to = options.to ? new Date(options.to) : undefined;
+    const scopeWhere = {
       ...(!isStaff ? { customerId: user.customerId ?? '' } : {}),
       ...(isStaff && user.branchIds?.length
         ? { branchId: { in: user.branchIds } }
@@ -304,7 +320,18 @@ export class OrdersService {
       ...(user.role === UserRole.OPERATOR
         ? { washingTasks: { some: { operatorId: user.employeeId! } } }
         : {}),
+    };
+    const where = {
+      ...scopeWhere,
       ...statusFilter,
+      ...(from || to
+        ? {
+            placedAt: {
+              ...(from ? { gte: from } : {}),
+              ...(to ? { lte: to } : {}),
+            },
+          }
+        : {}),
       ...(options.search
         ? {
             OR: [
@@ -356,6 +383,18 @@ export class OrdersService {
       this.prisma.order.count({ where }),
     ]);
 
+    const summary = options.summary
+      ? Object.fromEntries(
+          (
+            await this.prisma.order.groupBy({
+              by: ['status'],
+              where: scopeWhere,
+              _count: { _all: true },
+            })
+          ).map((group) => [group.status, group._count._all]),
+        )
+      : undefined;
+
     return {
       items,
       meta: {
@@ -364,6 +403,7 @@ export class OrdersService {
         total,
         pages: Math.ceil(total / options.limit),
       },
+      ...(summary ? { summary } : {}),
     };
   }
 

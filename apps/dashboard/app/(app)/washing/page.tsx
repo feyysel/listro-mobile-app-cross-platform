@@ -3,16 +3,18 @@
 import { CheckCircle2, Droplets, Play, Search, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, SkeletonRows, StatusBadge, Toast, dateTime } from '@/components/ui';
-import { api, patch, post } from '@/lib/api';
+import { api, asPage, patch, post, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
-import type { Role, SessionUser, WashingTask } from '@/lib/types';
+import type { Page, Role, SessionUser, WashingTask } from '@/lib/types';
 
 const tabs = ['ALL', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
 
 export default function WashingPage() {
   const [tasks, setTasks] = useState<WashingTask[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -34,15 +36,18 @@ export default function WashingPage() {
       if (initial) setLoading(true);
       try {
         const path = isManager ? '/washing-tasks/center' : '/washing-tasks/my';
-        const result = await api<WashingTask[]>(path);
-        setTasks(result);
+        const query = qs({ page, limit: 10, status: status === 'ALL' ? undefined : status });
+        const result = await api<Page<WashingTask> | WashingTask[]>(`${path}${query}`);
+        const next = asPage<WashingTask>(result, page, 10);
+        setTasks(next.items);
+        setMeta(next.meta);
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Unable to load cleaning tasks', true);
       } finally {
         if (initial) setLoading(false);
       }
     },
-    [isManager, notify],
+    [isManager, notify, page, status],
   );
 
   useEffect(() => {
@@ -174,7 +179,7 @@ export default function WashingPage() {
       <div className="filters">
         <div className="tabs">
           {tabs.map((tab) => (
-            <button key={tab} className={`tab${status === tab ? ' active' : ''}`} onClick={() => setStatus(tab)}>
+            <button key={tab} className={`tab${status === tab ? ' active' : ''}`} onClick={() => { setStatus(tab); setPage(1); }}>
               {tab === 'ALL' ? 'All tasks' : tab.replaceAll('_', ' ')}
             </button>
           ))}
@@ -297,6 +302,13 @@ export default function WashingPage() {
           </table>
         )}
       </Card>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
+        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} tasks</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+        </div>
+      </div>
       {toast ? <Toast {...toast} /> : null}
     </>
   );

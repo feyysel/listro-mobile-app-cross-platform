@@ -3,16 +3,18 @@
 import { CheckCircle2, MapPin, Play, Search, Truck } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, SkeletonCard, StatusBadge, Toast, dateTime } from '@/components/ui';
-import { api, patch } from '@/lib/api';
+import { api, asPage, patch, qs } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
-import type { Delivery, SessionUser } from '@/lib/types';
+import type { Delivery, Page, SessionUser } from '@/lib/types';
 
 const tabs = ['ALL', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'FAILED'];
 
 export default function DeliveriesPage() {
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [status, setStatus] = useState('ALL');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -31,14 +33,19 @@ export default function DeliveriesPage() {
       if (!user?.role) return;
       if (initial) setLoading(true);
       try {
-        setDeliveries(await api<Delivery[]>(isStaff ? '/deliveries' : '/deliveries/my'));
+        const path = isStaff ? '/deliveries' : '/deliveries/my';
+        const query = qs({ page, limit: 10, status: status === 'ALL' ? undefined : status });
+        const res = await api<Page<Delivery> | Delivery[]>(`${path}${query}`);
+        const next = asPage<Delivery>(res, page, 10);
+        setDeliveries(next.items);
+        setMeta(next.meta);
       } catch (error) {
         notify(error instanceof Error ? error.message : 'Unable to load deliveries', true);
       } finally {
         if (initial) setLoading(false);
       }
     },
-    [isStaff, notify, user?.role],
+    [isStaff, notify, user?.role, page, status],
   );
 
   useEffect(() => {
@@ -47,6 +54,7 @@ export default function DeliveriesPage() {
 
   useLiveRefresh(() => refresh());
   useBranchRefresh(() => {
+    setPage(1);
     void refresh(true);
   });
 

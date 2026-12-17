@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   ConflictException,
   Injectable,
@@ -9,6 +9,7 @@ import { hashPassword } from '../../common/password.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { pageMeta, skipTake } from '../../common/pagination.js';
 
 interface CustomerCreateInput {
   firstName: string;
@@ -59,7 +60,9 @@ export class CustomersService {
     return user;
   }
 
-  async findAll(options: { search?: string; status?: UserStatus }) {
+  async findAll(options: { search?: string; status?: UserStatus; page?: number; limit?: number }) {
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
     const userFilter = {
       ...(options.search
         ? {
@@ -73,41 +76,48 @@ export class CustomersService {
         : {}),
       ...(options.status ? { status: options.status } : {}),
     };
-    const customers = await this.prisma.customer.findMany({
-      where: Object.keys(userFilter).length ? { user: userFilter } : {},
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phone: true,
-            status: true,
-            createdAt: true,
+    const where = Object.keys(userFilter).length ? { user: userFilter } : {};
+    const [customers, total] = await this.prisma.$transaction([
+      this.prisma.customer.findMany({
+        where,
+        include: {
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              phone: true,
+              status: true,
+              createdAt: true,
+            },
           },
+          orders: { select: { totalAmount: true, status: true } },
         },
-        orders: { select: { totalAmount: true, status: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        ...skipTake(page, limit),
+      }),
+      this.prisma.customer.count({ where }),
+    ]);
 
-    return customers.map((customer) => ({
-      ...customer.user,
-      id: customer.id,
-      userId: customer.user.id,
-      notes: customer.notes,
-      dateOfBirth: customer.dateOfBirth,
-      orders: customer.orders.length,
-      lifetimeValue: customer.orders.reduce(
-        (sum, order) => sum + Number(order.totalAmount),
-        0,
-      ),
-      activeOrders: customer.orders.filter(
-        (order) => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(order.status),
-      ).length,
-    }));
+    return {
+      items: customers.map((customer) => ({
+        ...customer.user,
+        id: customer.id,
+        userId: customer.user.id,
+        notes: customer.notes,
+        dateOfBirth: customer.dateOfBirth,
+        orders: customer.orders.length,
+        lifetimeValue: customer.orders.reduce(
+          (sum, order) => sum + Number(order.totalAmount),
+          0,
+        ),
+        activeOrders: customer.orders.filter(
+          (order) => !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(order.status),
+        ).length,
+      })),
+      meta: pageMeta(total, page, limit),
+    };
   }
 
   async create(input: CustomerCreateInput, actorUserId: string) {

@@ -96,33 +96,98 @@ export class PaymentsService {
     }));
   }
 
-  async findAll(user: AuthenticatedUser) {
-    const payments = await this.prisma.payment.findMany({
-      where: user.branchIds?.length
-        ? { order: { branchId: { in: user.branchIds } } }
-        : {},
-      include: {
-        order: {
-          select: {
-            bookingCode: true,
-            status: true,
-            customer: {
-              select: {
-                user: { select: { firstName: true, lastName: true } },
+  async findAll(
+    user: AuthenticatedUser,
+    options: {
+      page: number;
+      limit: number;
+      status?: PaymentStatus;
+      method?: PaymentMethod;
+      kind?: PaymentKind;
+      from?: string;
+      to?: string;
+      search?: string;
+    } = { page: 1, limit: 10 },
+  ) {
+    const from = options.from ? new Date(options.from) : undefined;
+    const to = options.to ? new Date(options.to) : undefined;
+    const where = {
+      ...(user.branchIds?.length ? { order: { branchId: { in: user.branchIds } } } : {}),
+      ...(options.status ? { status: options.status } : {}),
+      ...(options.method ? { method: options.method } : {}),
+      ...(options.kind ? { kind: options.kind } : {}),
+      ...(from || to
+        ? {
+            createdAt: {
+              ...(from ? { gte: from } : {}),
+              ...(to ? { lte: to } : {}),
+            },
+          }
+        : {}),
+      ...(options.search
+        ? {
+            OR: [
+              { transactionReference: { contains: options.search, mode: 'insensitive' as const } },
+              { order: { bookingCode: { contains: options.search, mode: 'insensitive' as const } } },
+              {
+                order: {
+                  customer: {
+                    user: {
+                      firstName: { contains: options.search, mode: 'insensitive' as const },
+                    },
+                  },
+                },
+              },
+              {
+                order: {
+                  customer: {
+                    user: {
+                      lastName: { contains: options.search, mode: 'insensitive' as const },
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [payments, total] = await this.prisma.$transaction([
+      this.prisma.payment.findMany({
+        where,
+        include: {
+          order: {
+            select: {
+              bookingCode: true,
+              status: true,
+              customer: {
+                select: {
+                  user: { select: { firstName: true, lastName: true } },
+                },
               },
             },
           },
+          recordedBy: { select: { firstName: true, lastName: true } },
         },
-        recordedBy: { select: { firstName: true, lastName: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    });
+        orderBy: { createdAt: 'desc' },
+        skip: (options.page - 1) * options.limit,
+        take: options.limit,
+      }),
+      this.prisma.payment.count({ where }),
+    ]);
     const receipts = await this.receiptsByPayment(payments.map((payment) => payment.id));
-    return payments.map((payment) => ({
-      ...payment,
-      receipt: receipts.get(payment.id) ?? null,
-    }));
+    return {
+      items: payments.map((payment) => ({
+        ...payment,
+        receipt: receipts.get(payment.id) ?? null,
+      })),
+      meta: {
+        page: options.page,
+        limit: options.limit,
+        total,
+        pages: Math.max(1, Math.ceil(total / options.limit)),
+      },
+    };
   }
 
   private async outstanding(orderId: string) {

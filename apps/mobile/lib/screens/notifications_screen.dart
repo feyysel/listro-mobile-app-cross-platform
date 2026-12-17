@@ -25,6 +25,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   String? _error;
   final Set<String> _pending = {};
   StreamSubscription<RealtimeEvent>? _realtimeSub;
+  static const int _pageSize = 10;
+  int _page = 0;
+  bool _hasMore = true;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -43,14 +47,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _load() async {
     try {
-      final items = await ApiClient.instance.notifications();
+      final items = await ApiClient.instance.notifications(page: 1, limit: _pageSize);
       if (!mounted) return;
       setState(() {
         _items = items;
+        _page = 1;
+        _hasMore = items.length >= _pageSize;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final nextPage = _page + 1;
+      final items = await ApiClient.instance.notifications(page: nextPage, limit: _pageSize);
+      if (!mounted) return;
+      setState(() {
+        final existing = _items.map((item) => item.id).toSet();
+        _items = [..._items, ...items.where((item) => !existing.contains(item.id))];
+        _page = nextPage;
+        _hasMore = items.length >= _pageSize;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -268,6 +294,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         isThreeLine: true,
                       ),
                     ),
+                if (!loading && _hasMore && _items.isNotEmpty)
+                  LoadMoreButton(
+                    loading: _loadingMore,
+                    onPressed: _loadMore,
+                    label: 'Load more updates',
+                  ),
               ],
             );
           },

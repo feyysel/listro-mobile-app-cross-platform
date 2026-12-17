@@ -25,6 +25,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
   List<OrderModel> _orders = [];
   String? _error;
   bool _searching = false;
+  static const int _pageSize = 10;
+  int _page = 0;
+  bool _hasMore = true;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -62,15 +66,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final orders = await ApiClient.instance.orders(
         search: _searchController.text,
         liveOnly: true,
+        page: 1,
+        limit: _pageSize,
       );
       if (!mounted) return;
       setState(() {
         _orders = orders;
+        _page = 1;
+        _hasMore = orders.length >= _pageSize;
         _error = null;
         _searching = false;
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final nextPage = _page + 1;
+      final orders = await ApiClient.instance.orders(
+        search: _searchController.text,
+        liveOnly: true,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _orders.map((order) => order.id).toSet();
+        _orders = [
+          ..._orders,
+          ...orders.where((order) => !existing.contains(order.id)),
+        ];
+        _page = nextPage;
+        _hasMore = orders.length >= _pageSize;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = friendlyError(error));
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -165,6 +201,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: _OrderCard(order: order),
                           ),
+                      if (!loading && !_searching && _hasMore && orders.isNotEmpty)
+                        LoadMoreButton(
+                          loading: _loadingMore,
+                          onPressed: _loadMore,
+                          label: 'Load more orders',
+                        ),
                     ],
                   );
                 },

@@ -1,12 +1,14 @@
-import { Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
+﻿import { Controller, Delete, Get, Param, Patch, Query, UseInterceptors } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser } from '../../common/decorators.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { NotificationsService } from './notifications.service.js';
 
 const listSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
   unread: z.coerce.boolean().default(false),
 });
 
@@ -16,6 +18,8 @@ export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get()
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(10_000)
   @ApiOperation({ summary: 'List notifications for the signed-in user' })
   findMine(
     @CurrentUser() user: { id: string },

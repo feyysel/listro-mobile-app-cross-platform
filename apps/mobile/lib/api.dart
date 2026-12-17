@@ -9,6 +9,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'connectivity.dart';
 import 'models.dart';
 
+class _CacheEntry {
+  final dynamic value;
+  final DateTime expiresAt;
+
+  const _CacheEntry(this.value, this.expiresAt);
+
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+}
+
 class ApiException implements Exception {
   final String message;
   final int statusCode;
@@ -51,6 +60,12 @@ class ApiClient {
   String? _refreshToken;
   SessionUser? _user;
   Future<bool>? _refreshing;
+
+  // Short-lived, per-user in-memory cache for list/detail GETs. Keys include the
+  // signed-in user and full path so switching accounts can never reuse another
+  // user's data. Writes always clear it.
+  final Map<String, _CacheEntry> _getCache = <String, _CacheEntry>{};
+  static const Duration _cacheTtl = Duration(seconds: 20);
 
   String? get token => _token;
   String? get refreshToken => _refreshToken;
@@ -100,6 +115,7 @@ class ApiClient {
   }
 
   Future<void> _saveSession(String token, String? refreshToken, dynamic user) async {
+    _clearGetCache();
     _token = token;
     if (refreshToken != null && refreshToken.isNotEmpty) {
       _refreshToken = refreshToken;
@@ -119,6 +135,7 @@ class ApiClient {
   }
 
   Future<void> _clearSession() async {
+    _clearGetCache();
     _token = null;
     _refreshToken = null;
     _user = null;
@@ -221,6 +238,7 @@ class ApiClient {
     bool authenticated = true,
     bool retry = true,
   }) async {
+    if (method != 'GET') _clearGetCache();
     final watch = Stopwatch()..start();
     try {
       final request = http.Request(method, _uri(path))
@@ -273,9 +291,29 @@ class ApiClient {
     }
   }
 
-  Future<dynamic> get(String path) => _request('GET', path);
-  Future<dynamic> post(String path, Object body) => _request('POST', path, body: body);
-  Future<dynamic> patch(String path, Object body) => _request('PATCH', path, body: body);
+  void _clearGetCache() => _getCache.clear();
+
+  Future<dynamic> get(String path) async {
+    final key = '${_user?.id ?? 'guest'}|$path';
+    final cached = _getCache[key];
+    if (cached != null && !cached.isExpired) return cached.value;
+    final result = await _request('GET', path);
+    // Only cache map/list payloads (list endpoints return {items, meta}).
+    if (result is Map || result is List) {
+      _getCache[key] = _CacheEntry(result, DateTime.now().add(_cacheTtl));
+    }
+    return result;
+  }
+
+  Future<dynamic> post(String path, Object body) async {
+    _clearGetCache();
+    return _request('POST', path, body: body);
+  }
+
+  Future<dynamic> patch(String path, Object body) async {
+    _clearGetCache();
+    return _request('PATCH', path, body: body);
+  }
 
   Future<void> login(String email, String password) async {
     final result = await _request(
@@ -356,12 +394,20 @@ class ApiClient {
     });
   }
 
-  Future<List<ServiceModel>> services({String? branchId}) async {
-    final query = branchId == null || branchId.isEmpty
-        ? ''
-        : '?branchId=${Uri.encodeQueryComponent(branchId)}';
-    final result = await get('/services$query') as List<dynamic>;
-    return result
+  List<dynamic> _items(dynamic result) {
+    if (result is List<dynamic>) return result;
+    if (result is Map<String, dynamic> && result['items'] is List<dynamic>) {
+      return result['items'] as List<dynamic>;
+    }
+    return const <dynamic>[];
+  }
+
+  Future<List<ServiceModel>> services({String? branchId, int page = 1, int limit = 10}) async {
+    final query = <String, String>{'page': '$page', 'limit': '$limit'};
+    if (branchId != null && branchId.isNotEmpty) query['branchId'] = branchId;
+    final qs = query.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&');
+    final result = await get('/services?$qs');
+    return _items(result)
         .map((item) => ServiceModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
@@ -370,20 +416,16 @@ class ApiClient {
     final query = addressId == null || addressId.isEmpty
         ? ''
         : '?addressId=${Uri.encodeQueryComponent(addressId)}';
-    final result = await get('/branches/available$query') as List<dynamic>;
-    return result
+    final result = await get('/branches/available$query');
+    return _items(result)
         .map((item) => BranchModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
   /// Active branches available before a customer signs in.
   Future<List<BranchModel>> publicBranches() async {
-    final result = await _request(
-      'GET',
-      '/branches/public',
-      authenticated: false,
-    ) as List<dynamic>;
-    return result
+    final result = await _request('GET', '/branches/public', authenticated: false);
+    return _items(result)
         .map((item) => BranchModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
@@ -404,9 +446,9 @@ class ApiClient {
     await rememberBranch(branchId);
   }
 
-  Future<List<AddressModel>> addresses() async {
-    final result = await get('/addresses') as List<dynamic>;
-    return result
+  Future<List<AddressModel>> addresses({int page = 1, int limit = 10}) async {
+    final result = await get('/addresses?page=$page&limit=$limit');
+    return _items(result)
         .map((item) => AddressModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
@@ -415,21 +457,36 @@ class ApiClient {
     String? search,
     String? status,
     bool? liveOnly,
+    bool? historyOnly,
     bool? includePayments,
+    int page = 1,
+    int limit = 10,
+    String? from,
+    String? to,
   }) async {
-    final query = <String, String>{'limit': '100'};
+    final query = <String, String>{'page': '$page', 'limit': '$limit'};
     if (search != null && search.trim().isNotEmpty) {
       query['search'] = Uri.encodeComponent(search.trim());
     }
     if (status != null && status.isNotEmpty) query['status'] = status;
     if (liveOnly == true) query['liveOnly'] = 'true';
+    if (historyOnly == true) query['historyOnly'] = 'true';
     if (includePayments == true) query['includePayments'] = 'true';
+    if (from != null && from.isNotEmpty) query['from'] = from;
+    if (to != null && to.isNotEmpty) query['to'] = to;
     final queryString = query.entries.map((entry) => '${entry.key}=${entry.value}').join('&');
-    final result = await get('/orders?$queryString') as Map<String, dynamic>;
-    final items = result['items'] as List<dynamic>? ?? [];
-    return items
+    final result = await get('/orders?$queryString');
+    return _items(result)
         .map((item) => OrderModel.fromJson(item as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<Map<String, int>> ordersSummary() async {
+    final result = await get('/orders?page=1&limit=1&summary=true') as Map<String, dynamic>;
+    final summary = result['summary'] as Map<String, dynamic>? ?? const {};
+    return summary.map(
+      (status, count) => MapEntry(status, int.tryParse(count.toString()) ?? 0),
+    );
   }
 
   Future<OrderModel> order(String id) async {
@@ -490,9 +547,11 @@ class ApiClient {
     return PaymentRequirements.fromJson(result);
   }
 
-  Future<List<PaymentModel>> payments(String orderId) async {
-    final result = await get('/orders/$orderId/payments') as List<dynamic>;
-    return result.map((item) => PaymentModel.fromJson(item as Map<String, dynamic>)).toList();
+  Future<List<PaymentModel>> payments(String orderId, {int page = 1, int limit = 10}) async {
+    final result = await get('/orders/$orderId/payments?page=$page&limit=$limit');
+    return _items(result)
+        .map((item) => PaymentModel.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   Future<PaymentModel> recordPayment(
@@ -610,14 +669,29 @@ class ApiClient {
     return RatingModel.fromJson(result);
   }
 
-  Future<List<DeliveryModel>> myDeliveries() async {
-    final result = await get('/deliveries/my') as List<dynamic>;
-    return result.map((item) => DeliveryModel.fromJson(item as Map<String, dynamic>)).toList();
+  Future<List<DeliveryModel>> myDeliveries({
+    int page = 1,
+    int limit = 10,
+    String? status,
+    String? from,
+    String? to,
+    bool? activeOnly,
+  }) async {
+    final q = <String>[
+      'page=$page',
+      'limit=$limit',
+      if (status != null && status.isNotEmpty) 'status=${Uri.encodeQueryComponent(status)}',
+      if (from != null && from.isNotEmpty) 'from=${Uri.encodeQueryComponent(from)}',
+      if (to != null && to.isNotEmpty) 'to=${Uri.encodeQueryComponent(to)}',
+      if (activeOnly == true) 'activeOnly=true',
+    ].join('&');
+    final result = await get('/deliveries/my?$q');
+    return _items(result).map((item) => DeliveryModel.fromJson(item as Map<String, dynamic>)).toList();
   }
 
-  Future<List<DeliveryModel>> orderDeliveries(String orderId) async {
-    final result = await get('/orders/$orderId/deliveries') as List<dynamic>;
-    return result.map((item) => DeliveryModel.fromJson(item as Map<String, dynamic>)).toList();
+  Future<List<DeliveryModel>> orderDeliveries(String orderId, {int page = 1, int limit = 10}) async {
+    final result = await get('/orders/$orderId/deliveries?page=$page&limit=$limit');
+    return _items(result).map((item) => DeliveryModel.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   Future<void> updateDeliveryStatus(
@@ -646,14 +720,46 @@ class ApiClient {
     return DeliveryModel.fromJson(result);
   }
 
-  Future<List<WashingTaskModel>> myTasks() async {
-    final result = await get('/washing-tasks/my') as List<dynamic>;
-    return result.map((item) => WashingTaskModel.fromJson(item as Map<String, dynamic>)).toList();
+  Future<List<WashingTaskModel>> myTasks({
+    int page = 1,
+    int limit = 10,
+    String? status,
+    String? from,
+    String? to,
+    bool? activeOnly,
+  }) async {
+    final q = <String>[
+      'page=$page',
+      'limit=$limit',
+      if (status != null && status.isNotEmpty) 'status=${Uri.encodeQueryComponent(status)}',
+      if (from != null && from.isNotEmpty) 'from=${Uri.encodeQueryComponent(from)}',
+      if (to != null && to.isNotEmpty) 'to=${Uri.encodeQueryComponent(to)}',
+      if (activeOnly == true) 'activeOnly=true',
+    ].join('&');
+    final result = await get('/washing-tasks/my?$q');
+    return _items(result).map((item) => WashingTaskModel.fromJson(item as Map<String, dynamic>)).toList();
   }
 
-  Future<List<WashingTaskModel>> centerTasks() async {
-    final result = await get('/washing-tasks/center') as List<dynamic>;
-    return result.map((item) => WashingTaskModel.fromJson(item as Map<String, dynamic>)).toList();
+  Future<List<WashingTaskModel>> centerTasks({
+    int page = 1,
+    int limit = 10,
+    String? status,
+    String? from,
+    String? to,
+    bool? activeOnly,
+    bool? unassigned,
+  }) async {
+    final q = <String>[
+      'page=$page',
+      'limit=$limit',
+      if (status != null && status.isNotEmpty) 'status=${Uri.encodeQueryComponent(status)}',
+      if (from != null && from.isNotEmpty) 'from=${Uri.encodeQueryComponent(from)}',
+      if (to != null && to.isNotEmpty) 'to=${Uri.encodeQueryComponent(to)}',
+      if (activeOnly == true) 'activeOnly=true',
+      if (unassigned == true) 'unassigned=true',
+    ].join('&');
+    final result = await get('/washing-tasks/center?$q');
+    return _items(result).map((item) => WashingTaskModel.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   Future<void> assignTask(String taskId, String operatorId) async {
@@ -683,9 +789,9 @@ class ApiClient {
     return int.tryParse(result['unreadCount']?.toString() ?? '0') ?? 0;
   }
 
-  Future<List<AppNotification>> notifications() async {
-    final result = await get('/notifications?limit=30') as Map<String, dynamic>;
-    final items = result['items'] as List<dynamic>? ?? [];
+  Future<List<AppNotification>> notifications({int page = 1, int limit = 10}) async {
+    final result = await get('/notifications?page=$page&limit=$limit');
+    final items = _items(result);
     return items
         .map((item) => AppNotification.fromJson(item as Map<String, dynamic>))
         .toList();

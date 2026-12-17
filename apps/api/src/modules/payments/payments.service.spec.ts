@@ -84,6 +84,20 @@ function serviceWithMocks() {
   };
 }
 
+describe('PaymentsService.findAll', () => {
+  it('returns paged/filtered payments for managers', async () => {
+    const { service, prisma } = serviceWithMocks();
+    prisma.payment.findMany = vi.fn().mockResolvedValue([{ id: 'p1' }]);
+    prisma.payment.count = vi.fn().mockResolvedValue(1);
+    prisma.$transaction = vi.fn(async (ops: any[]) => Promise.all(ops));
+
+    const result = await service.findAll(manager, { page: 1, limit: 10, status: PaymentStatus.PENDING, method: PaymentMethod.TELEBIRR, kind: PaymentKind.DEPOSIT, search: 'BK' });
+
+    expect(prisma.payment.findMany.mock.calls[0][0].where).toMatchObject({ status: PaymentStatus.PENDING, method: PaymentMethod.TELEBIRR, kind: PaymentKind.DEPOSIT });
+    expect(result).toEqual({ items: [{ id: 'p1', receipt: null }], meta: { page: 1, limit: 10, total: 1, pages: 1 } });
+  });
+});
+
 describe('PaymentsService.record', () => {
   it('requires a receipt image for customer payments', async () => {
     const { service, payment } = serviceWithMocks();

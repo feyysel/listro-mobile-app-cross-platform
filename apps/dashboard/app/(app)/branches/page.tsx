@@ -3,9 +3,9 @@
 import { Building2, Pencil, Plus, Power } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, StatusBadge, Toast } from '@/components/ui';
-import { api, patch, post } from '@/lib/api';
+import { api, asPage, patch, post, qs } from '@/lib/api';
 import { useStoredUser } from '@/lib/session';
-import type { SessionUser } from '@/lib/types';
+import type { Page, SessionUser } from '@/lib/types';
 
 interface BranchApiItem {
   id: string;
@@ -54,6 +54,8 @@ const emptyForm: BranchForm = {
 export default function BranchesPage() {
   const user = useStoredUser<SessionUser>();
   const [branches, setBranches] = useState<BranchApiItem[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -68,14 +70,18 @@ export default function BranchesPage() {
   }, []);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      setBranches(await api<BranchApiItem[]>('/branches'));
+      const res = await api<Page<BranchApiItem> | BranchApiItem[]>(`/branches${qs({ page, limit: 10 })}`);
+      const next = asPage<BranchApiItem>(res, page, 10);
+      setBranches(next.items);
+      setMeta(next.meta);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load branches', true);
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, page]);
 
   useEffect(() => {
     void load();
@@ -434,6 +440,13 @@ export default function BranchesPage() {
             </table>
           )}
         </Card>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14 }}>
+        <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} total</span>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
+          <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+        </div>
       </div>
       {toast ? <Toast {...toast} /> : null}
     </>

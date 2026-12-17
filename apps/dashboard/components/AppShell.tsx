@@ -30,6 +30,7 @@ import { Toast } from '@/components/ui';
 import { setSelectedBranchId, useSelectedBranchId } from '@/lib/branch';
 import {
   api,
+  asPage,
   getStoredUser,
   getToken,
   logout,
@@ -204,9 +205,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return;
     }
     let active = true;
-    api<BranchOption[]>('/branches')
+    api<unknown>('/branches?limit=100')
       .then((result) => {
-        if (active) setBranches(result);
+        if (active) setBranches(asPage<BranchOption>(result).items);
       })
       .catch(() => {
         if (active) setBranches([]);

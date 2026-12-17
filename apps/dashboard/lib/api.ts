@@ -69,6 +69,7 @@ export function setSession(
     window.localStorage.removeItem(REFRESH_KEY);
   }
   window.localStorage.setItem(USER_KEY, JSON.stringify(user));
+  clearGetCache();
   notifySession();
 }
 
@@ -88,6 +89,7 @@ export function clearSession(): void {
   window.localStorage.removeItem(ACCESS_KEY);
   window.localStorage.removeItem(REFRESH_KEY);
   window.localStorage.removeItem(USER_KEY);
+  clearGetCache();
   notifySession();
 }
 
@@ -208,6 +210,12 @@ function failureMessage(payload: unknown, status: number): string {
 }
 
 const inflightGets = new Map<string, Promise<unknown>>();
+const getCache = new Map<string, { at: number; value: unknown }>();
+const GET_CACHE_TTL = 15_000;
+
+function clearGetCache(): void {
+  getCache.clear();
+}
 
 async function performRequest<T>(
   path: string,
@@ -272,22 +280,34 @@ export async function api<T>(
   options: { auth?: boolean } = {},
 ): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase();
-  if (method !== 'GET') return performRequest<T>(path, init, options);
+  if (method !== 'GET') {
+    clearGetCache();
+    return performRequest<T>(path, init, options);
+  }
 
-  // Several widgets can ask for the same resource in one render pass. Sharing
-  // the in-flight promise prevents duplicate requests without caching stale data.
+  // Several widgets can ask for the same resource in one render pass. Share the
+  // in-flight promise, and keep a short-lived cache cleared by any mutation.
   const key = [
     method,
     path,
     options.auth === false ? 'public' : getToken() ?? 'anonymous',
     getSelectedBranchId() ?? 'all',
   ].join('|');
+  const cached = getCache.get(key);
+  if (cached && Date.now() - cached.at < GET_CACHE_TTL) {
+    return cached.value as T;
+  }
   const existing = inflightGets.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 
-  const request = performRequest<T>(path, init, options).finally(() => {
-    inflightGets.delete(key);
-  });
+  const request = performRequest<T>(path, init, options)
+    .then((value) => {
+      getCache.set(key, { at: Date.now(), value });
+      return value;
+    })
+    .finally(() => {
+      inflightGets.delete(key);
+    });
   inflightGets.set(key, request);
   return request;
 }
@@ -304,4 +324,42 @@ export function patch<T>(path: string, body?: unknown): Promise<T> {
     method: 'PATCH',
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+}
+
+export interface PageMeta { page: number; limit: number; total: number; pages: number; }
+export interface PageResult<T> { items: T[]; meta: PageMeta; }
+
+export function asPage<T>(payload: unknown, fallbackPage = 1, fallbackLimit = 10): PageResult<T> {
+  if (Array.isArray(payload)) {
+    const items = payload as T[];
+    return { items, meta: { page: fallbackPage, limit: fallbackLimit, total: items.length, pages: 1 } };
+  }
+  if (payload && typeof payload === 'object') {
+    const obj = payload as { items?: unknown; meta?: Partial<PageMeta> };
+    if (Array.isArray(obj.items)) {
+      const items = obj.items as T[];
+      const meta = obj.meta ?? {};
+      const limit = Number(meta.limit ?? fallbackLimit) || fallbackLimit;
+      const total = Number(meta.total ?? items.length) || 0;
+      const page = Number(meta.page ?? fallbackPage) || fallbackPage;
+      const pages = Number(meta.pages ?? Math.max(1, Math.ceil(total / limit))) || 1;
+      return { items, meta: { page, limit, total, pages } };
+    }
+  }
+  return { items: [], meta: { page: fallbackPage, limit: fallbackLimit, total: 0, pages: 1 } };
+}
+
+export function asItems<T>(payload: unknown): T[] {
+  return asPage<T>(payload).items;
+}
+
+export function qs(params: Record<string, string | number | boolean | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '' || value === false) continue;
+    if (value === true) search.set(key, 'true');
+    else search.set(key, String(value));
+  }
+  const s = search.toString();
+  return s ? `?${s}` : '';
 }

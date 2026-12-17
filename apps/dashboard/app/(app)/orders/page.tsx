@@ -46,7 +46,7 @@ export default function OrdersPage() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const params = new URLSearchParams({ page: String(page), limit: '20', liveOnly: 'true' });
+    const params = new URLSearchParams({ page: String(page), limit: '10', liveOnly: 'true' });
     if (status !== 'ALL') params.set('status', status);
     if (search) params.set('search', search);
     try {

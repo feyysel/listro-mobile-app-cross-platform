@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { CacheModule } from '@nestjs/cache-manager';
+import { ScopedHttpCacheInterceptor } from './common/cache/scoped-http-cache.interceptor.js';
 import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { SimpleThrottlerGuard } from './common/throttler/simple-throttler.guard.js';
@@ -42,6 +44,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       isGlobal: true,
       validationSchema: envSchema,
     }),
+    // Scoped by user+branch in ScopedHttpCacheInterceptor; short TTL prevents staleness.
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 30_000,
+    }),
     ...(observeEnabled
       ? [
           ObserveModule.forRoot({
@@ -75,6 +82,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   providers: [
     AppService,
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+    { provide: APP_INTERCEPTOR, useClass: ScopedHttpCacheInterceptor },
     { provide: APP_GUARD, useClass: SimpleThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

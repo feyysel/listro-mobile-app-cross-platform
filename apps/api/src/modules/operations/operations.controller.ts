@@ -1,4 +1,4 @@
-import {
+﻿import {
   Body,
   Controller,
   Get,
@@ -6,7 +6,9 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Roles } from '../../common/decorators.js';
@@ -16,6 +18,8 @@ import {
   UserRole,
   WashingStatus,
 } from '../../generated/prisma/client.js';
+import { paginationSchema } from '../../common/pagination.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { OperationsService } from './operations.service.js';
 
 const deliveryStatusSchema = z.object({
@@ -42,6 +46,23 @@ const inspectionSchema = z.object({
   afterPhotos: z.array(z.string()).max(10).optional(),
 });
 
+const booleanQuery = z
+  .union([z.boolean(), z.enum(['true', 'false'])])
+  .transform((value) => value === true || value === 'true');
+const deliveryListSchema = paginationSchema.extend({
+  status: z.nativeEnum(DeliveryStatus).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  activeOnly: booleanQuery.optional().default(false),
+});
+const taskListSchema = paginationSchema.extend({
+  status: z.nativeEnum(WashingStatus).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  activeOnly: booleanQuery.optional().default(false),
+  unassigned: booleanQuery.optional().default(false),
+});
+
 @ApiTags('Operations')
 @Controller()
 export class OperationsController {
@@ -49,31 +70,38 @@ export class OperationsController {
 
   @Get('deliveries')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(10_000)
   @ApiOperation({ summary: 'List deliveries across the branch scope' })
   centerDeliveries(
     @CurrentUser() user: AuthenticatedUser,
-    @Query({ schema: z.object({ status: z.nativeEnum(DeliveryStatus).optional() }) })
-    query: { status?: DeliveryStatus },
+    @Query({ schema: deliveryListSchema })
+    query: z.infer<typeof deliveryListSchema>,
   ) {
-    return this.operationsService.centerDeliveries(user, query.status);
+    return this.operationsService.centerDeliveries(user, query);
   }
 
   @Get('deliveries/my')
   @Roles(UserRole.DELIVERY, UserRole.MANAGER, UserRole.ADMIN)
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(10_000)
   @ApiOperation({ summary: 'List deliveries assigned to the current employee' })
   myDeliveries(
     @CurrentUser() user: AuthenticatedUser,
-    @Query({ schema: z.object({ status: z.nativeEnum(DeliveryStatus).optional() }) })
-    query: { status?: DeliveryStatus },
+    @Query({ schema: deliveryListSchema })
+    query: z.infer<typeof deliveryListSchema>,
   ) {
-    return this.operationsService.myDeliveries(user, query.status);
+    return this.operationsService.myDeliveries(user, query);
   }
 
   @Get('orders/:id/deliveries')
   @Roles(UserRole.MANAGER, UserRole.ADMIN, UserRole.DELIVERY)
   @ApiOperation({ summary: 'List pickup and return deliveries for an order' })
-  orderDeliveries(@Param('id') id: string) {
-    return this.operationsService.orderDeliveries(id);
+  orderDeliveries(
+    @Param('id') id: string,
+    @Query({ schema: paginationSchema }) query: z.infer<typeof paginationSchema>,
+  ) {
+    return this.operationsService.orderDeliveries(id, query);
   }
 
   @Post('orders/:id/deliveries/pickup')
@@ -132,24 +160,26 @@ export class OperationsController {
 
   @Get('washing-tasks/my')
   @Roles(UserRole.OPERATOR, UserRole.MANAGER, UserRole.ADMIN)
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(10_000)
   @ApiOperation({ summary: 'List cleaning tasks assigned to the current operator' })
   myTasks(
     @CurrentUser() user: AuthenticatedUser,
-    @Query({ schema: z.object({ status: z.nativeEnum(WashingStatus).optional() }) })
-    query: { status?: WashingStatus },
+    @Query({ schema: taskListSchema }) query: z.infer<typeof taskListSchema>,
   ) {
-    return this.operationsService.myTasks(user, query.status);
+    return this.operationsService.myTasks(user, query);
   }
 
   @Get('washing-tasks/center')
   @Roles(UserRole.MANAGER, UserRole.ADMIN)
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(10_000)
   @ApiOperation({ summary: 'List cleaning tasks across the manager branch scope' })
   centerTasks(
     @CurrentUser() user: AuthenticatedUser,
-    @Query({ schema: z.object({ status: z.nativeEnum(WashingStatus).optional() }) })
-    query: { status?: WashingStatus },
+    @Query({ schema: taskListSchema }) query: z.infer<typeof taskListSchema>,
   ) {
-    return this.operationsService.centerTasks(user, query.status);
+    return this.operationsService.centerTasks(user, query);
   }
 
   @Post('washing-tasks/:id/assign')

@@ -19,14 +19,27 @@ class ManagerHomeScreen extends StatefulWidget {
 
 class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   late Future<void> _loading;
-  List<OrderModel> _orders = [];
+  static const int _pageSize = 10;
+  List<OrderModel> _liveOrders = [];
+  List<OrderModel> _placedOrders = [];
+  List<OrderModel> _confirmedOrders = [];
   List<WashingTaskModel> _tasks = [];
+  Map<String, int> _summary = const {};
   List<EmployeeModel> _deliveryEmployees = [];
   List<EmployeeModel> _operators = [];
   String? _selectedDeliveryId;
   String? _error;
   final Set<String> _pending = <String>{};
   bool _initialLoading = true;
+  int _placedPage = 0;
+  int _confirmedPage = 0;
+  int _tasksPage = 0;
+  bool _placedHasMore = false;
+  bool _confirmedHasMore = false;
+  bool _tasksHasMore = false;
+  bool _loadingMorePlaced = false;
+  bool _loadingMoreConfirmed = false;
+  bool _loadingMoreTasks = false;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
@@ -49,18 +62,35 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
 
   Future<void> _load() async {
     try {
-      final results = await Future.wait([
-        ApiClient.instance.orders(),
-        ApiClient.instance.centerTasks().catchError((_) => <WashingTaskModel>[]),
+      final results = await Future.wait<dynamic>([
+        ApiClient.instance.orders(liveOnly: true, limit: 3),
+        ApiClient.instance.orders(status: 'PLACED', page: 1, limit: _pageSize),
+        ApiClient.instance.orders(status: 'CONFIRMED', page: 1, limit: _pageSize),
+        ApiClient.instance
+            .centerTasks(unassigned: true, page: 1, limit: _pageSize)
+            .catchError((_) => <WashingTaskModel>[]),
+        ApiClient.instance.ordersSummary(),
         ApiClient.instance.employees(role: 'DELIVERY'),
         ApiClient.instance.employees(role: 'OPERATOR'),
       ]);
       if (!mounted) return;
       setState(() {
-        _orders = results[0] as List<OrderModel>;
-        _tasks = results[1] as List<WashingTaskModel>;
-        _deliveryEmployees = results[2] as List<EmployeeModel>;
-        _operators = results[3] as List<EmployeeModel>;
+        _liveOrders = results[0] as List<OrderModel>;
+        final placed = results[1] as List<OrderModel>;
+        final confirmed = results[2] as List<OrderModel>;
+        final tasks = results[3] as List<WashingTaskModel>;
+        _placedOrders = placed;
+        _confirmedOrders = confirmed;
+        _tasks = tasks;
+        _placedPage = 1;
+        _confirmedPage = 1;
+        _tasksPage = 1;
+        _placedHasMore = placed.length >= _pageSize;
+        _confirmedHasMore = confirmed.length >= _pageSize;
+        _tasksHasMore = tasks.length >= _pageSize;
+        _summary = results[4] as Map<String, int>;
+        _deliveryEmployees = results[5] as List<EmployeeModel>;
+        _operators = results[6] as List<EmployeeModel>;
         final selectedDeliveryId = _selectedDeliveryId;
         if (selectedDeliveryId == null ||
             !_deliveryEmployees.any((employee) => employee.id == selectedDeliveryId)) {
@@ -73,6 +103,87 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
       if (mounted) setState(() => _error = friendlyError(error));
     } finally {
       if (mounted) setState(() => _initialLoading = false);
+    }
+  }
+
+  Future<void> _loadMorePlaced() async {
+    if (_loadingMorePlaced || !_placedHasMore) return;
+    setState(() => _loadingMorePlaced = true);
+    try {
+      final nextPage = _placedPage + 1;
+      final more = await ApiClient.instance.orders(
+        status: 'PLACED',
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _placedOrders.map((order) => order.id).toSet();
+        _placedOrders = [
+          ..._placedOrders,
+          ...more.where((order) => !existing.contains(order.id)),
+        ];
+        _placedPage = nextPage;
+        _placedHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMorePlaced = false);
+    }
+  }
+
+  Future<void> _loadMoreConfirmed() async {
+    if (_loadingMoreConfirmed || !_confirmedHasMore) return;
+    setState(() => _loadingMoreConfirmed = true);
+    try {
+      final nextPage = _confirmedPage + 1;
+      final more = await ApiClient.instance.orders(
+        status: 'CONFIRMED',
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _confirmedOrders.map((order) => order.id).toSet();
+        _confirmedOrders = [
+          ..._confirmedOrders,
+          ...more.where((order) => !existing.contains(order.id)),
+        ];
+        _confirmedPage = nextPage;
+        _confirmedHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreConfirmed = false);
+    }
+  }
+
+  Future<void> _loadMoreTasks() async {
+    if (_loadingMoreTasks || !_tasksHasMore) return;
+    setState(() => _loadingMoreTasks = true);
+    try {
+      final nextPage = _tasksPage + 1;
+      final more = await ApiClient.instance.centerTasks(
+        unassigned: true,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _tasks.map((task) => task.id).toSet();
+        _tasks = [
+          ..._tasks,
+          ...more.where((task) => !existing.contains(task.id)),
+        ];
+        _tasksPage = nextPage;
+        _tasksHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      _showMessage(friendlyError(error), error: true);
+    } finally {
+      if (mounted) setState(() => _loadingMoreTasks = false);
     }
   }
 
@@ -133,9 +244,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
     final role = user?.role ?? AppRole.manager;
-    final liveOrders = _orders
+    final liveOrders = _liveOrders
         .where((order) => AppRole.liveStatuses(role).contains(order.status))
-        .take(3)
         .map(
           (order) => LiveOrderItem(
             orderId: order.id,
@@ -148,10 +258,11 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
           ),
         )
         .toList();
-    final placed = _orders.where((order) => order.status == 'PLACED').toList();
-    final confirmed = _orders.where((order) => order.status == 'CONFIRMED').toList();
-    final unassignedTasks =
-        _tasks.where((task) => task.status == 'PENDING' || task.status == 'ASSIGNED').toList();
+    final placed = _placedOrders;
+    final confirmed = _confirmedOrders;
+    final placedCount = _summary['PLACED'] ?? placed.length;
+    final confirmedCount = _summary['CONFIRMED'] ?? confirmed.length;
+    final unassignedTasks = _tasks;
     final selectedDelivery = _deliveryEmployees.isEmpty
         ? null
         : _deliveryEmployees.firstWhere(
@@ -199,7 +310,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                         if (_initialLoading)
                           const SkeletonLine(width: 170)
                         else
-                          Text('${placed.length} to confirm · ${confirmed.length} to dispatch',
+                          Text('$placedCount to confirm · $confirmedCount to dispatch',
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),
@@ -214,7 +325,8 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                   future: _loading,
                   builder: (context, snapshot) {
                     final loading = snapshot.connectionState == ConnectionState.waiting &&
-                        _orders.isEmpty;
+                        _placedOrders.isEmpty &&
+                        _confirmedOrders.isEmpty;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -254,6 +366,12 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                               ),
                               onCancel: () => _cancel(order),
                             ),
+                        if (!loading && _placedHasMore)
+                          LoadMoreButton(
+                            loading: _loadingMorePlaced,
+                            onPressed: _loadMorePlaced,
+                            label: 'Load more orders',
+                          ),
                         const SizedBox(height: 22),
                         const SectionHeader(title: 'Need pickup assignment'),
                         const SizedBox(height: 10),
@@ -285,6 +403,12 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                     ),
                               onCancel: () => _cancel(order),
                             ),
+                        if (!loading && _confirmedHasMore)
+                          LoadMoreButton(
+                            loading: _loadingMoreConfirmed,
+                            onPressed: _loadMoreConfirmed,
+                            label: 'Load more orders',
+                          ),
                         const SizedBox(height: 22),
                         const SectionHeader(title: 'Cleaning queue'),
                         const SizedBox(height: 10),
@@ -361,6 +485,12 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                                 ),
                               ),
                             ),
+                        if (!loading && _tasksHasMore)
+                          LoadMoreButton(
+                            loading: _loadingMoreTasks,
+                            onPressed: _loadMoreTasks,
+                            label: 'Load more tasks',
+                          ),
                       ],
                     );
                   },

@@ -22,12 +22,17 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late Future<void> _loading;
+  static const int _pageSize = 10;
   List<ServiceModel> _services = [];
   List<AddressModel> _addresses = [];
   List<OrderModel> _orders = [];
+  Map<String, int> _summary = const {};
   BranchModel? _branch;
   bool _branchesLoaded = false;
   String? _error;
+  int _servicesPage = 0;
+  bool _servicesHasMore = false;
+  bool _loadingMoreServices = false;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
@@ -59,17 +64,64 @@ class _HomeScreenState extends State<HomeScreen> {
       final results = await Future.wait<dynamic>([
         branch == null
             ? Future<List<ServiceModel>>.value(const [])
-            : ApiClient.instance.services(branchId: branch.id),
-        ApiClient.instance.orders(),
+            : ApiClient.instance.services(
+                branchId: branch.id,
+                page: 1,
+                limit: _pageSize,
+              ),
+        ApiClient.instance.orders(liveOnly: true, limit: 3),
+        ApiClient.instance.ordersSummary(),
       ]);
       if (!mounted) return;
       setState(() {
-        _services = results[0] as List<ServiceModel>;
+        final services = results[0] as List<ServiceModel>;
+        _services = services;
         _orders = results[1] as List<OrderModel>;
+        _summary = results[2] as Map<String, int>;
+        _servicesPage = branch == null ? 0 : 1;
+        _servicesHasMore = branch != null && services.length >= _pageSize;
         _error = null;
       });
     } catch (error) {
       if (mounted) setState(() => _error = friendlyError(error));
+    }
+  }
+
+  Future<void> _loadMoreServices() async {
+    if (_loadingMoreServices || !_servicesHasMore) return;
+    final branch = _branch;
+    if (branch == null) return;
+    setState(() => _loadingMoreServices = true);
+    try {
+      final nextPage = _servicesPage + 1;
+      final more = await ApiClient.instance.services(
+        branchId: branch.id,
+        page: nextPage,
+        limit: _pageSize,
+      );
+      if (!mounted) return;
+      setState(() {
+        final existing = _services.map((service) => service.id).toSet();
+        _services = [
+          ..._services,
+          ...more.where((service) => !existing.contains(service.id)),
+        ];
+        _servicesPage = nextPage;
+        _servicesHasMore = more.length >= _pageSize;
+      });
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(friendlyError(error)),
+              backgroundColor: AppColors.rose,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingMoreServices = false);
     }
   }
 
@@ -111,7 +163,9 @@ class _HomeScreenState extends State<HomeScreen> {
       showDragHandle: true,
       builder: (sheetContext) {
         final colors = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             child: ConstrainedBox(
@@ -138,9 +192,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   Flexible(
                     child: ListView.separated(
                       shrinkWrap: true,
-                      itemCount: _services.length,
+                      itemCount: _services.length + (_servicesHasMore ? 1 : 0),
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
+                        if (index >= _services.length) {
+                          return LoadMoreButton(
+                            loading: _loadingMoreServices,
+                            onPressed: () async {
+                              await _loadMoreServices();
+                              if (mounted) setSheetState(() {});
+                            },
+                            label: 'Load more services',
+                          );
+                        }
                         final service = _services[index];
                         return GlassCard(
                           margin: EdgeInsets.zero,
@@ -190,6 +254,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+        );
+          },
         );
       },
     );
@@ -249,13 +315,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
-    final activeOrders = _orders
-        .where((order) => !['DELIVERED', 'CANCELLED', 'REJECTED'].contains(order.status))
-        .toList();
-    final deliveredCount = _orders.where((order) => order.status == 'DELIVERED').length;
-    final readyCount = _orders
-        .where((order) => ['READY_FOR_DELIVERY', 'OUT_FOR_DELIVERY'].contains(order.status))
-        .length;
+    final activeOrders = _summary.entries
+        .where((entry) => !['DELIVERED', 'CANCELLED', 'REJECTED'].contains(entry.key))
+        .fold<int>(0, (sum, entry) => sum + entry.value);
+    final deliveredCount = _summary['DELIVERED'] ?? 0;
+    final readyCount = (_summary['READY_FOR_DELIVERY'] ?? 0) +
+        (_summary['OUT_FOR_DELIVERY'] ?? 0);
     final role = user?.role ?? AppRole.customer;
     final liveOrders = _orders
         .where((order) => AppRole.liveStatuses(role).contains(order.status))
@@ -382,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: _OverviewStat(
                                 label: 'Active',
-                                value: '${activeOrders.length}',
+                                value: '$activeOrders',
                                 icon: Icons.local_mall_rounded,
                                 color: AppColors.primary,
                                 loading: loading,
@@ -447,6 +512,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 service: service,
                                 onTap: () => _openBooking(service),
                               ),
+                            ),
+                          if (_servicesHasMore)
+                            LoadMoreButton(
+                              loading: _loadingMoreServices,
+                              onPressed: _loadMoreServices,
+                              label: 'Load more services',
                             ),
                         ],
                       ],

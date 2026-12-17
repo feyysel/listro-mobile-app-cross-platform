@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { MiniBars, RevenueChart, StatusDonut } from '@/components/Charts';
 import { Card, dateTime, Empty, money, Skeleton, SkeletonBars, SkeletonList, SkeletonRows, StatusBadge, StatCard, Toast } from '@/components/ui';
-import { api, getStoredUser } from '@/lib/api';
+import { api, asPage, getStoredUser, qs } from '@/lib/api';
 import {
   setSelectedBranchId,
   useBranchRefresh,
@@ -138,11 +138,11 @@ export default function DashboardPage() {
         currentRole === 'ADMIN'
           ? Promise.resolve({
               items: [],
-              meta: { page: 1, limit: 40, total: 0, pages: 0 },
+              meta: { page: 1, limit: 10, total: 0, pages: 0 },
             } as PageType<OrderSummary>)
-          : api<PageType<OrderSummary>>('/orders?limit=40').catch(() => ({
+          : api<PageType<OrderSummary>>('/orders?limit=10').catch(() => ({
               items: [],
-              meta: { page: 1, limit: 40, total: 0, pages: 0 },
+              meta: { page: 1, limit: 10, total: 0, pages: 0 },
             })),
         canViewBusinessReports
           ? api<RevenueData>('/reports/revenue').catch(() => ({ byDay: {}, total: 0, count: 0 }))

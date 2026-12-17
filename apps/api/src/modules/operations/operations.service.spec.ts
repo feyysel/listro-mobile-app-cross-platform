@@ -52,6 +52,7 @@ function serviceWithMocks() {
     washingTask: {
       findUnique: vi.fn().mockResolvedValue(task),
       findMany: vi.fn().mockResolvedValue([{ status: WashingStatus.COMPLETED }]),
+      count: vi.fn().mockResolvedValue(1),
       update: vi.fn(),
     },
     order: {
@@ -71,10 +72,14 @@ function serviceWithMocks() {
     delivery: {
       findUnique: vi.fn().mockResolvedValue(null),
       findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
       create: vi.fn().mockResolvedValue({ id: 'delivery-1' }),
     },
     user: { findMany: vi.fn().mockResolvedValue([]) },
-    $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback(prisma)),
+    $transaction: vi.fn(async (arg: unknown) => {
+      if (Array.isArray(arg)) return Promise.all(arg);
+      return (arg as (tx: unknown) => unknown)(prisma);
+    }),
   };
   const ordersService = {
     transition: vi.fn().mockImplementation(async (_id: string, to: OrderStatus) => {
@@ -180,9 +185,10 @@ describe('OperationsService delivery contact details', () => {
   it('includes customer name, phone and address for assigned deliveries', async () => {
     const { service, prisma } = serviceWithMocks();
 
-    await service.myDeliveries(deliveryPartner);
+    const result = await service.myDeliveries(deliveryPartner);
 
     const args = prisma.delivery.findMany.mock.calls[0][0];
+    expect(result.items).toEqual([]);
     expect(args.include.address).toBe(true);
     expect(
       args.include.order.select.customer.select.user.select,
@@ -192,9 +198,10 @@ describe('OperationsService delivery contact details', () => {
   it('includes the delivery address when listing order deliveries', async () => {
     const { service, prisma } = serviceWithMocks();
 
-    await service.orderDeliveries('order-1');
+    const result = await service.orderDeliveries('order-1');
 
     expect(prisma.delivery.findMany.mock.calls[0][0].include.address).toBe(true);
+    expect(result.meta.total).toBe(0);
   });
 });
 
@@ -247,7 +254,7 @@ describe('OperationsService branch scope', () => {
 
     await expect(
       service.centerDeliveries({ ...manager, branchIds: [] } as never),
-    ).resolves.toEqual([]);
+    ).resolves.toEqual({ items: [], meta: { page: 1, limit: 10, total: 0, pages: 1 } });
     expect(prisma.delivery.findMany).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+﻿import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseInterceptors } from '@nestjs/common';
+import { CacheTTL } from '@nestjs/cache-manager';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { CurrentUser, Roles } from '../../common/decorators.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
 import { UserRole, UserStatus } from '../../generated/prisma/client.js';
+import { paginationSchema } from '../../common/pagination.js';
+import { ScopedHttpCacheInterceptor } from '../../common/cache/scoped-http-cache.interceptor.js';
 import { CustomersService } from './customers.service.js';
 
 const profileSchema = z.object({
@@ -14,7 +17,7 @@ const profileSchema = z.object({
   dateOfBirth: z.iso.date().nullish(),
 });
 
-const customerListSchema = z.object({
+const customerListSchema = paginationSchema.extend({
   search: z.string().trim().optional(),
   status: z.nativeEnum(UserStatus).optional(),
 });
@@ -55,6 +58,8 @@ export class CustomersController {
 
   @Get()
   @Roles(UserRole.ADMIN)
+  @UseInterceptors(ScopedHttpCacheInterceptor)
+  @CacheTTL(15_000)
   @ApiOperation({ summary: 'List customers with lifetime value and active orders' })
   findAll(@Query({ schema: customerListSchema }) query: z.infer<typeof customerListSchema>) {
     return this.customersService.findAll(query);

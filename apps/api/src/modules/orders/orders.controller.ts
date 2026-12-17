@@ -41,10 +41,14 @@ const listSchema = z.object({
   status: z.nativeEnum(OrderStatus).optional(),
   search: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-  mine: z.coerce.boolean().default(false),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  mine: booleanQuery.optional().default(false),
   liveOnly: booleanQuery.optional().default(false),
+  historyOnly: booleanQuery.optional().default(false),
   includePayments: booleanQuery.optional().default(false),
+  summary: booleanQuery.optional().default(false),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
 });
 
 const decisionSchema = z.object({

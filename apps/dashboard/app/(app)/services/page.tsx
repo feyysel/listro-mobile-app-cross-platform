@@ -3,7 +3,8 @@
 import { Pencil, Plus, RotateCcw, Tag, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, Toast, money } from '@/components/ui';
-import { api, patch, post } from '@/lib/api';
+import { api, asPage, patch, post, qs } from '@/lib/api';
+import type { Page } from '@/lib/types';
 import { useSelectedBranchId } from '@/lib/branch';
 import { useStoredUser } from '@/lib/session';
 import type { CleaningService, SessionUser } from '@/lib/types';
@@ -36,6 +37,8 @@ export default function ServicesPage() {
   const selectedBranchId = useSelectedBranchId();
 
   const [services, setServices] = useState<CleaningService[]>([]);
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, pages: 1 });
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<ServiceForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,22 +53,22 @@ export default function ServicesPage() {
   }, []);
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const query = selectedBranchId
-        ? `/services?includeInactive=true&branchId=${encodeURIComponent(selectedBranchId)}`
-        : '/services?includeInactive=true';
-      const result = await api<CleaningService[]>(query);
-      setServices(result);
+      const query = qs({ includeInactive: true, branchId: selectedBranchId || undefined, page, limit: 10 });
+      const result = await api<Page<CleaningService> | CleaningService[]>(`/services${query}`);
+      const next = asPage<CleaningService>(result, page, 10);
+      setServices(next.items);
+      setMeta(next.meta);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Unable to load services', true);
     } finally {
       setLoading(false);
     }
-  }, [notify, selectedBranchId]);
+  }, [notify, selectedBranchId, page]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setPage(1); }, [selectedBranchId]);
 
   function markPending(id: string, value: boolean) {
     setPending((current) => {
@@ -374,6 +377,13 @@ export default function ServicesPage() {
               </tbody>
             </table>
           )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
+            <span className="cell-muted">Page {meta.page} of {Math.max(meta.pages, 1)} · {meta.total} services</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-secondary btn-sm" disabled={page <= 1 || loading} onClick={() => setPage((v) => Math.max(1, v - 1))}>Previous</button>
+              <button className="btn btn-secondary btn-sm" disabled={page >= meta.pages || loading} onClick={() => setPage((v) => v + 1)}>Next</button>
+            </div>
+          </div>
         </Card>
       </div>
 

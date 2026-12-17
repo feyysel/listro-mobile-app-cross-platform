@@ -1,10 +1,11 @@
-import {
+﻿import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { pageMeta, skipTake } from '../../common/pagination.js';
 
 export interface ServiceInput {
   name: string;
@@ -22,7 +23,17 @@ export class ServicesService {
     private readonly auditService: AuditService,
   ) {}
 
-  async findAll(includeInactive = false, branchId?: string) {
+  async findAll(options: {
+    includeInactive?: boolean;
+    branchId?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  } = {}) {
+    const includeInactive = options.includeInactive ?? false;
+    const branchId = options.branchId;
+    const page = options.page ?? 1;
+    const limit = options.limit ?? 10;
     const branch =
       (branchId
         ? await this.prisma.branch.findUnique({ where: { id: branchId } })
@@ -31,30 +42,46 @@ export class ServicesService {
             orderBy: { createdAt: 'asc' },
           })) ?? null;
 
-    return this.prisma.service.findMany({
-      where: {
-        ...(includeInactive ? {} : { isActive: true }),
-        ...(branchId
-          ? {
-              branchServices: {
-                some: {
-                  branchId,
-                  ...(includeInactive ? {} : { isActive: true }),
-                },
+    const where = {
+      ...(includeInactive ? {} : { isActive: true }),
+      ...(branchId
+        ? {
+            branchServices: {
+              some: {
+                branchId,
+                ...(includeInactive ? {} : { isActive: true }),
               },
-            }
-          : {}),
-      },
-      include: {
-        branchServices: {
-          where: branch
-            ? { branchId: branch.id, ...(includeInactive ? {} : { isActive: true }) }
-            : { isActive: true },
-          include: { branch: { select: { id: true, name: true, code: true } } },
+            },
+          }
+        : {}),
+      ...(options.search
+        ? {
+            OR: [
+              { name: { contains: options.search, mode: 'insensitive' as const } },
+              { description: { contains: options.search, mode: 'insensitive' as const } },
+            ],
+          }
+        : {}),
+    };
+
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.service.findMany({
+        where,
+        include: {
+          branchServices: {
+            where: branch
+              ? { branchId: branch.id, ...(includeInactive ? {} : { isActive: true }) }
+              : { isActive: true },
+            include: { branch: { select: { id: true, name: true, code: true } } },
+          },
         },
-      },
-      orderBy: { name: 'asc' },
-    });
+        orderBy: { name: 'asc' },
+        ...skipTake(page, limit),
+      }),
+      this.prisma.service.count({ where }),
+    ]);
+
+    return { items, meta: pageMeta(total, page, limit) };
   }
 
   async findOne(id: string) {
