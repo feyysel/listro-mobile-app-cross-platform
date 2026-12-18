@@ -6,9 +6,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  DeliveryStatus,
   EmployeeStatus,
   UserRole,
   UserStatus,
+  WashingStatus,
 } from '../../generated/prisma/client.js';
 import { hashPassword } from '../../common/password.js';
 import type { AuthenticatedUser } from '../../common/decorators.js';
@@ -104,8 +106,51 @@ export class EmployeesService {
       this.prisma.employee.count({ where }),
     ]);
 
+    const employeeIds = items.map((item) => item.id);
+    const activeDeliveryCounts = employeeIds.length
+      ? await this.prisma.delivery.groupBy({
+          by: ['employeeId'],
+          where: {
+            employeeId: { in: employeeIds },
+            status: { in: [DeliveryStatus.ASSIGNED, DeliveryStatus.IN_PROGRESS] },
+          },
+          _count: { _all: true },
+        })
+      : [];
+    const activeTaskCounts = employeeIds.length
+      ? await this.prisma.washingTask.groupBy({
+          by: ['operatorId'],
+          where: {
+            operatorId: { in: employeeIds },
+            status: { in: [WashingStatus.ASSIGNED, WashingStatus.IN_PROGRESS] },
+          },
+          _count: { _all: true },
+        })
+      : [];
+
+    const deliveryCountMap = new Map(
+      activeDeliveryCounts
+        .filter((row) => row.employeeId)
+        .map((row) => [row.employeeId as string, row._count._all]),
+    );
+    const taskCountMap = new Map(
+      activeTaskCounts
+        .filter((row) => row.operatorId)
+        .map((row) => [row.operatorId as string, row._count._all]),
+    );
+
     return {
-      items,
+      items: items.map((item) => ({
+        ...item,
+        activeDeliveriesCount: deliveryCountMap.get(item.id) ?? 0,
+        activeTasksCount: taskCountMap.get(item.id) ?? 0,
+        isFree:
+          item.user.role === UserRole.DELIVERY
+            ? (deliveryCountMap.get(item.id) ?? 0) === 0
+            : item.user.role === UserRole.OPERATOR
+              ? (taskCountMap.get(item.id) ?? 0) === 0
+              : true,
+      })),
       meta: {
         page: options.page,
         limit: options.limit,

@@ -567,7 +567,10 @@ class _OrderCard extends StatelessWidget {
                   for (final employee in deliveryEmployees!)
                     DropdownMenuItem<String>(
                       value: employee.id,
-                      child: Text(employee.name, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        '${employee.name} (${employee.isFree ? AppStrings.of(context).t('Free', 'ነፃ') : '${AppStrings.of(context).t('Busy', 'ስራ ላይ')}${employee.activeDeliveriesCount > 0 ? ' · ${employee.activeDeliveriesCount}' : ''}'})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                 ],
                 onChanged: busy ? null : onDeliveryChanged,

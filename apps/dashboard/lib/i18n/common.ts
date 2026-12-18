@@ -80,6 +80,8 @@ export const commonTranslations: Record<string, string> = {
   'Inactive': 'ንቁ ያልሆነ',
   'Available': 'ይገኛል',
   'Unavailable': 'አይገኝም',
+  'Free': 'ነፃ',
+  'Busy': 'ስራ ላይ',
   'Enabled': 'ነቅቷል',
   'Disabled': 'ተሰናክሏል',
   'Actions': 'እርምጃዎች',

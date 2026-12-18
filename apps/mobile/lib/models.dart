@@ -572,8 +572,18 @@ class EmployeeModel {
   final String id;
   final String name;
   final String role;
+  final bool isFree;
+  final int activeDeliveriesCount;
+  final int activeTasksCount;
 
-  EmployeeModel({required this.id, required this.name, required this.role});
+  EmployeeModel({
+    required this.id,
+    required this.name,
+    required this.role,
+    this.isFree = true,
+    this.activeDeliveriesCount = 0,
+    this.activeTasksCount = 0,
+  });
 
   factory EmployeeModel.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>? ?? {};
@@ -581,6 +591,11 @@ class EmployeeModel {
       id: json['id'] as String? ?? '',
       name: '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim(),
       role: user['role'] as String? ?? 'EMPLOYEE',
+      isFree: json['isFree'] as bool? ?? true,
+      activeDeliveriesCount:
+          int.tryParse(json['activeDeliveriesCount']?.toString() ?? '0') ?? 0,
+      activeTasksCount:
+          int.tryParse(json['activeTasksCount']?.toString() ?? '0') ?? 0,
     );
   }
 }

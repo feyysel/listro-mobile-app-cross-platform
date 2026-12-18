@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import {
   Check,
@@ -29,6 +29,9 @@ interface Employee {
   id: string;
   role: string;
   name: string;
+  isFree?: boolean;
+  activeDeliveriesCount?: number;
+  activeTasksCount?: number;
 }
 
 interface PaymentRequirements {
@@ -118,6 +121,9 @@ export function OrderDrawer({
           items: Array<{
             id: string;
             role?: string;
+            isFree?: boolean;
+            activeDeliveriesCount?: number;
+            activeTasksCount?: number;
             user: { firstName: string; lastName: string | null; role?: string };
           }>;
         }>(`/employees?role=${role}&limit=100`);
@@ -128,6 +134,9 @@ export function OrderDrawer({
               id: employee.id,
               role: employee.user.role ?? employee.role ?? '',
               name: `${employee.user.firstName} ${employee.user.lastName ?? ''}`.trim(),
+              isFree: employee.isFree,
+              activeDeliveriesCount: employee.activeDeliveriesCount,
+              activeTasksCount: employee.activeTasksCount,
             })),
           ),
         )
@@ -251,6 +260,18 @@ export function OrderDrawer({
     : '';
   const driverEmployees = employees.filter((employee) => employee.role === 'DELIVERY');
   const operatorEmployees = employees.filter((employee) => employee.role === 'OPERATOR');
+  const employeeLabel = (employee: Employee) => {
+    if (employee.role === 'DELIVERY') {
+      const status = employee.isFree ? t('Free') : t('Busy');
+      const count = employee.activeDeliveriesCount ?? 0;
+      return count > 0 ? `${employee.name} (${status} Â· ${count})` : `${employee.name} (${status})`;
+    }
+    if (employee.role === 'OPERATOR') {
+      const count = employee.activeTasksCount ?? 0;
+      return count > 0 ? `${employee.name} (${t('Busy')} Â· ${count})` : `${employee.name} (${t('Free')})`;
+    }
+    return employee.name;
+  };
   const pickupDelivery = order?.deliveries.find((delivery) => delivery.type === 'PICKUP');
   const returnDelivery = order?.deliveries.find((delivery) => delivery.type === 'RETURN');
   const isAwaitingPayment = (status: string) =>
@@ -328,7 +349,7 @@ export function OrderDrawer({
                 <h4>{t('Customer & destination')}</h4>
                 <div className="detail-grid">
                   <div className="detail-box"><span>{t('Customer')}</span><strong>{customerName}</strong></div>
-                  <div className="detail-box"><span>{t('Phone')}</span><strong>{order.customer.user.phone ?? '—'}</strong></div>
+                  <div className="detail-box"><span>{t('Phone')}</span><strong>{order.customer.user.phone ?? 'â€”'}</strong></div>
                   <div className="detail-box"><span>{t('Branch')}</span><strong>{order.branch?.name ?? t('Unassigned')}</strong></div>
                   <div className="detail-box"><span>{t('Total')}</span><strong>{money(order.totalAmount, order.currency)}</strong></div>
                 </div>
@@ -343,7 +364,7 @@ export function OrderDrawer({
                       <span>{money(item.totalPrice, order.currency)}</span>
                     </div>
                     <div className="cell-muted" style={{ marginTop: 5 }}>
-                      {item.shoeBrand ?? t('Unbranded')} · {enumLabel(item.shoeCategory, lang)} · {t('Qty {count}', { count: item.quantity })}
+                      {item.shoeBrand ?? t('Unbranded')} Â· {enumLabel(item.shoeCategory, lang)} Â· {t('Qty {count}', { count: item.quantity })}
                     </div>
                     {item.washingTask ? (
                       <div
@@ -607,7 +628,7 @@ export function OrderDrawer({
                   {order.statusHistory.map((entry) => (
                     <div className="timeline-item" key={entry.id}>
                       <strong>{enumLabel(entry.newStatus, lang)}</strong>
-                      <span>{dateTime(entry.createdAt)}{entry.note ? ` · ${entry.note}` : ''}</span>
+                      <span>{dateTime(entry.createdAt)}{entry.note ? ` Â· ${entry.note}` : ''}</span>
                     </div>
                   ))}
                 </div>
@@ -664,7 +685,7 @@ export function OrderDrawer({
                       >
                         <option value="">{t('Select delivery person')}</option>
                         {driverEmployees.map((employee) => (
-                          <option key={employee.id} value={employee.id}>{employee.name}</option>
+                          <option key={employee.id} value={employee.id}>{employeeLabel(employee)}</option>
                         ))}
                       </select>
                       <button
@@ -693,7 +714,7 @@ export function OrderDrawer({
                       >
                         <option value="">{t('Select return driver')}</option>
                         {driverEmployees.map((employee) => (
-                          <option key={employee.id} value={employee.id}>{employee.name}</option>
+                          <option key={employee.id} value={employee.id}>{employeeLabel(employee)}</option>
                         ))}
                       </select>
                       <button
@@ -725,7 +746,7 @@ export function OrderDrawer({
                       >
                         <option value="">{t('Reassign return driver')}</option>
                         {driverEmployees.map((employee) => (
-                          <option key={employee.id} value={employee.id}>{employee.name}</option>
+                          <option key={employee.id} value={employee.id}>{employeeLabel(employee)}</option>
                         ))}
                       </select>
                       <button
@@ -820,8 +841,8 @@ export function OrderDrawer({
                         <StatusBadge status={payment.status} />
                       </div>
                       <div className="cell-muted" style={{ marginTop: 5 }}>
-                        {enumLabel(payment.kind, lang)} ·{' '}
-                        {enumLabel(payment.method, lang)} · {dateTime(payment.createdAt)}
+                        {enumLabel(payment.kind, lang)} Â·{' '}
+                        {enumLabel(payment.method, lang)} Â· {dateTime(payment.createdAt)}
                       </div>
                       {payment.notes ? (
                         <div className="cell-muted" style={{ marginTop: 5 }}>
