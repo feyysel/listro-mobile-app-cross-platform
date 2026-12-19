@@ -1,24 +1,12 @@
-'use client';
+﻿'use client';
 
-import {
-  ArrowRight,
-  Droplets,
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  Moon,
-  ShieldCheck,
-  Sun,
-  Truck,
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Moon, Sun } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConnectionIndicator } from '@/components/ConnectionIndicator';
 import { api, ApiError, getToken, setSession } from '@/lib/api';
 import { clearSelectedBranch } from '@/lib/branch';
-import { DOCS_URL } from '@/lib/config';
 import { useI18n } from '@/lib/i18n';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
 
@@ -27,16 +15,6 @@ interface LoginResponse {
   refreshToken: string;
   user: Record<string, unknown>;
 }
-
-const showDemo = process.env.NEXT_PUBLIC_ENABLE_DEMO === 'true';
-
-const demoAccounts = [
-  { role: 'Administrator', email: 'admin@listro.test', password: 'Admin@12345' },
-  { role: 'Manager', email: 'manager@listro.test', password: 'Manager@123' },
-  { role: 'Operator', email: 'operator@listro.test', password: 'Operator@123' },
-  { role: 'Delivery', email: 'delivery@listro.test', password: 'Delivery@123' },
-  { role: 'Customer', email: 'customer@listro.test', password: 'Customer@123' },
-];
 
 export default function LoginPage() {
   const { t } = useI18n();
@@ -66,11 +44,7 @@ export default function LoginPage() {
       setSession(result.accessToken, result.user, result.refreshToken);
       router.replace('/dashboard');
     } catch (caught) {
-      setError(
-        caught instanceof ApiError
-          ? caught.message
-          : t('Unable to reach the API. Make sure it is running on port 3000.'),
-      );
+      setError(caught instanceof ApiError ? caught.message : t('Unable to sign in. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -78,6 +52,13 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
+      <div className="login-bg" aria-hidden="true">
+        <span className="login-orb login-orb-a" />
+        <span className="login-orb login-orb-b" />
+        <span className="login-orb login-orb-c" />
+        <span className="login-grid" />
+      </div>
+
       <button
         type="button"
         className="icon-button theme-floating"
@@ -88,45 +69,21 @@ export default function LoginPage() {
         {dark ? <Sun size={18} /> : <Moon size={18} />}
       </button>
       <ConnectionIndicator className="connection-floating" />
-      <section className="login-side">
-        <div className="brand">
-          <div className="brand-mark">
-            <Image src="/listro-icon.png" alt="Listro" width={40} height={40} priority />
-          </div>
-          <div>
-            <div className="brand-name">Listro</div>
-            <div className="brand-sub">{t('Shoe care OS')}</div>
-          </div>
-        </div>
 
-        <div className="login-hero">
-          <h1>{t('Every pair, perfectly cared for.')}</h1>
-          <p>
-            {t('One calm workspace for orders, pickup routes, cleaning benches, payments and customer updates — built for teams who care about the details.')}
-          </p>
-          <div className="login-feature">
-            <span><ShieldCheck size={18} /></span>
-            {t('Role-aware workflows with server-side authorization')}
+      <section className="login-center">
+        <div className="login-card">
+          <div className="login-brand">
+            <div className="login-brand-mark">
+              <Image src="/listro-icon.png" alt="Listro" width={44} height={44} priority />
+            </div>
+            <p className="login-brand-name">Listro</p>
+            <p className="login-brand-sub">{t('Operations workspace')}</p>
           </div>
-          <div className="login-feature">
-            <span><Droplets size={18} /></span>
-            {t('Live cleaning status from pickup to final polish')}
-          </div>
-          <div className="login-feature">
-            <span><Truck size={18} /></span>
-            {t('Pickup and return visibility for every order')}
-          </div>
-        </div>
 
-        <div className="login-quote">
-          {t('Designed for modern cleaning centers · Dire Dawa · ETB')}
-        </div>
-      </section>
-
-      <section className="login-panel">
-        <div className="login-form-wrap">
-          <h2>{t('Welcome back')}</h2>
-          <p>{t('Sign in to your Listro operations workspace.')}</p>
+          <div className="login-card-head">
+            <h1>{t('Sign in')}</h1>
+            <p>{t('Use your work account to continue.')}</p>
+          </div>
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div className="field">
@@ -137,9 +94,11 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
+                placeholder="name@company.com"
                 required
               />
             </div>
+
             <div className="field">
               <label htmlFor="password">{t('Password')}</label>
               <div style={{ position: 'relative' }}>
@@ -150,6 +109,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   style={{ paddingRight: 44 }}
+                  placeholder="••••••••"
                   required
                 />
                 <button
@@ -163,42 +123,15 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
-            <button className="btn btn-primary" type="submit" disabled={loading}>
+
+            {error ? <div className="error-text">{error}</div> : null}
+
+            <button className="btn btn-primary login-submit" type="submit" disabled={loading}>
               {loading ? <LoaderCircle size={17} className="spin" /> : null}
-              {loading ? t('Signing in…') : t('Sign in')}
+              {loading ? t('Signing in...') : t('Sign in')}
               {!loading ? <ArrowRight size={17} /> : null}
             </button>
-            {error ? <div className="error-text">{error}</div> : null}
           </form>
-
-          {showDemo ? (
-            <>
-              <div className="demo-heading">{t('Quick demo access')}</div>
-              <div className="demo-grid">
-                {demoAccounts.map((account) => (
-                  <button
-                    key={account.email}
-                    type="button"
-                    className="demo-button"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword(account.password);
-                      setError('');
-                    }}
-                  >
-                    <strong>{t(account.role)}</strong>
-                    <span>{account.email}</span>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
-          <p style={{ marginTop: 20, fontSize: 12, color: '#98a1b2' }}>
-            {t('API docs are available at')}{' '}
-            <Link href={DOCS_URL} style={{ color: '#5b5bd6' }}>
-              {DOCS_URL.replace(/^https?:\/\//, '')}
-            </Link>
-          </p>
         </div>
       </section>
     </main>

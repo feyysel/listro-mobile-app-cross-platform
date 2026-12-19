@@ -1602,94 +1602,168 @@ tbody tr:last-child td {
   z-index: 80;
 }
 
-.login-side {
-  background:
-    radial-gradient(circle at 20% 15%, rgba(139, 92, 246, 0.45), transparent 38%),
-    radial-gradient(circle at 85% 85%, rgba(14, 165, 164, 0.3), transparent 40%),
-    linear-gradient(145deg, #0b1220, #111a33);
-  color: #fff;
-  padding: 58px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+
+.login-page {
+  min-height: 100vh;
   position: relative;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 20%, rgba(99, 102, 241, 0.35), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 70%, rgba(14, 165, 164, 0.22), transparent 55%),
+    linear-gradient(160deg, #0b1220 0%, #111a33 45%, #0f1a2e 100%);
 }
 
-.login-side::after {
-  content: '';
+.login-bg {
   position: absolute;
-  width: 560px;
-  height: 560px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
-  right: -220px;
-  bottom: -220px;
+  inset: 0;
+  pointer-events: none;
 }
 
-.login-hero h1 {
-  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
-  font-size: clamp(38px, 4.2vw, 62px);
-  line-height: 1.05;
-  letter-spacing: -2px;
-  margin: 22px 0 18px;
-  max-width: 620px;
+.login-orb {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(2px);
+  opacity: 0.9;
+  animation: loginFloat 14s ease-in-out infinite;
 }
 
-.login-hero p {
-  color: #adbcd2;
-  font-size: 16px;
-  line-height: 1.7;
-  max-width: 520px;
+.login-orb-a {
+  width: 420px;
+  height: 420px;
+  left: -100px;
+  top: -80px;
+  background: radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.55), rgba(99, 102, 241, 0.08) 70%);
+  animation-duration: 16s;
 }
 
-.login-feature {
+.login-orb-b {
+  width: 340px;
+  height: 340px;
+  right: -60px;
+  bottom: 8%;
+  background: radial-gradient(circle at 30% 30%, rgba(20, 184, 166, 0.45), rgba(20, 184, 166, 0.06) 70%);
+  animation-duration: 18s;
+  animation-delay: -4s;
+}
+
+.login-orb-c {
+  width: 220px;
+  height: 220px;
+  right: 18%;
+  top: 12%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 70%);
+  animation-duration: 12s;
+  animation-delay: -7s;
+}
+
+.login-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 30%, transparent 100%);
+}
+
+@keyframes loginFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(18px, -22px, 0) scale(1.02); }
+  50% { transform: translate3d(-10px, 16px, 0) scale(0.98); }
+  75% { transform: translate3d(22px, 10px, 0) scale(1.01); }
+}
+
+.login-center {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.login-card {
+  width: min(440px, 100%);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px;
+  padding: 36px 32px 30px;
+  box-shadow: 0 24px 80px rgba(2, 8, 23, 0.35), 0 2px 8px rgba(2, 8, 23, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme="dark"] .login-card {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(148, 163, 184, 0.14);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.login-brand {
   display: flex;
-  gap: 14px;
+  flex-direction: column;
   align-items: center;
-  margin-top: 22px;
-  color: #dbe5f4;
-  font-size: 14px;
+  text-align: center;
+  margin-bottom: 28px;
 }
 
-.login-feature span {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
+.login-brand-mark {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #f8fafc, #eef2ff);
+  border: 1px solid rgba(99, 102, 241, 0.12);
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.09);
-  color: #c7b8ff;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.12);
 }
 
-.login-quote {
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: 24px;
-  color: #8fa0b8;
+[data-theme="dark"] .login-brand-mark {
+  background: linear-gradient(180deg, #1e293b, #0f172a);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.login-brand-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+
+.login-brand-sub {
+  margin: 4px 0 0;
   font-size: 13px;
-}
-
-.login-panel {
-  display: grid;
-  place-items: center;
-  padding: 40px;
-}
-
-.login-form-wrap {
-  width: min(420px, 100%);
-}
-
-.login-form-wrap h2 {
-  font-family: 'Manrope', 'Noto Sans Ethiopic', sans-serif;
-  font-size: 30px;
-  letter-spacing: -1px;
-  margin: 0 0 8px;
-}
-
-.login-form-wrap > p {
   color: var(--muted);
-  margin: 0 0 28px;
-  font-size: 14px;
+}
+
+.login-card-head {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.login-card-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.3px;
+}
+
+.login-card-head p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.login-form .btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px;
+}
+
+.login-submit {
+  justify-content: center;
 }
 
 .field {
@@ -1723,49 +1797,10 @@ tbody tr:last-child td {
   box-shadow: 0 0 0 4px rgba(91, 91, 214, 0.08);
 }
 
-.login-form .btn {
-  width: 100%;
-  margin-top: 8px;
-  padding: 13px;
-}
-
-.demo-heading {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: #98a1b2;
-  font-weight: 800;
-  margin: 26px 0 10px;
-}
-
-.demo-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.demo-button {
-  border: 1px solid var(--line);
-  background: #fafbfe;
-  border-radius: 11px;
-  padding: 10px;
-  text-align: left;
-  font-size: 12px;
-}
-
-.demo-button:hover {
-  border-color: rgba(91, 91, 214, 0.4);
-  color: var(--brand);
-}
-
-.demo-button strong {
-  display: block;
-  font-size: 12px;
-}
-
-.demo-button span {
-  color: var(--muted);
-  font-size: 10px;
+[data-theme="dark"] .field input,
+[data-theme="dark"] .field select,
+[data-theme="dark"] .field textarea {
+  background: rgba(15, 23, 42, 0.7);
 }
 
 .error-text {
