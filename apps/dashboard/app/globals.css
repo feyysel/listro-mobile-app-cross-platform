@@ -1690,6 +1690,7 @@ tbody tr:last-child td {
   padding: 36px 32px 30px;
   box-shadow: 0 24px 80px rgba(2, 8, 23, 0.35), 0 2px 8px rgba(2, 8, 23, 0.08);
   backdrop-filter: blur(12px);
+  text-align: center;
 }
 
 [data-theme="dark"] .login-card {
@@ -1803,10 +1804,19 @@ tbody tr:last-child td {
   background: rgba(15, 23, 42, 0.7);
 }
 
-.error-text {
+.login-card .field label {
+  text-align: center;
+}
+
+.login-card .field input {
+  text-align: center;
+}
+
+.login-card .error-text {
   color: var(--rose);
   font-size: 12px;
   margin-top: 10px;
+  text-align: center;
 }
 
 .mini-bars {
