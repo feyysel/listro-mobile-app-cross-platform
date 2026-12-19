@@ -1808,10 +1808,6 @@ tbody tr:last-child td {
   text-align: center;
 }
 
-.login-card .field input {
-  text-align: center;
-}
-
 .login-card .error-text {
   color: var(--rose);
   font-size: 12px;
