@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { ArrowRight, Eye, EyeOff, LoaderCircle, Moon, Sun } from 'lucide-react';
 import Image from 'next/image';
