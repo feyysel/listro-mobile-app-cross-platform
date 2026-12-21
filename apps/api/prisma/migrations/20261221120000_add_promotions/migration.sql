@@ -1,4 +1,4 @@
-﻿-- CreateEnum
+-- CreateEnum
 CREATE TYPE "PromotionMediaType" AS ENUM ('IMAGE', 'VIDEO');
 
 -- CreateTable
