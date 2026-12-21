@@ -320,6 +320,9 @@ export class OrdersService {
       ...(user.role === UserRole.OPERATOR
         ? { washingTasks: { some: { operatorId: user.employeeId! } } }
         : {}),
+      ...(user.role === UserRole.DELIVERY
+        ? { deliveries: { some: { employeeId: user.employeeId! } } }
+        : {}),
     };
     const where = {
       ...scopeWhere,
@@ -461,6 +464,13 @@ export class OrdersService {
         !order.items.some(
           (item) => item.washingTask?.operatorId === user.employeeId,
         ))
+    ) {
+      throw new ForbiddenException('You are not assigned to this order');
+    }
+    if (
+      user.role === UserRole.DELIVERY &&
+      (!user.employeeId ||
+        !order.deliveries.some((delivery) => delivery.employeeId === user.employeeId))
     ) {
       throw new ForbiddenException('You are not assigned to this order');
     }

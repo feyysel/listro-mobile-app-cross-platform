@@ -289,4 +289,5 @@ export const commonTranslations: Record<string, string> = {
   'Unable to sign in. Please try again.': 'መግባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
   'Picked up by': 'በማን የወሰደው',
   'Returned by': 'በማን የመለሰው',
+  'History of work assigned to you': 'ለእርስዎ የተመደቡ ስራዎች ታሪክ',
 };

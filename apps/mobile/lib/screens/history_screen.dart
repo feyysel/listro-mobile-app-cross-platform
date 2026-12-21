@@ -292,6 +292,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final isDelivery = _isDelivery;
+    final role = ApiClient.instance.user?.role ?? AppRole.customer;
+    final canViewDetail = role == AppRole.admin || role == AppRole.manager || role == AppRole.customer;
     return Scaffold(
       appBar: AppBar(
         title: Text(isDelivery ? AppStrings.of(context).t('Task history', 'የስራ ታሪክ') : AppStrings.of(context).t('Order history', 'የትዕዛዝ ታሪክ')),
@@ -467,13 +469,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     ),
                                   ],
                                 ),
-                                onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => OrderDetailScreen(orderId: entry.orderId),
-                                    ),
-                                  );
-                                },
+                                onTap: canViewDetail
+                                    ? () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => OrderDetailScreen(orderId: entry.orderId),
+                                          ),
+                                        );
+                                      }
+                                    : null,
                               ),
                             ),
                           ),
@@ -524,13 +528,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                     }),
                                   ],
                                 ),
-                                onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => OrderDetailScreen(orderId: order.id),
-                                    ),
-                                  );
-                                },
+                                onTap: canViewDetail
+                                    ? () {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => OrderDetailScreen(orderId: order.id),
+                                          ),
+                                        );
+                                      }
+                                    : null,
                               ),
                             ),
                           ),

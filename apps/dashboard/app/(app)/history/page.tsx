@@ -4,16 +4,18 @@ import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { OrderDrawer } from '@/components/OrderDrawer';
 import { Card, dateTime, Empty, humanStatus, money, SkeletonRows, StatusBadge, Toast } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, getStoredUser } from '@/lib/api';
 import { useBranchRefresh } from '@/lib/branch';
 import { useI18n } from '@/lib/i18n';
 import { useLiveRefresh } from '@/lib/realtime';
-import type { OrderSummary, Page as PageType } from '@/lib/types';
+import type { OrderSummary, Page as PageType, SessionUser } from '@/lib/types';
 
 const STATUS_OPTIONS = ['DELIVERED', 'CANCELLED', 'REJECTED', 'ALL'] as const;
 
 export default function HistoryPage() {
   const { t } = useI18n();
+  const [role] = useState(() => getStoredUser<SessionUser>()?.role);
+  const canViewDetail = role === 'ADMIN' || role === 'MANAGER';
   const [data, setData] = useState<PageType<OrderSummary> | null>(null);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]>('DELIVERED');
@@ -134,7 +136,7 @@ export default function HistoryPage() {
         ) : null}
       </div>
 
-      <Card title={t('Order history')} subtitle={t('Click a row to view the full order and payment history')} bodyClassName="table-wrap">
+      <Card title={t('Order history')} subtitle={canViewDetail ? t('Click a row to view the full order and payment history') : t('History of work assigned to you')} bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>
@@ -172,7 +174,7 @@ export default function HistoryPage() {
                 {data.items.map((order) => {
                   const completed = (order.payments ?? []).filter((payment) => payment.status === 'COMPLETED');
                   return (
-                    <tr key={order.id} onClick={() => setDrawerId(order.id)} style={{ cursor: 'pointer' }}>
+                    <tr key={order.id} onClick={() => { if (canViewDetail) setDrawerId(order.id); }} style={{ cursor: canViewDetail ? 'pointer' : 'default' }}>
                       <td className="cell-strong">{order.bookingCode}</td>
                       <td>
                         <div className="cell-strong">{order.customer.user.firstName} {order.customer.user.lastName ?? ''}</div>
@@ -213,12 +215,14 @@ export default function HistoryPage() {
         )}
       </Card>
 
-      <OrderDrawer
-        orderId={drawerId}
-        onClose={() => setDrawerId(null)}
-        onChanged={() => void refresh()}
-        notify={notify}
-      />
+      {canViewDetail ? (
+        <OrderDrawer
+          orderId={drawerId}
+          onClose={() => setDrawerId(null)}
+          onChanged={() => void refresh()}
+          notify={notify}
+        />
+      ) : null}
       {toast ? <Toast {...toast} /> : null}
     </>
   );
