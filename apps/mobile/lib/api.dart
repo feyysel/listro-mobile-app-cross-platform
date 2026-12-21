@@ -436,6 +436,11 @@ class ApiClient {
     return const <dynamic>[];
   }
 
+  Future<List<PromotionModel>> promotions() async {
+    final data = await _request('GET', '/promotions/active', authenticated: false) as List<dynamic>;
+    return data.map((json) => PromotionModel.fromJson(json as Map<String, dynamic>)).toList();
+  }
+
   Future<List<ServiceModel>> services({String? branchId, int page = 1, int limit = 10}) async {
     final query = <String, String>{'page': '$page', 'limit': '$limit'};
     if (branchId != null && branchId.isNotEmpty) query['branchId'] = branchId;

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../api.dart';
 import '../localization.dart';
@@ -27,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ServiceModel> _services = [];
   List<AddressModel> _addresses = [];
   List<OrderModel> _orders = [];
+  List<PromotionModel> _promotions = [];
   Map<String, int> _summary = const {};
   BranchModel? _branch;
   bool _branchesLoaded = false;
@@ -72,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         ApiClient.instance.orders(liveOnly: true, limit: 3),
         ApiClient.instance.ordersSummary(),
+        ApiClient.instance.promotions().catchError((_) => <PromotionModel>[]),
       ]);
       if (!mounted) return;
       setState(() {
@@ -79,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _services = services;
         _orders = results[1] as List<OrderModel>;
         _summary = results[2] as Map<String, int>;
+        _promotions = results[3] as List<PromotionModel>;
         _servicesPage = branch == null ? 0 : 1;
         _servicesHasMore = branch != null && services.length >= _pageSize;
         _error = null;
@@ -340,195 +345,356 @@ class _HomeScreenState extends State<HomeScreen> {
         .toList();
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () => refreshWithFeedback(context, _load),
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              expandedHeight: 210,
-              floating: false,
-              pinned: false,
-              actions: const [
-                Padding(
-                  padding: EdgeInsets.only(right: 14),
-                  child: ConnectionIndicator(onDark: true),
-                ),
-              ],
-              flexibleSpace: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.navy, Color(0xFF202B4A)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -40,
-                    top: -50,
-                    child: Container(
-                      width: 220,
-                      height: 220,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.secondary.withValues(alpha: 0.22),
-                      ),
-                    ),
-                  ),
-                  SafeArea(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        if (constraints.maxHeight < 90) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(22, 18, 22, 26),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 22,
-                                    backgroundColor: Colors.white.withValues(alpha: 0.14),
-                                    child: Text(
-                                      '${user?.firstName[0] ?? 'L'}${user?.lastName[0] ?? ''}',
-                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${greeting()}, ${user?.firstName ?? 'there'}',
-                                          style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 13),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        const Text(
-                                          'Your shoe care overview.',
-                                          style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
+      appBar: AppBar(
+        titleSpacing: 18,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('there', '???? ??? ??')}',
+              style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500),
             ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
-                child: FutureBuilder<void>(
-                  future: _loading,
-                  builder: (context, snapshot) {
-                    final loading = snapshot.connectionState == ConnectionState.waiting &&
-                        _services.isEmpty &&
-                        _orders.isEmpty;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_error != null)
-                          InlineError(
-                            message: _error!,
-                            onRetry: () => setState(() => _loading = _load()),
-                          ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _OverviewStat(
-                                label: AppStrings.of(context).t('Active', 'ንቁ'),
-                                value: '$activeOrders',
-                                icon: Icons.local_mall_rounded,
-                                color: AppColors.primary,
-                                loading: loading,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _OverviewStat(
-                                label: AppStrings.of(context).t('On the way', 'በመንገድ ላይ'),
-                                value: '$readyCount',
-                                icon: Icons.local_shipping_rounded,
-                                color: AppColors.teal,
-                                loading: loading,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _OverviewStat(
-                                label: AppStrings.of(context).t('Delivered', 'ደርሷል'),
-                                value: '$deliveredCount',
-                                icon: Icons.check_circle_rounded,
-                                color: AppColors.green,
-                                loading: loading,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        LiveOrderCard(
-                          title: AppRole.liveTitle(role),
-                          subtitle: AppRole.liveSubtitle(role),
-                          items: liveOrders,
-                          loading: loading,
-                          onSeeAll: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                          ),
-                          onTap: (orderId) => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => OrderDetailScreen(orderId: orderId),
-                            ),
-                          ),
-                        ),
-                        _QuickActions(
-                          onBook: _chooseService,
-                          onTrack: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const OrdersScreen()),
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        if (loading) ...[
-                          SectionHeader(title: AppStrings.of(context).t('Cleaning services', 'የጽዳት አገልግሎቶች')),
-                          const SizedBox(height: 10),
-                          const _HomeServiceSkeleton(),
-                          const _HomeServiceSkeleton(),
-                        ] else ...[
-                          const SectionHeader(title: 'Cleaning services'),
-                          const SizedBox(height: 10),
-                          for (final service in _services)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _ServiceCard(
-                                service: service,
-                                onTap: () => _openBooking(service),
-                              ),
-                            ),
-                          if (_servicesHasMore)
-                            LoadMoreButton(
-                              loading: _loadingMoreServices,
-                              onPressed: _loadMoreServices,
-                              label: 'Load more services',
-                            ),
-                        ],
-                      ],
-                    );
-                  },
-                ),
-              ),
+            const SizedBox(height: 2),
+            Text(
+              AppStrings.of(context).t('Home', '???'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ],
         ),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 14),
+            child: ConnectionIndicator(),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => refreshWithFeedback(context, _load),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 28),
+          children: [
+            if (_promotions.isNotEmpty) ...[
+              _PromoCarousel(promotions: _promotions),
+              const SizedBox(height: 18),
+            ],
+            FutureBuilder<void>(
+              future: _loading,
+              builder: (context, snapshot) {
+                final loading = snapshot.connectionState == ConnectionState.waiting &&
+                    _services.isEmpty &&
+                    _orders.isEmpty;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error != null)
+                      InlineError(
+                        message: _error!,
+                        onRetry: () => setState(() => _loading = _load()),
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _OverviewStat(
+                            label: AppStrings.of(context).t('Active', '??'),
+                            value: '$activeOrders',
+                            icon: Icons.local_mall_rounded,
+                            color: AppColors.primary,
+                            loading: loading,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _OverviewStat(
+                            label: AppStrings.of(context).t('On the way', '????? ??'),
+                            value: '$readyCount',
+                            icon: Icons.local_shipping_rounded,
+                            color: AppColors.teal,
+                            loading: loading,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _OverviewStat(
+                            label: AppStrings.of(context).t('Delivered', '????'),
+                            value: '$deliveredCount',
+                            icon: Icons.check_circle_rounded,
+                            color: AppColors.green,
+                            loading: loading,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    LiveOrderCard(
+                      title: AppRole.liveTitle(role),
+                      subtitle: AppRole.liveSubtitle(role),
+                      items: liveOrders,
+                      loading: loading,
+                      onSeeAll: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                      ),
+                      onTap: (orderId) => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => OrderDetailScreen(orderId: orderId),
+                        ),
+                      ),
+                    ),
+                    _QuickActions(
+                      onBook: _chooseService,
+                      onTrack: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    if (loading) ...[
+                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', '???? ???????')),
+                      const SizedBox(height: 10),
+                      const _HomeServiceSkeleton(),
+                      const _HomeServiceSkeleton(),
+                    ] else ...[
+                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', '???? ???????')),
+                      const SizedBox(height: 10),
+                      for (final service in _services)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _ServiceCard(
+                            service: service,
+                            onTap: () => _openBooking(service),
+                          ),
+                        ),
+                      if (_servicesHasMore)
+                        LoadMoreButton(
+                          loading: _loadingMoreServices,
+                          onPressed: _loadMoreServices,
+                          label: AppStrings.of(context).t('Load more services', '???? ??????? ???'),
+                        ),
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PromoCarousel extends StatefulWidget {
+  final List<PromotionModel> promotions;
+  const _PromoCarousel({required this.promotions});
+
+  @override
+  State<_PromoCarousel> createState() => _PromoCarouselState();
+}
+
+class _PromoCarouselState extends State<_PromoCarousel> {
+  final _controller = PageController(viewportFraction: 0.93);
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAuto();
+  }
+
+  void _startAuto() {
+    _timer?.cancel();
+    if (widget.promotions.length < 2) return;
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || !_controller.hasClients) return;
+      final next = (_index + 1) % widget.promotions.length;
+      _controller.animateToPage(next, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open(PromotionModel promo) async {
+    final raw = promo.linkUrl?.trim();
+    if (raw == null || raw.isEmpty) return;
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(title: s.t('Promotions', '????????')),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 190,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.promotions.length,
+            onPageChanged: (value) {
+              setState(() => _index = value);
+              _startAuto();
+            },
+            itemBuilder: (context, index) {
+              final promo = widget.promotions[index];
+              return Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: GlassCard(
+                  radius: 20,
+                  padding: EdgeInsets.zero,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: promo.linkUrl?.trim().isNotEmpty == true ? () => _open(promo) : null,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (promo.isVideo && promo.mediaUrl.isNotEmpty)
+                            _PromoVideo(url: promo.mediaUrl)
+                          else if (promo.mediaUrl.isNotEmpty)
+                            Image.network(
+                              promo.mediaUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: AppColors.primary.withValues(alpha: 0.08),
+                                child: const Center(child: Icon(Icons.image_not_supported_outlined, color: AppColors.muted)),
+                              ),
+                            )
+                          else
+                            Container(color: AppColors.primary.withValues(alpha: 0.08)),
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [Colors.transparent, Colors.black.withValues(alpha: 0.45)],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (promo.title.isNotEmpty || promo.subtitle.isNotEmpty)
+                            Positioned(
+                              left: 14,
+                              right: 14,
+                              bottom: 14,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (promo.title.isNotEmpty)
+                                    Text(
+                                      promo.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                                    ),
+                                  if (promo.subtitle.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      promo.subtitle,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Color(0xFFE5E7EB), fontSize: 11, height: 1.3),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        if (widget.promotions.length > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(widget.promotions.length, (i) {
+              final active = i == _index;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: active ? AppColors.primary : AppColors.muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              );
+            }),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PromoVideo extends StatefulWidget {
+  final String url;
+  const _PromoVideo({required this.url});
+
+  @override
+  State<_PromoVideo> createState() => _PromoVideoState();
+}
+
+class _PromoVideoState extends State<_PromoVideo> {
+  VideoPlayerController? _controller;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _controller = controller;
+    try {
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.setVolume(0);
+      await controller.play();
+      if (mounted) setState(() => _ready = true);
+    } catch (_) {
+      if (mounted) setState(() => _ready = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (!_ready || controller == null || !controller.value.isInitialized) {
+      return Container(
+        color: const Color(0xFF111827),
+        child: const Center(child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+        width: controller.value.size.width,
+        height: controller.value.size.height,
+        child: VideoPlayer(controller),
       ),
     );
   }

@@ -25,6 +25,7 @@ import { RatingsModule } from './modules/ratings/ratings.module.js';
 import { NotificationsModule } from './modules/notifications/notifications.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
+import { PromotionsModule } from './modules/promotions/promotions.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { PushModule } from './modules/push/push.module.js';
@@ -73,6 +74,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsModule,
     ReportsModule,
     UploadsModule,
+    PromotionsModule,
     HealthModule,
     RealtimeModule,
     PushModule,

@@ -21,8 +21,8 @@ import { UploadsService } from './uploads.service.js';
 
 const signSchema = z.object({
   fileName: z.string().trim().min(1).max(180),
-  contentType: z.string().trim().regex(/^image\/(jpeg|png|webp)$/),
-  sizeBytes: z.number().int().positive().max(10 * 1024 * 1024),
+  contentType: z.string().trim().regex(/^(image\/(jpeg|png|webp)|video\/(mp4|webm|quicktime))$/),
+  sizeBytes: z.number().int().positive().max(30 * 1024 * 1024),
   entityType: z.string().trim().max(80).nullish(),
   entityId: z.string().trim().max(100).nullish(),
 });

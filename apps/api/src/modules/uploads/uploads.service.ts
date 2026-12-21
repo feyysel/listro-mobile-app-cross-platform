@@ -157,6 +157,23 @@ export class UploadsService {
     return { assetId: asset.id, objectKey, uploadUrl: url, expiresIn: 900, mode };
   }
 
+  async signedUrlForAsset(asset: { id: string; bucket: string; objectKey: string; contentType: string }, baseUrl: string) {
+    if (asset.bucket === 'local' || this.mode() === 'local') {
+      return {
+        url: this.localUrl(baseUrl, asset.id, 'read', 3600),
+        expiresIn: 3600,
+        contentType: asset.contentType,
+      };
+    }
+
+    const url = await getSignedUrl(
+      this.client(),
+      new GetObjectCommand({ Bucket: asset.bucket, Key: asset.objectKey }),
+      { expiresIn: 3600 },
+    );
+    return { url, expiresIn: 3600, contentType: asset.contentType };
+  }
+
   async signedUrl(user: AuthenticatedUser, id: string, baseUrl: string) {
     const asset = await this.prisma.fileAsset.findUnique({ where: { id } });
     if (!asset) throw new NotFoundException('File asset not found');
@@ -166,21 +183,7 @@ export class UploadsService {
     ) {
       throw new ForbiddenException('You cannot access this file');
     }
-
-    if (asset.bucket === 'local' || this.mode() === 'local') {
-      return {
-        url: this.localUrl(baseUrl, asset.id, 'read', 300),
-        expiresIn: 300,
-        contentType: asset.contentType,
-      };
-    }
-
-    const url = await getSignedUrl(
-      this.client(),
-      new GetObjectCommand({ Bucket: asset.bucket, Key: asset.objectKey }),
-      { expiresIn: 300 },
-    );
-    return { url, expiresIn: 300, contentType: asset.contentType };
+    return this.signedUrlForAsset(asset, baseUrl);
   }
 
   async writeLocalContent(assetId: string, token: string, body: Buffer, contentType?: string) {

@@ -171,6 +171,37 @@ class BranchModel {
   }
 }
 
+class PromotionModel {
+  final String id;
+  final String title;
+  final String subtitle;
+  final String mediaType;
+  final String mediaUrl;
+  final String? linkUrl;
+
+  PromotionModel({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.mediaType,
+    required this.mediaUrl,
+    this.linkUrl,
+  });
+
+  bool get isVideo => mediaType == 'VIDEO';
+
+  factory PromotionModel.fromJson(Map<String, dynamic> json) {
+    return PromotionModel(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? '',
+      mediaType: json['mediaType'] as String? ?? 'IMAGE',
+      mediaUrl: json['mediaUrl'] as String? ?? '',
+      linkUrl: json['linkUrl'] as String?,
+    );
+  }
+}
+
 class OrderDeliveryPerson {
   final String id;
   final String type;
