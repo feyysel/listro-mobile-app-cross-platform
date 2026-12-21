@@ -482,6 +482,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
             ),
           ),
+          const AppFooter(padding: EdgeInsets.only(top: 8, bottom: 12)),
         ],
       ),
     );

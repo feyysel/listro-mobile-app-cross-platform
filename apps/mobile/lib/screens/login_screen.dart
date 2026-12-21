@@ -397,6 +397,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
+              const AppFooter(padding: EdgeInsets.only(bottom: 24)),
             ],
           ),
         ),

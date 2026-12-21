@@ -1805,6 +1805,32 @@ tbody tr:last-child td {
   text-align: left;
 }
 
+.sidebar-copy {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #7f8da3;
+  line-height: 1.5;
+}
+
+.login-copy {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+  text-align: center;
+}
+
 .login-card .error-text {
   color: var(--rose);
   font-size: 12px;

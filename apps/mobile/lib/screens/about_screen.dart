@@ -174,6 +174,7 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
           ),
+          const AppFooter(padding: EdgeInsets.only(top: 10, bottom: 8)),
         ],
       ),
     );

@@ -65,6 +65,11 @@ export default function PrivacyPolicyPage() {
       <p>
         For privacy questions or requests, contact Listro support through the contact details shown in the app.
       </p>
+
+      <footer style={{ marginTop: 40, paddingTop: 20, borderTop: '1px solid #e5e7eb', fontSize: 12, color: '#64748b', textAlign: 'center' }}>
+        <div>© {new Date().getFullYear()} Listro. All rights reserved.</div>
+        <div style={{ marginTop: 4 }}>Powered by BFORA CREATIVE</div>
+      </footer>
     </main>
   );
 }

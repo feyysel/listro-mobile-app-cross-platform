@@ -283,4 +283,6 @@ export const commonTranslations: Record<string, string> = {
   'Discount': 'ቅናሽ',
   'Tax': 'ታክስ',
   'Delivery fee': 'የማድረስ ክፍያ',
+  'Powered by': 'የተጎላበተው በ',
+  'All rights reserved.': 'መብቱ በህግ የተጠበቀ ነው።',
 };

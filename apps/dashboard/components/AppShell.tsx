@@ -406,6 +406,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   : t('Assigned workspace')}
             </span>
           </div>
+          <div className="sidebar-copy">
+            <span>© {new Date().getFullYear()} Listro</span>
+            <span>{t('Powered by')} BFORA CREATIVE</span>
+          </div>
         </div>
       </aside>
 

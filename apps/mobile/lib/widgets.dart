@@ -961,6 +961,49 @@ class LoadMoreButton extends StatelessWidget {
   }
 }
 
+class AppFooter extends StatelessWidget {
+  final EdgeInsetsGeometry padding;
+  final bool light;
+
+  const AppFooter({
+    super.key,
+    this.padding = const EdgeInsets.symmetric(vertical: 20),
+    this.light = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final base = light ? Colors.white : AppColors.muted;
+    final year = DateTime.now().year;
+    return Padding(
+      padding: padding,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '© $year Listro. ${s.t('All rights reserved.', 'መብቱ በህግ የተጠበቀ ነው።')}',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: base.withValues(alpha: light ? 0.72 : 0.9), height: 1.4),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${s.t('Powered by', 'የተጎላበተው በ')} BFORA CREATIVE',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: base.withValues(alpha: light ? 0.82 : 1),
+              letterSpacing: 0.2,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 String shortDate(DateTime value) {
   return formatAppDate(value);
 }

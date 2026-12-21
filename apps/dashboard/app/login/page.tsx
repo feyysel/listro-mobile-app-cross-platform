@@ -132,6 +132,11 @@ export default function LoginPage() {
               {!loading ? <ArrowRight size={17} /> : null}
             </button>
           </form>
+
+          <div className="login-copy">
+            <span>© {new Date().getFullYear()} Listro</span>
+            <span>{t('Powered by')} BFORA CREATIVE</span>
+          </div>
         </div>
       </section>
     </main>
