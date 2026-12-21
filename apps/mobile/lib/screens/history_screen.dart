@@ -508,6 +508,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                       '${shortDate(order.completedAt ?? order.placedAt)}',
                                       style: const TextStyle(color: AppColors.muted, fontSize: 11),
                                     ),
+                                    Builder(builder: (context) {
+                                      final s = AppStrings.of(context);
+                                      final pickup = order.deliveries.where((d) => d.isPickup).firstOrNull;
+                                      final ret = order.deliveries.where((d) => d.isReturn).firstOrNull;
+                                      final pickupName = (pickup?.employeeName.isNotEmpty ?? false) ? pickup!.employeeName : s.t('Not assigned', '??????');
+                                      final returnName = (ret?.employeeName.isNotEmpty ?? false) ? ret!.employeeName : s.t('Not assigned', '??????');
+                                      return Padding(
+                                        padding: const EdgeInsets.only(top: 4),
+                                        child: Text(
+                                          '${s.t('Picked up by', '?? ??? ?????')}: $pickupName ? ${s.t('Returned by', '????? ?????')}: $returnName',
+                                          style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                                        ),
+                                      );
+                                    }),
                                   ],
                                 ),
                                 onTap: () {

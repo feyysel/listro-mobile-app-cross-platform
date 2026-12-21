@@ -285,4 +285,8 @@ export const commonTranslations: Record<string, string> = {
   'Delivery fee': 'የማድረስ ክፍያ',
   'Powered by': 'የተጎላበተው በ',
   'All rights reserved.': 'መብቱ በህግ የተጠበቀ ነው።',
+  'This account does not have access to the dashboard.': 'ይህ መለያ የዳሽቦርድ መዳረሻ የለውም።',
+  'Unable to sign in. Please try again.': 'መግባት አልተቻለም። እባክዎ እንደገና ይሞክሩ።',
+  'Picked up by': 'በማን የወሰደው',
+  'Returned by': 'በማን የመለሰው',
 };

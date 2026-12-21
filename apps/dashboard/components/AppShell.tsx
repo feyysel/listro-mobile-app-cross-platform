@@ -105,11 +105,37 @@ function visible(items: NavItem[], role?: Role) {
   return items.filter((item) => !item.roles || (role && item.roles.includes(role)));
 }
 
+const ROLE_HOME: Record<string, string> = {
+  ADMIN: '/dashboard',
+  MANAGER: '/dashboard',
+  OPERATOR: '/washing',
+  DELIVERY: '/deliveries',
+};
+
+export function homeForRole(role?: string): string {
+  if (!role) return '/dashboard';
+  return ROLE_HOME[role] ?? '/dashboard';
+}
+
+function canAccessPath(role: Role | undefined, pathname: string): boolean {
+  if (!role) return false;
+  if (role === 'ADMIN') return true;
+  if (role === 'CUSTOMER') return false;
+  const allowed: Record<string, string[]> = {
+    MANAGER: ['/dashboard', '/orders', '/history', '/washing', '/deliveries', '/payments', '/team', '/reports', '/settings'],
+    OPERATOR: ['/dashboard', '/orders', '/history', '/washing', '/settings'],
+    DELIVERY: ['/dashboard', '/orders', '/history', '/deliveries', '/settings'],
+  };
+  const paths = allowed[role] ?? [];
+  return paths.some((p) => pathname === p || pathname.startsWith(p + '/'));
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { lang, t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -185,26 +211,61 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
     const syncSession = () => {
-      if (!getToken()) {
+      const token = getToken();
+      if (!token) {
+        setUser(null);
+        setAuthReady(false);
         router.replace('/login');
         return;
       }
-      setUser(getStoredUser<SessionUser>());
+      const stored = getStoredUser<SessionUser>();
+      setUser(stored);
+      if (stored?.role) setAuthReady(true);
     };
 
     syncSession();
     window.addEventListener(SESSION_EVENT, syncSession);
-    if (getToken()) {
-      void restoreSession().then((valid) => {
-        if (active && !valid) router.replace('/login');
-      });
-    }
+    void restoreSession().then((valid) => {
+      if (!active) return;
+      if (!getToken()) {
+        setUser(null);
+        setAuthReady(false);
+        router.replace('/login');
+        return;
+      }
+      const stored = getStoredUser<SessionUser>();
+      setUser(stored);
+      if (!valid || !stored?.role) {
+        setAuthReady(false);
+        router.replace('/login');
+        return;
+      }
+      setAuthReady(true);
+    });
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) syncSession();
+    };
+    window.addEventListener('pageshow', onPageShow);
 
     return () => {
       active = false;
       window.removeEventListener(SESSION_EVENT, syncSession);
+      window.removeEventListener('pageshow', onPageShow);
     };
   }, [router]);
+
+  useEffect(() => {
+    if (!authReady || !user?.role) return;
+    if (user.role === 'CUSTOMER') {
+      void logout();
+      router.replace('/login');
+      return;
+    }
+    if (!canAccessPath(user.role, pathname)) {
+      router.replace(homeForRole(user.role));
+    }
+  }, [authReady, user?.role, pathname, router]);
 
   useEffect(() => {
     if (user?.role !== 'ADMIN') {
@@ -346,11 +407,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   function signOut() {
     if (!window.confirm(t('Sign out of this account?'))) return;
-    void detachPushFromAccount()
-      .catch(() => undefined)
-      .finally(() => {
-        void logout().then(() => router.replace('/login'));
-      });
+    const token = getToken();
+    void detachPushFromAccount(token).catch(() => undefined);
+    void logout();
+    router.replace('/login');
   }
 
   function renderNav(items: NavItem[]) {
@@ -369,6 +429,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
       );
     });
+  }
+
+  const roleAllowed = !!user?.role && user.role !== 'CUSTOMER' && canAccessPath(user.role, pathname);
+  if (!authReady || !user || !roleAllowed) {
+    return (
+      <div className="shell" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
+        <div className="loader" />
+      </div>
+    );
   }
 
   return (

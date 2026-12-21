@@ -171,23 +171,20 @@ export async function logout(): Promise<void> {
   const token = getToken();
   const refreshToken = getRefreshToken();
   clearSelectedBranch();
-  if (token && refreshToken) {
-    try {
-      await fetch(`${API_BASE}/auth/logout`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ refreshToken }),
-        cache: 'no-store',
-      });
-    } catch {
-      reportApiFailure();
-    }
-  }
   clearSession();
+  if (token && refreshToken) {
+    void fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ refreshToken }),
+      keepalive: true,
+      cache: 'no-store',
+    }).catch(() => undefined);
+  }
 }
 
 async function readPayload(response: Response): Promise<unknown> {

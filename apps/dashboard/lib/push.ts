@@ -1,6 +1,6 @@
 'use client';
 
-import { api, getToken, post } from './api';
+import { API_BASE, api, getToken, post } from './api';
 import { tCurrent } from './i18n/core';
 
 export type PushPermission = 'unsupported' | 'default' | 'granted' | 'denied';
@@ -90,13 +90,24 @@ export async function sendTestPush(): Promise<TestPushResult> {
  * Stops sending to this browser while the user is signed out. The browser
  * subscription is kept so the next sign-in can re-attach it without prompting.
  */
-export async function detachPushFromAccount(): Promise<void> {
-  if (!pushSupported() || !getToken()) return;
+export async function detachPushFromAccount(accessToken?: string | null): Promise<void> {
+  const token = accessToken ?? getToken();
+  if (!pushSupported() || !token) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
     const subscription = await registration?.pushManager.getSubscription();
     if (!subscription) return;
-    await post('/push/unsubscribe', { token: subscription.endpoint });
+    await fetch(`${API_BASE}/push/unsubscribe`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ token: subscription.endpoint }),
+      keepalive: true,
+      cache: 'no-store',
+    });
   } catch {
     // Signing out should never be blocked by push cleanup.
   }

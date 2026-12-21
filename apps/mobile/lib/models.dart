@@ -171,6 +171,35 @@ class BranchModel {
   }
 }
 
+class OrderDeliveryPerson {
+  final String id;
+  final String type;
+  final String status;
+  final String employeeName;
+
+  const OrderDeliveryPerson({
+    required this.id,
+    required this.type,
+    required this.status,
+    required this.employeeName,
+  });
+
+  bool get isPickup => type == 'PICKUP';
+  bool get isReturn => type == 'RETURN';
+
+  factory OrderDeliveryPerson.fromJson(Map<String, dynamic> json) {
+    final employee = json['employee'] as Map<String, dynamic>? ?? {};
+    final user = employee['user'] as Map<String, dynamic>? ?? {};
+    final name = '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim();
+    return OrderDeliveryPerson(
+      id: json['id'] as String? ?? '',
+      type: json['type'] as String? ?? 'PICKUP',
+      status: json['status'] as String? ?? 'PENDING',
+      employeeName: name,
+    );
+  }
+}
+
 class OrderModel {
   final String id;
   final String bookingCode;
@@ -186,6 +215,7 @@ class OrderModel {
   final List<OrderItemModel> items;
   final List<StatusEvent> statusHistory;
   final List<PaymentModel> payments;
+  final List<OrderDeliveryPerson> deliveries;
 
   OrderModel({
     required this.id,
@@ -202,6 +232,7 @@ class OrderModel {
     this.items = const [],
     this.statusHistory = const [],
     this.payments = const [],
+    this.deliveries = const [],
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json, {bool detailed = false}) {
@@ -212,6 +243,7 @@ class OrderModel {
     final rawItems = json['items'] as List<dynamic>? ?? [];
     final rawHistory = json['statusHistory'] as List<dynamic>? ?? [];
     final rawPayments = json['payments'] as List<dynamic>? ?? [];
+    final rawDeliveries = json['deliveries'] as List<dynamic>? ?? [];
 
     return OrderModel(
       id: json['id'] as String? ?? '',
@@ -237,6 +269,9 @@ class OrderModel {
           : const [],
       payments: rawPayments
           .map((payment) => PaymentModel.fromJson(payment as Map<String, dynamic>))
+          .toList(),
+      deliveries: rawDeliveries
+          .map((delivery) => OrderDeliveryPerson.fromJson(delivery as Map<String, dynamic>))
           .toList(),
     );
   }

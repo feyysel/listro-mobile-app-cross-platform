@@ -357,6 +357,15 @@ export class OrdersService {
           },
           branch: { select: { id: true, name: true, code: true } },
           _count: { select: { items: true } },
+          deliveries: {
+            select: {
+              id: true,
+              type: true,
+              status: true,
+              employee: { select: { user: { select: { firstName: true, lastName: true } } } },
+            },
+            orderBy: { createdAt: 'asc' as const },
+          },
           ...(options.includePayments
             ? {
                 payments: {

@@ -623,6 +623,34 @@ export function OrderDrawer({
               ) : null}
 
               <div className="drawer-section">
+                <h4>{t('Deliveries')}</h4>
+                <div className="list-plain">
+                  <div className="list-row">
+                    <div>
+                      <div className="cell-strong">{t('Picked up by')}</div>
+                      <div className="cell-muted">
+                        {pickupDelivery?.employee
+                          ? `${pickupDelivery.employee.user.firstName} ${pickupDelivery.employee.user.lastName ?? ''}`.trim()
+                          : t('Not assigned')}
+                      </div>
+                    </div>
+                    {pickupDelivery ? <StatusBadge status={pickupDelivery.status} /> : <span className="cell-muted">-</span>}
+                  </div>
+                  <div className="list-row">
+                    <div>
+                      <div className="cell-strong">{t('Returned by')}</div>
+                      <div className="cell-muted">
+                        {returnDelivery?.employee
+                          ? `${returnDelivery.employee.user.firstName} ${returnDelivery.employee.user.lastName ?? ''}`.trim()
+                          : t('Not assigned')}
+                      </div>
+                    </div>
+                    {returnDelivery ? <StatusBadge status={returnDelivery.status} /> : <span className="cell-muted">-</span>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="drawer-section">
                 <h4>{t('Workflow history')}</h4>
                 <div className="timeline">
                   {order.statusHistory.map((entry) => (

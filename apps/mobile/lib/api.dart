@@ -191,20 +191,24 @@ class ApiClient {
   Future<void> logout() async {
     final token = _token;
     final refreshToken = _refreshToken;
-    if (token != null && token.isNotEmpty && refreshToken != null) {
-      try {
-        await http.post(
-          _uri('/auth/logout'),
-          headers: <String, String>{
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-          body: jsonEncode(<String, String>{'refreshToken': refreshToken}),
-        ).timeout(const Duration(seconds: 8));
-      } catch (_) {}
-    }
     await _clearSession();
+    if (token != null && token.isNotEmpty && refreshToken != null) {
+      () async {
+        try {
+          await http
+              .post(
+                _uri('/auth/logout'),
+                headers: <String, String>{
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer $token',
+                },
+                body: jsonEncode(<String, String>{'refreshToken': refreshToken}),
+              )
+              .timeout(const Duration(seconds: 8));
+        } catch (_) {}
+      }();
+    }
   }
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');

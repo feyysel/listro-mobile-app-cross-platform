@@ -43,6 +43,12 @@ export interface OrderSummary {
   };
   branch: { name: string; code: string } | null;
   _count: { items: number };
+  deliveries?: Array<{
+    id: string;
+    type: string;
+    status: string;
+    employee?: { user: { firstName: string; lastName: string | null } } | null;
+  }>;
   payments?: Array<{
     id: string;
     kind?: string;

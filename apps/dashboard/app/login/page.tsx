@@ -5,15 +5,28 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ConnectionIndicator } from '@/components/ConnectionIndicator';
-import { api, ApiError, getToken, setSession } from '@/lib/api';
+import { api, ApiError, clearSession, getStoredUser, getToken, restoreSession, setSession } from '@/lib/api';
 import { clearSelectedBranch } from '@/lib/branch';
 import { useI18n } from '@/lib/i18n';
 import { readThemePreference, themeIsDark, toggleTheme } from '@/lib/theme';
+import type { SessionUser } from '@/lib/types';
 
 interface LoginResponse {
   accessToken: string;
   refreshToken: string;
   user: Record<string, unknown>;
+}
+
+const ROLE_HOME: Record<string, string> = {
+  ADMIN: '/dashboard',
+  MANAGER: '/dashboard',
+  OPERATOR: '/washing',
+  DELIVERY: '/deliveries',
+};
+
+function homeForRole(role?: string) {
+  if (!role) return '/dashboard';
+  return ROLE_HOME[role] ?? '/dashboard';
 }
 
 export default function LoginPage() {
@@ -28,7 +41,28 @@ export default function LoginPage() {
 
   useEffect(() => {
     setDark(themeIsDark(readThemePreference()));
-    if (getToken()) router.replace('/dashboard');
+    const token = getToken();
+    if (!token) return;
+    const stored = getStoredUser<SessionUser>();
+    if (stored?.role && ROLE_HOME[stored.role]) {
+      router.replace(homeForRole(stored.role));
+      return;
+    }
+    if (stored?.role === 'CUSTOMER') {
+      clearSession();
+      clearSelectedBranch();
+      return;
+    }
+    void restoreSession().then((ok) => {
+      if (!ok || !getToken()) return;
+      const user = getStoredUser<SessionUser>();
+      if (user?.role && ROLE_HOME[user.role]) {
+        router.replace(homeForRole(user.role));
+      } else {
+        clearSession();
+        clearSelectedBranch();
+      }
+    });
   }, [router]);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -42,7 +76,20 @@ export default function LoginPage() {
       });
       clearSelectedBranch();
       setSession(result.accessToken, result.user, result.refreshToken);
-      router.replace('/dashboard');
+      const ok = await restoreSession();
+      const user = getStoredUser<SessionUser>();
+      const role = user?.role;
+      if (!ok || !role || role === 'CUSTOMER') {
+        clearSession();
+        clearSelectedBranch();
+        setError(
+          role === 'CUSTOMER'
+            ? t('This account does not have access to the dashboard.')
+            : t('Unable to sign in. Please try again.'),
+        );
+        return;
+      }
+      router.replace(homeForRole(role));
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : t('Unable to sign in. Please try again.'));
     } finally {
@@ -109,7 +156,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   style={{ paddingRight: 44 }}
-                  placeholder="••••••••"
+                  placeholder="????????"
                   required
                 />
                 <button
@@ -134,7 +181,7 @@ export default function LoginPage() {
           </form>
 
           <div className="login-copy">
-            <span>© {new Date().getFullYear()} Listro</span>
+            <span>? {new Date().getFullYear()} Listro</span>
             <span>{t('Powered by')} BFORA CREATIVE</span>
           </div>
         </div>

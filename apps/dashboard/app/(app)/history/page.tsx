@@ -68,6 +68,13 @@ export default function HistoryPage() {
       .filter((payment) => payment.status === 'COMPLETED')
       .reduce((sum, payment) => sum + Number(payment.amount), 0);
 
+  const deliveryPerson = (order: OrderSummary, type: 'PICKUP' | 'RETURN') => {
+    const delivery = (order.deliveries ?? []).find((item) => item.type === type);
+    const user = delivery?.employee?.user;
+    if (!user) return t('Not assigned');
+    return `${user.firstName} ${user.lastName ?? ''}`.trim();
+  };
+
   return (
     <>
       <div className="page-header">
@@ -136,12 +143,14 @@ export default function HistoryPage() {
                 <th>{t('Customer')}</th>
                 <th>{t('Items')}</th>
                 <th>{t('Status')}</th>
+                <th>{t('Picked up by')}</th>
+                <th>{t('Returned by')}</th>
                 <th>{t('Payments')}</th>
                 <th className="cell-right">{t('Paid')}</th>
                 <th className="cell-right">{t('Delivered')}</th>
               </tr>
             </thead>
-            <SkeletonRows rows={6} columns={7} />
+            <SkeletonRows rows={6} columns={9} />
           </table>
         ) : !data || data.items.length === 0 ? (
           <Empty title={t('No completed orders')} message={t('Delivered orders will appear here with their payments.')} />
@@ -171,6 +180,8 @@ export default function HistoryPage() {
                       </td>
                       <td>{order._count.items}</td>
                       <td><StatusBadge status={order.status} /></td>
+                      <td className="cell-muted">{deliveryPerson(order, 'PICKUP')}</td>
+                      <td className="cell-muted">{deliveryPerson(order, 'RETURN')}</td>
                       <td className="cell-muted">
                         {t('{cleared}/{total} cleared', { cleared: completed.length, total: order.payments?.length ?? 0 })}
                       </td>
