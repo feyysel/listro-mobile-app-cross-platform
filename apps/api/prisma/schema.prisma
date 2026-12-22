@@ -136,6 +136,7 @@ model User {
   idempotencyRecords  IdempotencyRecord[]
   fileAssets          FileAsset[]
   createdPromotions   Promotion[]
+  createdExpenses     Expense[]            @relation("ExpenseCreatedBy")
 
   @@index([role, status])
   @@index([createdAt])
@@ -221,6 +222,7 @@ model Branch {
   deliveries           Delivery[]
   washingTasks         WashingTask[]
   preferredByCustomers Customer[]
+  expenses             Expense[]
 
   @@index([status])
   @@index([city])
@@ -777,5 +779,39 @@ model Promotion {
   createdBy  User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([isActive, sortOrder, createdAt])
+  @@index([createdById])
+}
+enum ExpenseCategory {
+  RENT
+  SUPPLIES
+  SALARY
+  UTILITIES
+  MAINTENANCE
+  TRANSPORT
+  MARKETING
+  OTHER
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  title       String
+  category    ExpenseCategory @default(OTHER)
+  amount      Decimal         @db.Decimal(12, 2)
+  currency    String          @default("ETB")
+  expenseDate DateTime
+  method      PaymentMethod?
+  reference   String?
+  notes       String?
+  branchId    String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  createdBy User?   @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([expenseDate])
+  @@index([category])
+  @@index([branchId, expenseDate])
   @@index([createdById])
 }

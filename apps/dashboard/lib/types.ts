@@ -1,4 +1,4 @@
-export type Role = 'CUSTOMER' | 'DELIVERY' | 'OPERATOR' | 'MANAGER' | 'ADMIN';
+﻿export type Role = 'CUSTOMER' | 'DELIVERY' | 'OPERATOR' | 'MANAGER' | 'ADMIN';
 
 export interface ReceiptAttachment {
   id: string;
@@ -246,4 +246,28 @@ export interface PaymentRecord {
     status: string;
     customer: { user: { firstName: string; lastName: string | null } };
   };
+}
+
+export interface Expense {
+  id: string;
+  title: string;
+  category: string;
+  amount: string | number;
+  currency: string;
+  expenseDate: string;
+  method?: string | null;
+  reference?: string | null;
+  notes?: string | null;
+  branchId?: string | null;
+  branch?: { id: string; name: string; code: string } | null;
+  createdAt: string;
+}
+
+export interface ExpenseSummary {
+  totalExpenses: number;
+  expenseCount: number;
+  totalRevenue: number;
+  completedPayments: number;
+  netProfit: number;
+  byCategory: Array<{ category: string; amount: number; count: number }>;
 }

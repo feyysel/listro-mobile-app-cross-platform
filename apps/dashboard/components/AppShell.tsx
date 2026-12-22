@@ -21,6 +21,7 @@ import {
   Trash2,
   Truck,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import Image from 'next/image';
@@ -99,6 +100,7 @@ const manageNav: NavItem[] = [
   { label: 'Services', href: '/services', icon: Tag, roles: ['ADMIN'] },
   { label: 'Promotions', href: '/promotions', icon: Megaphone, roles: ['ADMIN'] },
   { label: 'Team', href: '/team', icon: Users, roles: ['MANAGER', 'ADMIN'] },
+  { label: 'Expenses', href: '/expenses', icon: Wallet, roles: ['MANAGER', 'ADMIN'] },
   { label: 'Reports', href: '/reports', icon: BarChart3, roles: ['MANAGER', 'ADMIN'] },
   { label: 'Settings', href: '/settings', icon: Settings },
 ];

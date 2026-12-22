@@ -521,6 +521,7 @@ class DeliveryModel {
   final String? phone;
   final OrderModel? order;
   final String? assigneeName;
+  final DateTime? completedAt;
 
   DeliveryModel({
     required this.id,
@@ -537,6 +538,7 @@ class DeliveryModel {
     this.phone,
     this.order,
     this.assigneeName,
+    this.completedAt,
   });
 
   bool get isPickup => type == 'PICKUP';
@@ -585,6 +587,7 @@ class DeliveryModel {
       assigneeName: employeeUser == null
           ? null
           : '${employeeUser['firstName'] ?? ''} ${employeeUser['lastName'] ?? ''}'.trim(),
+      completedAt: DateTime.tryParse(json['completedAt']?.toString() ?? ''),
     );
   }
 }
