@@ -255,7 +255,7 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   const Icon(Icons.checkroom_rounded, size: 18, color: AppColors.primary),
                   const SizedBox(width: 8),
-                  Text(AppStrings.of(context).t('${order.itemCount} item(s)', '${order.itemCount} ??(??)')),
+                  Text(AppStrings.of(context).t('${order.itemCount} item(s)', '${order.itemCount} ንጥል(ዎች)')),
                   const Spacer(),
                   Text(money(order.totalAmount, currency: order.currency),
                       style: const TextStyle(fontWeight: FontWeight.w800)),

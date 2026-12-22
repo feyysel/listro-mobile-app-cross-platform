@@ -385,7 +385,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(AppStrings.of(context).t('$itemCount item(s)','$itemCount ??(??)'), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      Text(AppStrings.of(context).t('$itemCount item(s)','$itemCount ንጥል(ዎች)'), style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                       const Spacer(),
                       Text(money(estimated), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     ],
@@ -436,7 +436,7 @@ class _ShoeItemCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(AppStrings.of(context).t('Item ${index + 1}','?? ${index + 1}'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(AppStrings.of(context).t('Item ${index + 1}','ንጥል ${index + 1}'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 const Spacer(),
                 if (canRemove)
                   IconButton(

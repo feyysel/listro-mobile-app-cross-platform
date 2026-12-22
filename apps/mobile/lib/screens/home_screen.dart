@@ -351,12 +351,12 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('there', '???? ??? ??')}',
+              '${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('there', 'እንኳን ደህና መጡ')}',
               style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 2),
             Text(
-              AppStrings.of(context).t('Home', '???'),
+              AppStrings.of(context).t('Home', 'መነሻ'),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
           ],
@@ -395,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(
                           child: _OverviewStat(
-                            label: AppStrings.of(context).t('Active', '??'),
+                            label: AppStrings.of(context).t('Active', 'ንቁ'),
                             value: '$activeOrders',
                             icon: Icons.local_mall_rounded,
                             color: AppColors.primary,
@@ -405,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _OverviewStat(
-                            label: AppStrings.of(context).t('On the way', '????? ??'),
+                            label: AppStrings.of(context).t('On the way', 'በመንገድ ላይ'),
                             value: '$readyCount',
                             icon: Icons.local_shipping_rounded,
                             color: AppColors.teal,
@@ -415,7 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _OverviewStat(
-                            label: AppStrings.of(context).t('Delivered', '????'),
+                            label: AppStrings.of(context).t('Delivered', 'ደርሷል'),
                             value: '$deliveredCount',
                             icon: Icons.check_circle_rounded,
                             color: AppColors.green,
@@ -447,12 +447,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 22),
                     if (loading) ...[
-                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', '???? ???????')),
+                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', 'የጽዳት አገልግሎቶች')),
                       const SizedBox(height: 10),
                       const _HomeServiceSkeleton(),
                       const _HomeServiceSkeleton(),
                     ] else ...[
-                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', '???? ???????')),
+                      SectionHeader(title: AppStrings.of(context).t('Cleaning services', 'የጽዳት አገልግሎቶች')),
                       const SizedBox(height: 10),
                       for (final service in _services)
                         Padding(
@@ -466,7 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         LoadMoreButton(
                           loading: _loadingMoreServices,
                           onPressed: _loadMoreServices,
-                          label: AppStrings.of(context).t('Load more services', '???? ??????? ???'),
+                          label: AppStrings.of(context).t('Load more services', 'ተጨማሪ አገልግሎቶች አሳይ'),
                         ),
                     ],
                   ],
@@ -530,7 +530,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionHeader(title: s.t('Promotions', '????????')),
+        SectionHeader(title: s.t('Promotions', 'ማስታወቂያዎች')),
         const SizedBox(height: 10),
         SizedBox(
           height: 190,

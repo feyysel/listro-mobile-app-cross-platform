@@ -156,7 +156,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   style={{ paddingRight: 44 }}
-                  placeholder="????????"
+                  placeholder="••••••••"
                   required
                 />
                 <button

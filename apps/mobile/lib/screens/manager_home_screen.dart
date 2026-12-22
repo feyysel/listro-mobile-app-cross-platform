@@ -315,7 +315,7 @@ class _ManagerHomeScreenState extends State<ManagerHomeScreen> {
                           Text(
                             AppStrings.of(context).t(
                               '$placedCount to confirm ? $confirmedCount to dispatch',
-                              '$placedCount ?????? ? $confirmedCount ?????',
+                              '$placedCount ለማረጋገጥ · $confirmedCount ለመመደብ',
                             ),
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11),
                           ),
