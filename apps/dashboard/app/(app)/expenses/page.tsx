@@ -180,7 +180,7 @@ export default function ExpensesPage() {
         ) : null}
       </div>
 
-      <div className="stats">
+      <div className="stats" style={{ gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))' }}>
         <div className="stat">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="stat-label">{t('Total revenue')}</div>
@@ -203,7 +203,15 @@ export default function ExpensesPage() {
             <span className={`badge ${netProfit >= 0 ? 'green' : 'red'}`}><Wallet size={13} /></span>
           </div>
           {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value" style={{ color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>}
-          <div className="stat-hint">{t('Profit margin')}: {profitMargin.toFixed(1)}%</div>
+          <div className="stat-hint">{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
+        </div>
+        <div className="stat">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="stat-label">{t('Profit margin')}</div>
+            <span className={`badge ${profitMargin >= 0 ? 'blue' : 'amber'}`}>%</span>
+          </div>
+          {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value" style={{ color: profitMargin >= 0 ? 'var(--green)' : 'var(--rose)' }}>{profitMargin.toFixed(1)}%</div>}
+          <div className="stat-hint">{t('Net profit')}: {money(netProfit)}</div>
         </div>
       </div>
 
