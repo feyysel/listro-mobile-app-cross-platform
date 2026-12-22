@@ -165,6 +165,8 @@ export default function HistoryPage() {
                   <th>{t('Customer')}</th>
                   <th>{t('Items')}</th>
                   <th>{t('Status')}</th>
+                  <th>{t('Picked up by')}</th>
+                  <th>{t('Returned by')}</th>
                   <th>{t('Payments')}</th>
                   <th className="cell-right">{t('Paid')}</th>
                   <th className="cell-right">{t('Delivered')}</th>

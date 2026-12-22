@@ -114,8 +114,8 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
     final starting = delivery.status == 'ASSIGNED' || delivery.status == 'PENDING';
     final status = starting ? 'IN_PROGRESS' : 'COMPLETED';
     final label = isPickup
-        ? (starting ? AppStrings.of(context).t('Start pickup', 'መሰብሰብ ጀምር') : AppStrings.of(context).t('Hand over at center', 'በማዕከል አስረክብ'))
-        : (starting ? AppStrings.of(context).t('Start return delivery', 'የመመለሻ ማድረስ ጀምር') : AppStrings.of(context).t('Confirm delivery', 'ማድረስ አረጋግጥ'));
+        ? (starting ? AppStrings.of(context).t('Start pickup', 'መሰብሰብ ጀምር') : AppStrings.of(context).t('Hand over at center', 'ለማጽጃ ማዕከል አስረክብ'))
+        : (starting ? AppStrings.of(context).t('Start return delivery', 'የመልስ ማድረስ ጀምር') : AppStrings.of(context).t('Confirm delivery', 'ማድረስ አረጋግጥ'));
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -127,7 +127,7 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppStrings.of(context).t('Not yet', 'አሁን አይደለም')),
+            child: Text(AppStrings.of(context).t('Not yet', 'ገና አይደለም')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -139,8 +139,8 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
     if (confirmed != true || !mounted) return;
     final s = AppStrings.of(context);
     final notes = isPickup
-        ? (starting ? s.t('Pickup started', 'መሰብሰብ ተጀምሯል') : s.t('Shoes handed over to cleaning center', 'ጫማዎቹ ለጽዳት ማዕከል ተረክበዋል'))
-        : (starting ? s.t('Return delivery started', 'የመመለሻ ማድረስ ተጀምሯል') : s.t('Delivered to customer', 'ለደንበኛ ተረክቧል'));
+        ? (starting ? s.t('Pickup started', 'መሰብሰብ ተጀምሯል') : s.t('Shoes handed over to cleaning center', 'ጫማዎች ለጽዳት ማዕከል ተረክበዋል'))
+        : (starting ? s.t('Return delivery started', 'የመልስ ማድረስ ተጀምሯል') : s.t('Delivered to customer', 'ለደንበኛ ተደርሷል'));
     final successMessage = s.t('$label confirmed', '$label ተረጋግጧል');
     setState(() => _pending.add(delivery.id));
     try {

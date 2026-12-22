@@ -25,10 +25,12 @@ const staff = (user: AuthenticatedUser) =>
 function deliveryStatusWhere(status?: DeliveryStatus, activeOnly?: boolean) {
   if (status) return { status };
   if (activeOnly) {
+    const recentCompletedAfter = new Date(Date.now() - 15 * 60 * 1000);
     return {
-      status: {
-        notIn: [DeliveryStatus.COMPLETED, DeliveryStatus.FAILED, DeliveryStatus.CANCELLED],
-      },
+      OR: [
+        { status: { in: [DeliveryStatus.PENDING, DeliveryStatus.ASSIGNED, DeliveryStatus.IN_PROGRESS] } },
+        { status: DeliveryStatus.COMPLETED, completedAt: { gte: recentCompletedAfter } },
+      ],
     };
   }
   return {};
