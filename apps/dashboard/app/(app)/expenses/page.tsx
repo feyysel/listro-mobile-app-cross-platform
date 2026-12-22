@@ -164,6 +164,7 @@ export default function ExpensesPage() {
   };
 
   const netProfit = summary?.netProfit ?? 0;
+  const profitMargin = summary && summary.totalRevenue > 0 ? (netProfit / summary.totalRevenue) * 100 : 0;
 
   return (
     <>
@@ -202,7 +203,7 @@ export default function ExpensesPage() {
             <span className={`badge ${netProfit >= 0 ? 'green' : 'red'}`}><Wallet size={13} /></span>
           </div>
           {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value" style={{ color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>}
-          <div className="stat-hint">{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
+          <div className="stat-hint">{t('Profit margin')}: {profitMargin.toFixed(1)}%</div>
         </div>
       </div>
 
@@ -255,7 +256,7 @@ export default function ExpensesPage() {
         </div>
       ) : null}
 
-      <div className="grid-2" style={{ marginBottom: 18 }}>
+      <div style={{ marginBottom: 18 }}>
         <Card title={t('Expense breakdown')}>
           {!summary ? <SkeletonRows rows={5} columns={3} /> : summary.byCategory.length === 0 ? (
             <Empty title={t('No expenses yet')} message={t('Added expenses will appear here.')} />
@@ -267,7 +268,7 @@ export default function ExpensesPage() {
                   <div key={row.category}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
                       <span>{humanStatus(row.category)} <span className="cell-muted">({row.count})</span></span>
-                      <strong>{money(row.amount)}</strong>
+                      <strong>{money(row.amount)} <span className="cell-muted" style={{ fontWeight: 500 }}>({pct}%)</span></strong>
                     </div>
                     <div style={{ height: 8, background: 'var(--line)', borderRadius: 999, overflow: 'hidden' }}>
                       <div style={{ width: `${pct}%`, height: '100%', background: 'var(--brand)', borderRadius: 999 }} />
@@ -275,21 +276,6 @@ export default function ExpensesPage() {
                   </div>
                 );
               })}
-            </div>
-          )}
-        </Card>
-
-        <Card title={t('Net profit')}>
-          {loading && !summary ? <Skeleton width="60%" height={34} /> : (
-            <div style={{ display: 'grid', gap: 14 }}>
-              <div>
-                <div style={{ fontSize: 28, fontWeight: 800, color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>
-                <div className="cell-muted" style={{ marginTop: 4 }}>{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
-              </div>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="cell-muted">{t('Total revenue')}</span><strong>{money(summary?.totalRevenue ?? 0)}</strong></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="cell-muted">{t('Total expenses')}</span><strong>{money(summary?.totalExpenses ?? 0)}</strong></div>
-              </div>
             </div>
           )}
         </Card>

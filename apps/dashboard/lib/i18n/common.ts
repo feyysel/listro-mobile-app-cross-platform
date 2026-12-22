@@ -366,4 +366,5 @@ export const commonTranslations: Record<string, string> = {
   "Utilities": "መገልገያዎች",
   "Maintenance": "ጥገና",
   "Transport": "መጓጓዣ",
+  "Profit margin": "የትርፍ መጠን",
 };
