@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, Plus, Search, Trash2, Wallet } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Skeleton, SkeletonRows, Toast, humanStatus, money } from '@/components/ui';
 import { api, asPage, patch, post, qs } from '@/lib/api';
@@ -43,7 +43,7 @@ export default function ExpensesPage() {
   const user = useStoredUser<SessionUser>();
   const canManage = user?.role === 'ADMIN' || user?.role === 'MANAGER';
 
-  const [data, setData] = useState<Page<Expense> & { meta: Page<Expense>['meta'] & { totalAmount?: number } } | null>(null);
+  const [data, setData] = useState<(Page<Expense> & { meta: Page<Expense>['meta'] & { totalAmount?: number } }) | null>(null);
   const [summary, setSummary] = useState<ExpenseSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -54,6 +54,7 @@ export default function ExpensesPage() {
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<FormState>(emptyForm());
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<Expense | null>(null);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
@@ -126,6 +127,7 @@ export default function ExpensesPage() {
       }
       setForm(emptyForm());
       setEditing(null);
+      setShowForm(false);
       setPage(1);
       await load(true);
     } catch (error) {
@@ -137,6 +139,7 @@ export default function ExpensesPage() {
 
   const startEdit = (expense: Expense) => {
     setEditing(expense);
+    setShowForm(true);
     setForm({
       title: expense.title,
       category: expense.category,
@@ -164,33 +167,47 @@ export default function ExpensesPage() {
 
   return (
     <>
-      <div className="page-header">
+      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <div>
           <div className="eyebrow">{t('Finance')}</div>
           <h1 className="title">{t('Expenses')}</h1>
-          <p className="subtitle">{t('Track spending and see net profit.')}</p>
         </div>
+        {canManage && !showForm && !editing ? (
+          <button className="btn btn-primary" onClick={() => { setEditing(null); setForm(emptyForm()); setShowForm(true); }}>
+            <Plus size={15} /> {t('Add expense')}
+          </button>
+        ) : null}
       </div>
 
       <div className="stats">
         <div className="stat">
-          <div className="stat-label">{t('Total revenue')}</div>
-          {loading && !summary ? <Skeleton width="50%" height={28} /> : <div className="stat-value">{money(summary?.totalRevenue ?? 0)}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="stat-label">{t('Total revenue')}</div>
+            <span className="badge green"><TrendingUp size={13} /></span>
+          </div>
+          {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value">{money(summary?.totalRevenue ?? 0)}</div>}
           <div className="stat-hint">{t('{count} completed payments', { count: summary?.completedPayments ?? 0 })}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">{t('Total expenses')}</div>
-          {loading && !summary ? <Skeleton width="50%" height={28} /> : <div className="stat-value">{money(summary?.totalExpenses ?? 0)}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="stat-label">{t('Total expenses')}</div>
+            <span className="badge rose"><TrendingDown size={13} /></span>
+          </div>
+          {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value">{money(summary?.totalExpenses ?? 0)}</div>}
           <div className="stat-hint">{t('{count} expense records', { count: summary?.expenseCount ?? 0 })}</div>
         </div>
         <div className="stat">
-          <div className="stat-label">{t('Net profit')}</div>
-          {loading && !summary ? <Skeleton width="50%" height={28} /> : <div className="stat-value" style={{ color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div className="stat-label">{t('Net profit')}</div>
+            <span className={`badge ${netProfit >= 0 ? 'green' : 'red'}`}><Wallet size={13} /></span>
+          </div>
+          {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value" style={{ color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>}
           <div className="stat-hint">{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
         </div>
       </div>
 
-      <div className="grid-2" style={{ marginBottom: 18 }}>
+      {(showForm || editing) ? (
+        <div style={{ marginBottom: 18 }}>
         <Card title={editing ? t('Edit expense') : t('Add expense')}>
           <form onSubmit={submit} className="form-grid">
             <label className="field">
@@ -229,15 +246,16 @@ export default function ExpensesPage() {
               <button className="btn btn-primary" type="submit" disabled={saving || !canManage}>
                 <Plus size={15} /> {saving ? t('Saving...') : editing ? t('Update expense') : t('Add expense')}
               </button>
-              {editing ? (
-                <button type="button" className="btn btn-secondary" onClick={() => { setEditing(null); setForm(emptyForm()); }}>
-                  {t('Cancel')}
-                </button>
-              ) : null}
+              <button type="button" className="btn btn-secondary" onClick={() => { setEditing(null); setForm(emptyForm()); setShowForm(false); }}>
+                {t('Cancel')}
+              </button>
             </div>
           </form>
         </Card>
+        </div>
+      ) : null}
 
+      <div className="grid-2" style={{ marginBottom: 18 }}>
         <Card title={t('Expense breakdown')}>
           {!summary ? <SkeletonRows rows={5} columns={3} /> : summary.byCategory.length === 0 ? (
             <Empty title={t('No expenses yet')} message={t('Added expenses will appear here.')} />
@@ -257,6 +275,21 @@ export default function ExpensesPage() {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </Card>
+
+        <Card title={t('Net profit')}>
+          {loading && !summary ? <Skeleton width="60%" height={34} /> : (
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div>
+                <div style={{ fontSize: 28, fontWeight: 800, color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>
+                <div className="cell-muted" style={{ marginTop: 4 }}>{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
+              </div>
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="cell-muted">{t('Total revenue')}</span><strong>{money(summary?.totalRevenue ?? 0)}</strong></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="cell-muted">{t('Total expenses')}</span><strong>{money(summary?.totalExpenses ?? 0)}</strong></div>
+              </div>
             </div>
           )}
         </Card>
@@ -347,6 +380,7 @@ export default function ExpensesPage() {
           </>
         )}
       </Card>
+
       {confirmDelete ? (
         <div className="modal-backdrop" onClick={() => setConfirmDelete(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
