@@ -162,7 +162,14 @@ class _DeliveryHomeScreenState extends State<DeliveryHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = ApiClient.instance.user;
-    final active = _deliveries.where((item) => !item.isDone).toList();
+    final now = DateTime.now();
+    final active = _deliveries.where((item) {
+      if (item.status == 'COMPLETED') {
+        final completedAt = item.completedAt;
+        return completedAt != null && now.difference(completedAt).inMinutes < 15;
+      }
+      return !item.isDone;
+    }).toList();
     final role = AppRole.delivery;
     final liveOrders = active.take(3).map(
       (item) => LiveOrderItem(

@@ -104,6 +104,11 @@ export default function DeliveriesPage() {
   const visible = deliveries
     .filter((delivery) => status === 'ALL' || delivery.status === status)
     .filter((delivery) => {
+      if (delivery.status !== 'COMPLETED') return true;
+      const completedAt = delivery.completedAt ? new Date(delivery.completedAt).getTime() : 0;
+      return completedAt > 0 && Date.now() - completedAt <= 15 * 60 * 1000;
+    })
+    .filter((delivery) => {
       if (!query) return true;
       const customer = `${delivery.order.customer.user.firstName} ${delivery.order.customer.user.lastName ?? ''}`.trim();
       const employee = delivery.employee

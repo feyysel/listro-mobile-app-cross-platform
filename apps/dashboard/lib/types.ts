@@ -218,6 +218,7 @@ export interface Delivery {
   type: string;
   status: string;
   scheduledAt: string | null;
+  completedAt?: string | null;
   order: {
     bookingCode: string;
     status: string;
