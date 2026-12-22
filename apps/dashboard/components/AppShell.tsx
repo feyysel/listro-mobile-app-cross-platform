@@ -126,7 +126,7 @@ function canAccessPath(role: Role | undefined, pathname: string): boolean {
   if (role === 'ADMIN') return true;
   if (role === 'CUSTOMER') return false;
   const allowed: Record<string, string[]> = {
-    MANAGER: ['/dashboard', '/orders', '/history', '/washing', '/deliveries', '/payments', '/team', '/reports', '/settings'],
+    MANAGER: ['/dashboard', '/orders', '/history', '/washing', '/deliveries', '/payments', '/team', '/expenses', '/reports', '/settings'],
     OPERATOR: ['/dashboard', '/orders', '/history', '/washing', '/settings'],
     DELIVERY: ['/dashboard', '/orders', '/history', '/deliveries', '/settings'],
   };
