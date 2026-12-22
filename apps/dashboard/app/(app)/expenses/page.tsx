@@ -376,10 +376,16 @@ export default function ExpensesPage() {
       </Card>
 
       {confirmDelete ? (
-        <div className="modal-backdrop" onClick={() => setConfirmDelete(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{t('Delete expense?')}</h3>
-            <p className="cell-muted" style={{ marginTop: 8 }}>{t('Delete "{title}"? This cannot be undone.', { title: confirmDelete.title })}</p>
+        <div
+          onClick={() => setConfirmDelete(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 1000 }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 440, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 16, padding: 24, boxShadow: 'var(--shadow)' }}
+          >
+            <h3 style={{ margin: 0, fontSize: 18 }}>{t('Delete expense?')}</h3>
+            <p className="cell-muted" style={{ marginTop: 8, marginBottom: 0 }}>{t('Delete "{title}"? This cannot be undone.', { title: confirmDelete.title })}</p>
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 18 }}>
               <button className="btn btn-secondary" onClick={() => setConfirmDelete(null)}>{t('Cancel')}</button>
               <button className="btn btn-danger" onClick={() => void remove()}>{t('Delete')}</button>
