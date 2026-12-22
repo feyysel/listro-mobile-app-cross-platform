@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { Pencil, Plus, Search, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -180,8 +180,8 @@ export default function ExpensesPage() {
         ) : null}
       </div>
 
-      <div className="stats" style={{ gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))' }}>
-        <div className="stat">
+      <div className="stat-grid">
+        <div className="stat-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="stat-label">{t('Total revenue')}</div>
             <span className="badge green"><TrendingUp size={13} /></span>
@@ -189,7 +189,7 @@ export default function ExpensesPage() {
           {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value">{money(summary?.totalRevenue ?? 0)}</div>}
           <div className="stat-hint">{t('{count} completed payments', { count: summary?.completedPayments ?? 0 })}</div>
         </div>
-        <div className="stat">
+        <div className="stat-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="stat-label">{t('Total expenses')}</div>
             <span className="badge rose"><TrendingDown size={13} /></span>
@@ -197,7 +197,7 @@ export default function ExpensesPage() {
           {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value">{money(summary?.totalExpenses ?? 0)}</div>}
           <div className="stat-hint">{t('{count} expense records', { count: summary?.expenseCount ?? 0 })}</div>
         </div>
-        <div className="stat">
+        <div className="stat-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="stat-label">{t('Net profit')}</div>
             <span className={`badge ${netProfit >= 0 ? 'green' : 'red'}`}><Wallet size={13} /></span>
@@ -205,7 +205,7 @@ export default function ExpensesPage() {
           {loading && !summary ? <Skeleton width="60%" height={30} /> : <div className="stat-value" style={{ color: netProfit >= 0 ? 'var(--green)' : 'var(--rose)' }}>{money(netProfit)}</div>}
           <div className="stat-hint">{netProfit >= 0 ? t('Revenue is above expenses') : t('Expenses are above revenue')}</div>
         </div>
-        <div className="stat">
+        <div className="stat-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div className="stat-label">{t('Profit margin')}</div>
             <span className={`badge ${profitMargin >= 0 ? 'blue' : 'amber'}`}>%</span>
@@ -349,8 +349,8 @@ export default function ExpensesPage() {
                     </td>
                     <td>{humanStatus(expense.category)}</td>
                     <td className="cell-muted">{new Date(expense.expenseDate).toLocaleDateString()}</td>
-                    <td className="cell-muted">{expense.method ? humanStatus(expense.method) : '—'}</td>
-                    <td className="cell-muted">{expense.reference || '—'}</td>
+                    <td className="cell-muted">{expense.method ? humanStatus(expense.method) : 'â€”'}</td>
+                    <td className="cell-muted">{expense.reference || 'â€”'}</td>
                     <td className="cell-right cell-strong">{money(Number(expense.amount), expense.currency)}</td>
                     <td className="cell-right">
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
@@ -364,7 +364,7 @@ export default function ExpensesPage() {
             </table>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
               <span className="cell-muted">
-                {t('Page {page} of {pages} · {total} records', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
+                {t('Page {page} of {pages} Â· {total} records', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage((v) => v - 1)}>{t('Previous')}</button>
@@ -391,3 +391,4 @@ export default function ExpensesPage() {
     </>
   );
 }
+
