@@ -136,7 +136,7 @@ export default function HistoryPage() {
         ) : null}
       </div>
 
-      <Card title={t('Order history')} subtitle={canViewDetail ? t('Click a row to view the full order and payment history') : t('History of work assigned to you')} bodyClassName="table-wrap">
+      <Card title={t('Order history')} bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>

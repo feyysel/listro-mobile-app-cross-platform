@@ -68,31 +68,31 @@ export default function ReportsPage() {
       </div>
 
       <div className="stat-grid">
-        <Card title={t('Gross collections')} subtitle={t('Completed payments')}>
+        <Card title={t('Gross collections')}>
           {loading ? <Skeleton width="70%" height={28} /> : <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>}
         </Card>
-        <Card title={t('Transactions')} subtitle={t('Verified payments')}>
+        <Card title={t('Transactions')}>
           {loading ? <Skeleton width="40%" height={28} /> : <div className="stat-value">{revenue.count}</div>}
         </Card>
-        <Card title={t('Orders delivered')} subtitle={t('Fulfilled successfully')}>
+        <Card title={t('Orders delivered')}>
           {loading ? <Skeleton width="45%" height={28} /> : <div className="stat-value">{metrics?.orderCounts.DELIVERED ?? 0}</div>}
         </Card>
-        <Card title={t('Failed deliveries')} subtitle={t('Needs attention')}>
+        <Card title={t('Failed deliveries')}>
           {loading ? <Skeleton width="35%" height={28} /> : <div className="stat-value" style={{ color: 'var(--rose)' }}>{metrics?.failedDeliveries ?? 0}</div>}
         </Card>
       </div>
 
       <div className="grid two" style={{ marginBottom: 18 }}>
-        <Card title={t('Revenue trend')} subtitle={t('Daily completed payments')} action={loading ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green"><TrendingUp size={12} /> {money(revenue.total)}</span>}>
+        <Card title={t('Revenue trend')} action={loading ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green"><TrendingUp size={12} /> {money(revenue.total)}</span>}>
           {loading ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
         </Card>
-        <Card title={t('Order status')} subtitle={t('Current book distribution')}>
+        <Card title={t('Order status')}>
           {loading ? <SkeletonBars height={200} /> : <StatusDonut counts={metrics?.orderCounts ?? {}} />}
         </Card>
       </div>
 
       <div className="grid two">
-        <Card title={t('Service performance')} subtitle={t('Demand and revenue by service')} bodyClassName="table-wrap">
+        <Card title={t('Service performance')} bodyClassName="table-wrap">
           {loading ? (
             <table>
               <thead><tr><th>{t('Service')}</th><th className="cell-right">{t('Orders')}</th><th className="cell-right">{t('Revenue')}</th></tr></thead>
@@ -116,7 +116,7 @@ export default function ReportsPage() {
           )}
         </Card>
 
-        <Card title={t('Team workload')} subtitle={t('Completed work by employee')} bodyClassName="table-wrap">
+        <Card title={t('Team workload')} bodyClassName="table-wrap">
           {loading ? (
             <table>
               <thead><tr><th>{t('Employee')}</th><th>{t('Role')}</th><th className="cell-right">{t('Deliveries')}</th><th className="cell-right">{t('Cleaning')}</th></tr></thead>
@@ -143,7 +143,7 @@ export default function ReportsPage() {
       </div>
 
       <div style={{ marginTop: 18 }}>
-        <Card title={t('Payment methods')} subtitle={t('Collected value by method')}>
+        <Card title={t('Payment methods')}>
           {loading ? (
             <div className="grid three">
               {Array.from({ length: 3 }).map((_, index) => (

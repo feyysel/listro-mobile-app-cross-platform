@@ -155,21 +155,21 @@ export default function WashingPage() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-        <Card title={t('Queued')} subtitle={t('Waiting for an operator')}>
+        <Card title={t('Queued')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
             <div className="stat-value">{tasks.filter((task) => task.status === 'PENDING').length}</div>
           )}
         </Card>
-        <Card title={t('In progress')} subtitle={t('Currently on the bench')}>
+        <Card title={t('In progress')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
             <div className="stat-value" style={{ color: 'var(--brand)' }}>{active}</div>
           )}
         </Card>
-        <Card title={t('Completed')} subtitle={t('Ready for quality check')}>
+        <Card title={t('Completed')}>
           {loading ? (
             <Skeleton width="35%" height={28} />
           ) : (
@@ -197,7 +197,7 @@ export default function WashingPage() {
         </div>
       </div>
 
-      <Card title={t('Cleaning queue')} subtitle={isManager ? t('All tasks in your branch scope') : t('Tasks assigned to you')} bodyClassName="table-wrap">
+      <Card title={t('Cleaning queue')} bodyClassName="table-wrap">
         {loading ? (
           <table>
             <thead>

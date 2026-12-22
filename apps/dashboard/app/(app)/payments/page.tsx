@@ -157,24 +157,24 @@ export default function PaymentsPage() {
       </div>
 
       <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-        <Card title={t('Collected')} subtitle={t('Completed payments')}>
+        <Card title={t('Collected')}>
           {loading && payments.length === 0 ? <Skeleton width="70%" height={28} /> : <div className="stat-value" style={{ color: 'var(--green)' }}>{money(revenue.total)}</div>}
         </Card>
-        <Card title={t('Transactions')} subtitle={t('Completed count')}>
+        <Card title={t('Transactions')}>
           {loading && payments.length === 0 ? <Skeleton width="40%" height={28} /> : <div className="stat-value">{revenue.count}</div>}
         </Card>
-        <Card title={t('Awaiting verification')} subtitle={t('Pending on this page')}>
+        <Card title={t('Awaiting verification')}>
           {loading && payments.length === 0 ? <Skeleton width="35%" height={28} /> : <div className="stat-value" style={{ color: 'var(--amber)' }}>{pending}</div>}
         </Card>
       </div>
 
       <div style={{ marginBottom: 18 }}>
-        <Card title={t('Revenue by day')} subtitle={t('Completed collections')}>
+        <Card title={t('Revenue by day')}>
           {loading && payments.length === 0 ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
         </Card>
       </div>
 
-      <Card title={t('Payment ledger')} subtitle={t('{total} records • {completed} completed on this page', { total: meta.total, completed })}>
+      <Card title={t('Payment ledger')}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12, marginBottom: 14 }}>
           <div className="search" style={{ width: 260 }}>
             <Search size={16} />

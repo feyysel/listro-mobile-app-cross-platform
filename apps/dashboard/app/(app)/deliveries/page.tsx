@@ -161,7 +161,7 @@ export default function DeliveriesPage() {
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : visible.length === 0 ? (
-          <Card title={t('No routes')} subtitle={t('Nothing matches this filter')}>
+          <Card title={t('No routes')}>
             <Empty
               title={t('Clear roads')}
               message={query ? t('No routes match "{search}".', { search: search.trim() }) : t('No deliveries to show.')}

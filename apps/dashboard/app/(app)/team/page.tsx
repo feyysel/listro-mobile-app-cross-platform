@@ -430,7 +430,7 @@ export default function TeamPage() {
         {loading ? (
           Array.from({ length: 3 }).map((_, index) => <SkeletonCard key={index} lines={4} />)
         ) : employees.length === 0 ? (
-          <Card title={t('No team members')} subtitle={t('Create your first branch account')}>
+          <Card title={t('No team members')}>
             <Empty title={t('Empty team')} message={t('Employee accounts will appear here.')} />
           </Card>
         ) : (

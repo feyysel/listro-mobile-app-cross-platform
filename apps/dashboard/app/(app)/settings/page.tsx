@@ -84,7 +84,7 @@ export default function SettingsPage() {
       <div className="grid two">
         <Card
           title={t('Signed-in profile')}
-          subtitle={t('Your active Listro session')}
+
           action={<StatusBadge status={user?.role ?? 'MEMBER'} />}
         >
           <div className="detail-grid">
@@ -110,7 +110,7 @@ export default function SettingsPage() {
         </Card>
 
         <div className="grid">
-          <Card title={t('API connection')} subtitle={t('Backend used by this dashboard')}>
+          <Card title={t('API connection')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon teal"><Server size={19} /></span>
               <div>
@@ -119,7 +119,7 @@ export default function SettingsPage() {
               </div>
             </div>
           </Card>
-          <Card title={t('Security')} subtitle={t('Access model')}>
+          <Card title={t('Security')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span className="stat-icon"><ShieldCheck size={19} /></span>
               <div>
@@ -134,7 +134,7 @@ export default function SettingsPage() {
       <div style={{ marginTop: 18 }}>
         <Card
           title={t('Display language')}
-          subtitle={t('Choose the language used across the entire dashboard.')}
+
           action={<span className="badge blue">{t('Current language')}: {lang === 'am' ? 'አማርኛ' : 'English'}</span>}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -171,7 +171,7 @@ export default function SettingsPage() {
       <div style={{ marginTop: 18 }}>
         <Card
           title={t('Support contact')}
-          subtitle={t('Shown to customers when payments are pending, rejected or delayed')}
+
           action={<StatusBadge status={isAdmin ? 'ADMIN EDITABLE' : 'READ ONLY'} />}
         >
           {loadingContact ? (

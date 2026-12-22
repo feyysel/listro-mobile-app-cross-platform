@@ -132,7 +132,7 @@ export default function PromotionsPage() {
         <div>
           <p className="eyebrow">{t('Marketing')}</p>
           <h1 className="page-title">{t('Promotions')}</h1>
-          <p className="page-subtitle">{t('Manage the sliding promotions shown on the mobile home screen. You can set 2 to 4 active photos or videos.')}</p>
+
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <span className="badge blue">{activeCount}/4 {t('Active')}</span>

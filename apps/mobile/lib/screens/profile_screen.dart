@@ -369,7 +369,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.person_outline_rounded, color: AppColors.primary),
                   title: Text(s.t('Edit profile', 'መገለጫ አርትዕ')),
-                  subtitle: Text(s.t('Update your name and phone number', 'ስምዎን እና ስልክ ቁጥርዎን ያዘምኑ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _openEditProfile,
                 ),
@@ -377,7 +376,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.lock_reset_rounded, color: AppColors.primary),
                   title: Text(s.t('Change password', 'የይለፍ ቃል ቀይር')),
-                  subtitle: Text(s.t('Keep your account secure', 'መለያዎን ደህንነቱ እንደተጠበቀ ያቆዩ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _open(const ChangePasswordScreen()),
                 ),
@@ -395,7 +393,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: AppColors.primary,
                   ),
                   title: Text(s.t('Dark mode', 'ጨለማ ሁነታ')),
-                  subtitle: Text(s.t('Switch between light and dark appearance', 'በብርሃን እና በጨለማ መልክ መካከል ይቀያይሩ')),
                   value: dark,
                   onChanged: (_) => AppThemeController.setMode(dark ? ThemeMode.light : ThemeMode.dark),
                 ),
@@ -432,7 +429,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ListTile(
                   leading: const Icon(Icons.shield_outlined, color: AppColors.teal),
                   title: Text(s.t('Privacy & security', 'ግላዊነት እና ደህንነት')),
-                  subtitle: Text(s.t('How we protect your account and data', 'መለያዎን እና ውሂብዎን እንዴት እንደምንጠብቅ')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _open(const PrivacySecurityScreen()),
                 ),
@@ -455,7 +451,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListTile(
               leading: const Icon(Icons.auto_awesome_rounded, color: AppColors.secondary),
               title: Text(s.t('About Listro', 'ስለ Listro')),
-              subtitle: Text(s.t('Our story, features and app details', 'ታሪካችን፣ ባህሪያት እና የመተግበሪያ ዝርዝሮች')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const AboutScreen()),
             ),
@@ -466,7 +461,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListTile(
               leading: const Icon(Icons.support_agent_rounded, color: AppColors.amber),
               title: Text(s.t('Help & support', 'እርዳታ እና ድጋፍ')),
-              subtitle: Text(s.t('FAQs and ways to reach our team', 'ተደጋጋሚ ጥያቄዎች እና ቡድናችንን የሚያገኙበት መንገዶች')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _open(const SupportScreen()),
             ),

@@ -77,18 +77,18 @@ const roleOverviewCopy: Record<
 > = {
   CUSTOMER: {
     eyebrow: 'My overview',
-    title: 'Track your orders at a glance.',
-    subtitle: 'See what is active and what needs your attention.',
+    title: '',
+    subtitle: '',
   },
   OPERATOR: {
     eyebrow: 'Cleaning overview',
-    title: 'Your bench, clearly laid out.',
-    subtitle: 'Focus on assigned shoes, in-progress work, and what needs finishing.',
+    title: '',
+    subtitle: '',
   },
   DELIVERY: {
     eyebrow: 'Delivery overview',
-    title: 'Your route at a glance.',
-    subtitle: 'Pickups and returns that need your attention.',
+    title: '',
+    subtitle: '',
   },
   MANAGER: {
     eyebrow: 'Branch overview',
@@ -201,7 +201,7 @@ export default function DashboardPage() {
   const liveOrdersCard = (
     <Card
       title={isOperator ? t('My active work') : t('Live orders')}
-      subtitle={role ? t(roleLiveSubtitles[role]) : t('Active work across your workspace')}
+      subtitle={undefined}
       action={
         <button
           className="link-button"
@@ -251,7 +251,7 @@ export default function DashboardPage() {
   const recentOrdersCard = (
     <Card
       title={t('Recent orders')}
-      subtitle={isOperator ? t('Orders related to your work') : t('Latest activity across your workspace')}
+      subtitle={undefined}
       action={<Link className="link-button" href="/orders">{t('Open orders')}</Link>}
       bodyClassName="table-wrap"
     >
@@ -302,7 +302,7 @@ export default function DashboardPage() {
 
   const insightCards = (
     <>
-      <Card title={t('Service demand')} subtitle={t('Most requested services')}>
+      <Card title={t('Service demand')}>
         {pending ? (
           <div style={{ display: 'grid', gap: 16 }}>
             {Array.from({ length: 4 }).map((_, index) => (
@@ -335,7 +335,7 @@ export default function DashboardPage() {
         )}
       </Card>
 
-      <Card title={t('Cleaning throughput')} subtitle={t('Bench activity snapshot')}>
+      <Card title={t('Cleaning throughput')}>
         {pending ? (
           <SkeletonBars bars={5} height={150} />
         ) : (
@@ -356,7 +356,7 @@ export default function DashboardPage() {
         )}
       </Card>
 
-      <Card title={t('Team rhythm')} subtitle={t('What needs attention now')}>
+      <Card title={t('Team rhythm')}>
         {pending ? (
           <div style={{ display: 'grid', gap: 14 }}>
             {Array.from({ length: isManagerOrAdmin ? 3 : 2 }).map((_, index) => (
@@ -623,7 +623,7 @@ export default function DashboardPage() {
 
       {isOperator ? (
         <div className="grid two" style={{ marginBottom: 18 }}>
-          <Card title={t('My cleaning throughput')} subtitle={t('Your task status snapshot')}>
+          <Card title={t('My cleaning throughput')}>
             {pending ? (
               <SkeletonBars bars={5} height={150} />
             ) : (
@@ -643,7 +643,7 @@ export default function DashboardPage() {
               </>
             )}
           </Card>
-          <Card title={t('What needs attention')} subtitle={t('Keep the bench moving')}>
+          <Card title={t('What needs attention')}>
             {pending ? (
               <div style={{ display: 'grid', gap: 14 }}>
                 {Array.from({ length: 3 }).map((_, index) => (
@@ -687,12 +687,12 @@ export default function DashboardPage() {
         <div className="grid two" style={{ marginBottom: 18 }}>
           <Card
             title={t('Revenue trend')}
-            subtitle={t('Completed payments by day')}
+
             action={pending ? <Skeleton width={90} height={22} radius={999} /> : <span className="badge green">{t('{amount} total', { amount: money(revenue.total) })}</span>}
           >
             {pending ? <SkeletonBars height={200} /> : <RevenueChart byDay={revenue.byDay} />}
           </Card>
-          <Card title={t('Order mix')} subtitle={t('Current order status distribution')}>
+          <Card title={t('Order mix')}>
             {pending ? <SkeletonBars height={200} /> : <StatusDonut counts={metrics?.orderCounts ?? {}} />}
           </Card>
         </div>
@@ -702,7 +702,7 @@ export default function DashboardPage() {
         {isAdmin ? null : recentOrdersCard}
 
         {isOperator ? (
-          <Card title={t('Quick actions')} subtitle={t('Jump to the work that matters')}>
+          <Card title={t('Quick actions')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
               <span className="stat-icon teal"><Sparkles size={19} /></span>
               <div>

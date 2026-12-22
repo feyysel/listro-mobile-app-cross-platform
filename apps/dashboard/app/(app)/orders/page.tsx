@@ -108,7 +108,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      <Card title={t('Order queue')} subtitle={t('Click a row to inspect and act')} bodyClassName="table-wrap">
+      <Card title={t('Order queue')} bodyClassName="table-wrap">
         {loading && !data ? (
           <table>
             <thead>

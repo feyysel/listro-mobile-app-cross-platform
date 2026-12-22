@@ -858,7 +858,7 @@ export function OrderDrawer({
                 </div>
               </div>
 
-              <Card title={t('Payments')} subtitle={t('Server-authoritative payment records')}>
+              <Card title={t('Payments')}>
                 {order.payments.length === 0 ? (
                   <Empty title={t('No payments yet')} message={t('Payment records appear here once captured.')} />
                 ) : (
@@ -900,7 +900,7 @@ export function OrderDrawer({
               {showSupportCard ? (
                 <Card
                   title={t('Need help?')}
-                  subtitle={t('Payment or order support')}
+                 
                 >
                   <p className="cell-muted" style={{ marginTop: 0 }}>
                     {failedPayment
@@ -912,7 +912,7 @@ export function OrderDrawer({
               ) : null}
 
               {isCustomer && order.status === 'DELIVERED' ? (
-                <Card title={t('Rate this service')} subtitle={t('Your feedback helps the team improve')}>
+                <Card title={t('Rate this service')}>
                   {rating ? (
                     <p className="cell-muted">{t('You rated this order {score}/5.', { score: rating.score })}</p>
                   ) : (
