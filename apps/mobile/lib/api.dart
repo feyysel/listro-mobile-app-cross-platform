@@ -318,6 +318,7 @@ class ApiClient {
   }
 
   void _clearGetCache() => _getCache.clear();
+  void clearGetCache() => _clearGetCache();
 
   Future<dynamic> get(String path) async {
     final key = '${_user?.id ?? 'guest'}|$path';

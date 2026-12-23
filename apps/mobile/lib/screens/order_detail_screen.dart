@@ -475,7 +475,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           final cancellable = _isManager
               ? !['DELIVERED', 'CANCELLED', 'REJECTED'].contains(order.status)
               : ['PLACED', 'CONFIRMED'].contains(order.status);
-          final hasReturn = _deliveries.any((delivery) => delivery.type == 'RETURN');
           final selectedDelivery = _deliveryEmployees.isEmpty
               ? null
               : _deliveryEmployees.firstWhere(
@@ -655,20 +654,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               ),
                       ),
                     ],
-                    if (order.status == 'READY_FOR_DELIVERY' && !hasReturn)
-                      _ActionButton(
-                        label: AppStrings.of(context).t('Request return delivery', 'የመመለሻ ማድረስ ይጠይቁ'),
-                        icon: Icons.delivery_dining_rounded,
-                        onPressed: () => _run(
-                          () async {
-                            await ApiClient.instance.createReturn(
-                              order.id,
-                              employeeId: selectedDelivery?.id,
-                            );
-                          },
-                          AppStrings.of(context).t('Delivery partner notified', 'አስረካቢው ተነግሯል'),
-                        ),
-                      ),
                     if ((role == AppRole.operator || _isManager) &&
                         order.status == 'WASHING_COMPLETED')
                       _ActionButton(
@@ -722,161 +707,163 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 22),
-                SectionHeader(title: AppStrings.of(context).t('Payments', 'ክፍያዎች')),
-                if (requirements != null)
-                  GlassCard(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _PaymentLine(AppStrings.of(context).t('Order total', 'የትዕዛዝ ጠቅላላ'), money(requirements.total, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Deposit required', 'የሚያስፈልግ ቅድመ ክፍያ'), money(requirements.depositRequired, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Verified deposit', 'የተረጋገጠ ቅድመ ክፍያ'), money(requirements.depositPaid, currency: order.currency)),
-                          _PaymentLine(AppStrings.of(context).t('Outstanding', 'ቀሪ'), money(requirements.outstanding, currency: order.currency)),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              StatusPill(
-                                status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED', 'ቅድመ ክፍያ ተረጋግጧል') : AppStrings.of(context).t('DEPOSIT PENDING', 'ቅድመ ክፍያ በመጠባበቅ ላይ'),
-                              ),
-                              const SizedBox(width: 8),
-                              if (requirements.fullyPaid) const StatusPill(status: 'PAID'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (showSupport)
-                  SupportContactCard(
-                    contact: support,
-                    message: pendingPayments.isNotEmpty
-                        ? AppStrings.of(context).t('Your payment is with a manager for review. ${support.verificationNote}','ክፍያዎ ለግምገማ በአስተዳዳሪ ዘንድ ነው። ${support.verificationNote}')
-                        : failedPayments.isNotEmpty
-                            ? AppStrings.of(context).t('You can retry the payment or contact support for help.','ክፍያውን እንደገና መሞከር ወይም ለእርዳታ ድጋፍን ማግኘት ይችላሉ።')
-                            : AppStrings.of(context).t('Contact support if your order is delayed, rejected, or cancelled.','ትዕዛዝዎ ከዘገየ፣ ከተቀባይነት ካላገኘ ወይም ከተሰረዘ ድጋፍን ያግኙ።'),
-                  ),
-                for (final payment in _payments)
-                  GlassCard(
-                    margin: const EdgeInsets.only(top: 10),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                '${payment.isDeposit ? AppStrings.of(context).t('Deposit','ቅድመ ክፍያ') : AppStrings.of(context).t('Final payment','የመጨረሻ ክፍያ')} · ${money(payment.amount, currency: order.currency)}',
-                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-                              ),
-                              const Spacer(),
-                              StatusPill(status: payment.status),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            '${AppStrings.of(context).methodLabel(payment.method)} · ${payment.reference ?? AppStrings.of(context).t('No reference', 'ማጣቀሻ የለም')}',
-                            style: const TextStyle(color: AppColors.muted, fontSize: 11),
-                          ),
-                          const SizedBox(height: 6),
-                          if (payment.receipt != null)
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                onPressed: () => _openReceipt(payment.receipt!.id),
-                                icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                                label: Text(AppStrings.of(context).t('View payment receipt', 'የክፍያ ደረሰኝ ይመልከቱ')),
-                                style: TextButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                  minimumSize: const Size(0, 32),
-                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ),
-                            )
-                          else
-                            Text(
-                              _isManager ? AppStrings.of(context).t('No receipt attached to this payment','ለዚህ ክፍያ ደረሰኝ አልተያያዘም') : AppStrings.of(context).t('Receipt pending', 'ደረሰኝ በመጠባበቅ ላይ'),
-                              style: TextStyle(
-                                color: _isManager ? AppColors.rose : AppColors.muted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          if (payment.notes != null &&
-                              payment.notes!.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              payment.isFailed
-                                  ? '${AppStrings.of(context).t('Reason', 'ምክንያት')}: ${payment.notes}'
-                                  : payment.notes!,
-                              style: const TextStyle(
-                                color: AppColors.muted,
-                                fontSize: 11,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                          if (_isManager && payment.isPending) ...[
-                            const SizedBox(height: 10),
+                if (role != AppRole.operator) ...[
+                  SectionHeader(title: AppStrings.of(context).t('Payments', 'ክፍያዎች')),
+                  if (requirements != null)
+                    GlassCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _PaymentLine(AppStrings.of(context).t('Order total', 'የትዕዛዝ ጠቅላላ'), money(requirements.total, currency: order.currency)),
+                            _PaymentLine(AppStrings.of(context).t('Deposit required', 'የሚያስፈልግ ቅድመ ክፍያ'), money(requirements.depositRequired, currency: order.currency)),
+                            _PaymentLine(AppStrings.of(context).t('Verified deposit', 'የተረጋገጠ ቅድመ ክፍያ'), money(requirements.depositPaid, currency: order.currency)),
+                            _PaymentLine(AppStrings.of(context).t('Outstanding', 'ቀሪ'), money(requirements.outstanding, currency: order.currency)),
+                            const SizedBox(height: 8),
                             Row(
                               children: [
-                                Expanded(
-                                  child: FilledButton.tonal(
-                                    onPressed: _busy
-                                        ? null
-                                        : () async {
-                                            final confirmed = await showDialog<bool>(
-                                              context: context,
-                                              builder: (dialogContext) => AlertDialog(
-                                                title: Text(AppStrings.of(context).t('Verify payment?', 'ክፍያው ይረጋገጥ?')),
-                                                content: Text(AppStrings.of(context).t('Confirm this payment as verified?', 'ይህ ክፍያ እንደተረጋገጠ ይረጋገጥ?')),
-                                                actions: [
-                                                  TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Cancel', 'ሰርዝ'))),
-                                                  FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
-                                                ],
-                                              ),
-                                            );
-                                            if (confirmed != true || !mounted) return;
-                                            final msg = AppStrings.current.t('Payment verified', 'ክፍያው ተረጋግጧል');
-                                            await _run(
-                                              () => ApiClient.instance.verifyPayment(payment.id),
-                                              msg,
-                                            );
-                                          },
-                                    child: Text(AppStrings.of(context).t('Verify', 'አረጋግጥ')),
-                                  ),
+                                StatusPill(
+                                  status: requirements.depositComplete ? AppStrings.of(context).t('DEPOSIT VERIFIED', 'ቅድመ ክፍያ ተረጋግጧል') : AppStrings.of(context).t('DEPOSIT PENDING', 'ቅድመ ክፍያ በመጠባበቅ ላይ'),
                                 ),
                                 const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _rejectPayment(payment),
-                                    child: Text(AppStrings.of(context).t('Reject', 'ውድቅ አድርግ')),
-                                  ),
-                                ),
+                                if (requirements.fullyPaid) const StatusPill(status: 'PAID'),
                               ],
                             ),
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                if (_paymentsHasMore)
-                  LoadMoreButton(
-                    loading: _loadingMorePayments,
-                    onPressed: _loadMorePayments,
-                    label: AppStrings.of(context).t('Load more payments', 'ተጨማሪ ክፍያዎች አሳይ'),
-                  ),
-                if (_payments.isEmpty)
-                  GlassCard(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(AppStrings.of(context).t('No payments recorded yet.', 'ገና ምንም ክፍያ አልተመዘገበም።'),
-                          style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                  if (showSupport)
+                    SupportContactCard(
+                      contact: support,
+                      message: pendingPayments.isNotEmpty
+                          ? AppStrings.of(context).t('Your payment is with a manager for review. ${support.verificationNote}','ክፍያዎ ለግምገማ በአስተዳዳሪ ዘንድ ነው። ${support.verificationNote}')
+                          : failedPayments.isNotEmpty
+                              ? AppStrings.of(context).t('You can retry the payment or contact support for help.','ክፍያውን እንደገና መሞከር ወይም ለእርዳታ ድጋፍን ማግኘት ይችላሉ።')
+                              : AppStrings.of(context).t('Contact support if your order is delayed, rejected, or cancelled.','ትዕዛዝዎ ከዘገየ፣ ከተቀባይነት ካላገኘ ወይም ከተሰረዘ ድጋፍን ያግኙ።'),
                     ),
-                  ),
+                  for (final payment in _payments)
+                    GlassCard(
+                      margin: const EdgeInsets.only(top: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  '${payment.isDeposit ? AppStrings.of(context).t('Deposit','ቅድመ ክፍያ') : AppStrings.of(context).t('Final payment','የመጨረሻ ክፍያ')} · ${money(payment.amount, currency: order.currency)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                ),
+                                const Spacer(),
+                                StatusPill(status: payment.status),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              '${AppStrings.of(context).methodLabel(payment.method)} · ${payment.reference ?? AppStrings.of(context).t('No reference', 'ማጣቀሻ የለም')}',
+                              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                            ),
+                            const SizedBox(height: 6),
+                            if (payment.receipt != null)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => _openReceipt(payment.receipt!.id),
+                                  icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                                  label: Text(AppStrings.of(context).t('View payment receipt', 'የክፍያ ደረሰኝ ይመልከቱ')),
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(0, 32),
+                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(
+                                _isManager ? AppStrings.of(context).t('No receipt attached to this payment','ለዚህ ክፍያ ደረሰኝ አልተያያዘም') : AppStrings.of(context).t('Receipt pending', 'ደረሰኝ በመጠባበቅ ላይ'),
+                                style: TextStyle(
+                                  color: _isManager ? AppColors.rose : AppColors.muted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            if (payment.notes != null &&
+                                payment.notes!.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                payment.isFailed
+                                    ? '${AppStrings.of(context).t('Reason', 'ምክንያት')}: ${payment.notes}'
+                                    : payment.notes!,
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 11,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ],
+                            if (_isManager && payment.isPending) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FilledButton.tonal(
+                                      onPressed: _busy
+                                          ? null
+                                          : () async {
+                                              final confirmed = await showDialog<bool>(
+                                                context: context,
+                                                builder: (dialogContext) => AlertDialog(
+                                                  title: Text(AppStrings.of(context).t('Verify payment?', 'ክፍያው ይረጋገጥ?')),
+                                                  content: Text(AppStrings.of(context).t('Confirm this payment as verified?', 'ይህ ክፍያ እንደተረጋገጠ ይረጋገጥ?')),
+                                                  actions: [
+                                                    TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Cancel', 'ሰርዝ'))),
+                                                    FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+                                                  ],
+                                                ),
+                                              );
+                                              if (confirmed != true || !mounted) return;
+                                              final msg = AppStrings.current.t('Payment verified', 'ክፍያው ተረጋግጧል');
+                                              await _run(
+                                                () => ApiClient.instance.verifyPayment(payment.id),
+                                                msg,
+                                              );
+                                            },
+                                      child: Text(AppStrings.of(context).t('Verify', 'አረጋግጥ')),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _rejectPayment(payment),
+                                      child: Text(AppStrings.of(context).t('Reject', 'ውድቅ አድርግ')),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (_paymentsHasMore)
+                    LoadMoreButton(
+                      loading: _loadingMorePayments,
+                      onPressed: _loadMorePayments,
+                      label: AppStrings.of(context).t('Load more payments', 'ተጨማሪ ክፍያዎች አሳይ'),
+                    ),
+                  if (_payments.isEmpty)
+                    GlassCard(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(AppStrings.of(context).t('No payments recorded yet.', 'ገና ምንም ክፍያ አልተመዘገበም።'),
+                            style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      ),
+                    ),
+                ],
                 if (_rating != null) ...[
                   const SizedBox(height: 22),
                   SectionHeader(title: AppStrings.of(context).t('Your rating', 'የእርስዎ ደረጃ')),

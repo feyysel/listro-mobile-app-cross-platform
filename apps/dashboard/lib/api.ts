@@ -212,7 +212,7 @@ const inflightGets = new Map<string, Promise<unknown>>();
 const getCache = new Map<string, { at: number; value: unknown }>();
 const GET_CACHE_TTL = 15_000;
 
-function clearGetCache(): void {
+export function clearGetCache(): void {
   getCache.clear();
 }
 

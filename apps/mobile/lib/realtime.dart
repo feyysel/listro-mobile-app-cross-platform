@@ -106,6 +106,7 @@ class RealtimeClient {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
       if (_controller.isClosed) return;
+      ApiClient.instance.clearGetCache();
       _controller.add(RealtimeEvent(type: type, data: decoded));
     } catch (_) {}
   }

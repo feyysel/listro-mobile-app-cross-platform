@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { getToken, refreshAccessToken, SESSION_EVENT } from './api';
+import { clearGetCache, getToken, refreshAccessToken, SESSION_EVENT } from './api';
 import { API_BASE } from './config';
 
 export const DATA_EVENT = 'listro:data';
@@ -95,6 +95,7 @@ async function connect(): Promise<void> {
         if (message.type === 'ready') reconnectAttempts = 0;
         for (const handler of handlers) handler(message);
         if (message.type === 'notification') {
+          clearGetCache();
           window.dispatchEvent(new CustomEvent(DATA_EVENT, { detail: message }));
         }
       }
@@ -151,8 +152,9 @@ export function useLiveRefresh(refresh: () => void | Promise<void>): void {
     };
     const queue = () => {
       pending = true;
-      if (document.hidden || timer !== null) return;
-      timer = window.setTimeout(flush, 800);
+      if (document.hidden) return;
+      if (timer !== null) return;
+      timer = window.setTimeout(flush, 150);
     };
     const onVisible = () => {
       if (!document.hidden && pending && timer === null) {
