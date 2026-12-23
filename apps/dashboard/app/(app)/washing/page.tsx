@@ -38,7 +38,12 @@ export default function WashingPage() {
       if (initial) setLoading(true);
       try {
         const path = isManager ? '/washing-tasks/center' : '/washing-tasks/my';
-        const query = qs({ page, limit: 10, status: status === 'ALL' ? undefined : status });
+        const query = qs({
+          page,
+          limit: 10,
+          status: status === 'ALL' ? undefined : status,
+          activeOnly: status === 'ALL' ? true : undefined,
+        });
         const result = await api<Page<WashingTask> | WashingTask[]>(`${path}${query}`);
         const next = asPage<WashingTask>(result, page, 10);
         setTasks(next.items);
