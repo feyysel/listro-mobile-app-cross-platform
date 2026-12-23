@@ -350,8 +350,8 @@ export default function ExpensesPage() {
                     </td>
                     <td>{humanStatus(expense.category)}</td>
                     <td className="cell-muted">{new Date(expense.expenseDate).toLocaleDateString()}</td>
-                    <td className="cell-muted">{expense.method ? humanStatus(expense.method) : 'â€”'}</td>
-                    <td className="cell-muted">{expense.reference || 'â€”'}</td>
+                    <td className="cell-muted">{expense.method ? humanStatus(expense.method) : '—'}</td>
+                    <td className="cell-muted">{expense.reference || '—'}</td>
                     <td className="cell-right cell-strong">{money(Number(expense.amount), expense.currency)}</td>
                     <td className="cell-right">
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
@@ -365,7 +365,7 @@ export default function ExpensesPage() {
             </table>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', borderTop: '1px solid var(--line)' }}>
               <span className="cell-muted">
-                {t('Page {page} of {pages} Â· {total} records', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
+                {t('Page {page} of {pages} · {total} records', { page: data.meta.page, pages: Math.max(data.meta.pages, 1), total: data.meta.total })}
               </span>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage((v) => v - 1)}>{t('Previous')}</button>

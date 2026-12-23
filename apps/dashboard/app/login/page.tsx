@@ -156,7 +156,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   style={{ paddingRight: 44 }}
-                  placeholder="••••••••"
+                  placeholder="Enter password"
                   required
                 />
                 <button
@@ -181,7 +181,7 @@ export default function LoginPage() {
           </form>
 
           <div className="login-copy">
-            <span>? {new Date().getFullYear()} Listro</span>
+            <span>&copy; {new Date().getFullYear()} Listro</span>
             <span>{t('Powered by')} BFORA CREATIVE</span>
           </div>
         </div>

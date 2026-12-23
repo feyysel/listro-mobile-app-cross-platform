@@ -264,11 +264,11 @@ export function OrderDrawer({
     if (employee.role === 'DELIVERY') {
       const status = employee.isFree ? t('Free') : t('Busy');
       const count = employee.activeDeliveriesCount ?? 0;
-      return count > 0 ? `${employee.name} (${status} Â· ${count})` : `${employee.name} (${status})`;
+      return count > 0 ? `${employee.name} (${status} · ${count})` : `${employee.name} (${status})`;
     }
     if (employee.role === 'OPERATOR') {
       const count = employee.activeTasksCount ?? 0;
-      return count > 0 ? `${employee.name} (${t('Busy')} Â· ${count})` : `${employee.name} (${t('Free')})`;
+      return count > 0 ? `${employee.name} (${t('Busy')} · ${count})` : `${employee.name} (${t('Free')})`;
     }
     return employee.name;
   };
@@ -289,6 +289,7 @@ export function OrderDrawer({
     (payment) => payment.status === 'FAILED',
   );
   const showSupportCard =
+    !isOperator &&
     !pendingPayment &&
     (Boolean(failedPayment) ||
       (isCustomer && ['REJECTED', 'CANCELLED'].includes(order?.status ?? '')));
@@ -349,7 +350,7 @@ export function OrderDrawer({
                 <h4>{t('Customer & destination')}</h4>
                 <div className="detail-grid">
                   <div className="detail-box"><span>{t('Customer')}</span><strong>{customerName}</strong></div>
-                  <div className="detail-box"><span>{t('Phone')}</span><strong>{order.customer.user.phone ?? 'â€”'}</strong></div>
+                  <div className="detail-box"><span>{t('Phone')}</span><strong>{order.customer.user.phone ?? '—'}</strong></div>
                   <div className="detail-box"><span>{t('Branch')}</span><strong>{order.branch?.name ?? t('Unassigned')}</strong></div>
                   <div className="detail-box"><span>{t('Total')}</span><strong>{money(order.totalAmount, order.currency)}</strong></div>
                 </div>
@@ -364,7 +365,7 @@ export function OrderDrawer({
                       <span>{money(item.totalPrice, order.currency)}</span>
                     </div>
                     <div className="cell-muted" style={{ marginTop: 5 }}>
-                      {item.shoeBrand ?? t('Unbranded')} Â· {enumLabel(item.shoeCategory, lang)} Â· {t('Qty {count}', { count: item.quantity })}
+                      {item.shoeBrand ?? t('Unbranded')} · {enumLabel(item.shoeCategory, lang)} · {t('Qty {count}', { count: item.quantity })}
                     </div>
                     {item.washingTask ? (
                       <div
@@ -656,7 +657,7 @@ export function OrderDrawer({
                   {order.statusHistory.map((entry) => (
                     <div className="timeline-item" key={entry.id}>
                       <strong>{enumLabel(entry.newStatus, lang)}</strong>
-                      <span>{dateTime(entry.createdAt)}{entry.note ? ` Â· ${entry.note}` : ''}</span>
+                      <span>{dateTime(entry.createdAt)}{entry.note ? ` · ${entry.note}` : ''}</span>
                     </div>
                   ))}
                 </div>
@@ -858,44 +859,45 @@ export function OrderDrawer({
                 </div>
               </div>
 
-              <Card title={t('Payments')}>
-                {order.payments.length === 0 ? (
-                  <Empty title={t('No payments yet')} message={t('Payment records appear here once captured.')} />
-                ) : (
-                  order.payments.map((payment) => (
-                    <div className="detail-box" key={payment.id} style={{ marginBottom: 8 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <strong>{money(payment.amount, order.currency)}</strong>
-                        <StatusBadge status={payment.status} />
-                      </div>
-                      <div className="cell-muted" style={{ marginTop: 5 }}>
-                        {enumLabel(payment.kind, lang)} Â·{' '}
-                        {enumLabel(payment.method, lang)} Â· {dateTime(payment.createdAt)}
-                      </div>
-                      {payment.notes ? (
-                        <div className="cell-muted" style={{ marginTop: 5 }}>
-                          {payment.status === 'FAILED' ? `${t('Reason:')} ` : ''}
-                          {payment.notes}
+              {!isOperator ? (
+                <Card title={t('Payments')}>
+                  {order.payments.length === 0 ? (
+                    <Empty title={t('No payments yet')} message={t('Payment records appear here once captured.')} />
+                  ) : (
+                    order.payments.map((payment) => (
+                      <div className="detail-box" key={payment.id} style={{ marginBottom: 8 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <strong>{money(payment.amount, order.currency)}</strong>
+                          <StatusBadge status={payment.status} />
                         </div>
-                      ) : null}
-                      <div style={{ marginTop: 7 }}>
-                        {payment.receipt ? (
-                          <button
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => void viewReceipt(payment.receipt!.id)}
-                          >
-                            {t('View receipt')}
-                          </button>
-                        ) : (
-                          <span className="cell-muted" style={{ fontSize: 11 }}>
-                            {t('No receipt attached')}
-                          </span>
-                        )}
+                        <div className="cell-muted" style={{ marginTop: 5 }}>
+                          {enumLabel(payment.kind, lang)} · {enumLabel(payment.method, lang)} · {dateTime(payment.createdAt)}
+                        </div>
+                        {payment.notes ? (
+                          <div className="cell-muted" style={{ marginTop: 5 }}>
+                            {payment.status === 'FAILED' ? `${t('Reason:')} ` : ''}
+                            {payment.notes}
+                          </div>
+                        ) : null}
+                        <div style={{ marginTop: 7 }}>
+                          {payment.receipt ? (
+                            <button
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => void viewReceipt(payment.receipt!.id)}
+                            >
+                              {t('View receipt')}
+                            </button>
+                          ) : (
+                            <span className="cell-muted" style={{ fontSize: 11 }}>
+                              {t('No receipt attached')}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))
-                )}
-              </Card>
+                    ))
+                  )}
+                </Card>
+              ) : null}
 
               {showSupportCard ? (
                 <Card

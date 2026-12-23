@@ -189,7 +189,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
         orderId: task.orderId,
         code: task.bookingCode ?? task.orderId,
         status: task.status,
-        detail: '${task.serviceName} Â· ${task.shoeCategory} Â· Qty ${task.quantity}',
+        detail: '${task.serviceName} · ${task.shoeCategory} · Qty ${task.quantity}',
       ),
     ).toList();
     final readyOrders = <String>{};
@@ -401,7 +401,7 @@ class _TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              '${task.shoeCategory} Â· Qty ${task.quantity} Â· ${task.bookingCode ?? task.orderId}',
+              '${task.shoeCategory} · Qty ${task.quantity} · ${task.bookingCode ?? task.orderId}',
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             if (task.notes != null && task.notes!.isNotEmpty) ...[
