@@ -72,19 +72,21 @@ export default function DeliveriesPage() {
   async function update(id: string, nextStatus: string, message: string, reason?: string) {
     if (pending[id]) return;
     markPending(id, true);
+    const previous = deliveries;
+    setDeliveries((current) =>
+      current.map((delivery) =>
+        delivery.id === id ? { ...delivery, status: nextStatus } : delivery,
+      ),
+    );
     try {
       await patch(`/deliveries/${id}/status`, {
         status: nextStatus,
         ...(reason ? { reason } : {}),
       });
-      setDeliveries((current) =>
-        current.map((delivery) =>
-          delivery.id === id ? { ...delivery, status: nextStatus } : delivery,
-        ),
-      );
       notify(message);
-      await refresh();
+      void refresh();
     } catch (error) {
+      setDeliveries(previous);
       notify(error instanceof Error ? error.message : t('Update failed'), true);
     } finally {
       markPending(id, false);

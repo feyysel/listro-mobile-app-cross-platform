@@ -128,8 +128,8 @@ export default function ExpensesPage() {
       setForm(emptyForm());
       setEditing(null);
       setShowForm(false);
-      setPage(1);
-      await load(true);
+      if (page !== 1) setPage(1);
+      else void load(true);
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Unable to save expense'), true);
     } finally {
@@ -153,11 +153,12 @@ export default function ExpensesPage() {
 
   const remove = async () => {
     if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
     try {
-      await api(`/expenses/${confirmDelete.id}`, { method: 'DELETE' });
+      await api(`/expenses/${target.id}`, { method: 'DELETE' });
       notify(t('Expense deleted'));
-      setConfirmDelete(null);
-      await load(true);
+      void load(true);
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Unable to delete expense'), true);
     }

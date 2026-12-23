@@ -92,14 +92,16 @@ export default function WashingPage() {
   async function update(taskId: string, nextStatus: string, message: string) {
     if (pending[taskId]) return;
     markPending(taskId, true);
+    const previous = tasks;
+    setTasks((current) =>
+      current.map((task) => (task.id === taskId ? { ...task, status: nextStatus } : task)),
+    );
     try {
       await patch(`/washing-tasks/${taskId}/status`, { status: nextStatus });
-      setTasks((current) =>
-        current.map((task) => (task.id === taskId ? { ...task, status: nextStatus } : task)),
-      );
       notify(message);
-      await refresh();
+      void refresh();
     } catch (error) {
+      setTasks(previous);
       notify(error instanceof Error ? error.message : t('Update failed'), true);
     } finally {
       markPending(taskId, false);
@@ -113,7 +115,7 @@ export default function WashingPage() {
     try {
       await post(`/washing-tasks/${taskId}/assign`, { operatorId });
       notify(t('Task assigned'));
-      await refresh();
+      void refresh();
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Assignment failed'), true);
     } finally {

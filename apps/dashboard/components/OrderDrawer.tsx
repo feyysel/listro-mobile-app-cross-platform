@@ -152,8 +152,8 @@ export function OrderDrawer({
     try {
       await action();
       notify(message);
-      await load();
-      onChanged();
+      void load();
+      void Promise.resolve(onChanged());
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Action failed'), true);
     } finally {
@@ -228,8 +228,8 @@ export function OrderDrawer({
           ? t('Deposit submitted for verification')
           : t('Final payment submitted for verification'),
       );
-      await load();
-      onChanged();
+      void load();
+      void Promise.resolve(onChanged());
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Payment failed'), true);
     } finally {
@@ -244,8 +244,8 @@ export function OrderDrawer({
       await post(`/orders/${order.id}/rating`, { score, comment: comment.trim() || null });
       setComment('');
       notify(t('Thank you for rating the service'));
-      await load();
-      onChanged();
+      void load();
+      void Promise.resolve(onChanged());
     } catch (error) {
       notify(error instanceof Error ? error.message : t('Rating failed'), true);
     } finally {
