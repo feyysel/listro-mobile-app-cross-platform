@@ -10,7 +10,7 @@ import { useLiveRefresh } from '@/lib/realtime';
 import { useStoredUser } from '@/lib/session';
 import type { Page, Role, SessionUser, WashingTask } from '@/lib/types';
 
-const tabs = ['ALL', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'];
+const tabs = ['ALL', 'PENDING', 'ASSIGNED', 'IN_PROGRESS'];
 
 export default function WashingPage() {
   const { t } = useI18n();
@@ -118,7 +118,7 @@ export default function WashingPage() {
 
   const query = search.trim().toLowerCase();
   const visible = tasks
-    .filter((task) => status === 'ALL' || task.status === status)
+    .filter((task) => (status === 'ALL' ? task.status !== 'COMPLETED' : task.status === status))
     .filter((task) => {
       if (!query) return true;
       const customer = task.order.customer?.user

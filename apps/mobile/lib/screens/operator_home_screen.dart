@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -27,11 +27,8 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
   final Set<String> _pending = <String>{};
   bool _initialLoading = true;
   int _activePage = 0;
-  int _completedPage = 0;
   bool _activeHasMore = false;
-  bool _completedHasMore = false;
   bool _loadingMoreActive = false;
-  bool _loadingMoreCompleted = false;
   Timer? _pollTimer;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
 
@@ -73,9 +70,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
         _activeTasks = active;
         _completedTasks = completed;
         _activePage = 1;
-        _completedPage = 1;
         _activeHasMore = active.length >= _pageSize;
-        _completedHasMore = completed.length >= _pageSize;
         _error = null;
       });
     } catch (error) {
@@ -112,42 +107,12 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
     }
   }
 
-  Future<void> _loadMoreCompleted() async {
-    if (_loadingMoreCompleted || !_completedHasMore) return;
-    setState(() => _loadingMoreCompleted = true);
-    try {
-      final nextPage = _completedPage + 1;
-      final more = await ApiClient.instance.myTasks(
-        status: 'COMPLETED',
-        page: nextPage,
-        limit: _pageSize,
-      );
-      if (!mounted) return;
-      setState(() {
-        final existing = _completedTasks.map((task) => task.id).toSet();
-        _completedTasks = [
-          ..._completedTasks,
-          ...more.where((task) => !existing.contains(task.id)),
-        ];
-        _completedPage = nextPage;
-        _completedHasMore = more.length >= _pageSize;
-      });
-    } catch (error) {
-      _showMessage(friendlyError(error), error: true);
-    } finally {
-      if (mounted) setState(() => _loadingMoreCompleted = false);
-    }
-  }
-
   void _showMessage(String message, {bool error = false}) {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? AppColors.rose : null,
-      ),
+      SnackBar(content: Text(message), backgroundColor: error ? AppColors.rose : null),
     );
   }
 
@@ -157,18 +122,18 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(AppStrings.of(context).t('Finish task?', 'ስራው ይጠናቀቅ?')),
-          content: Text(AppStrings.of(context).t('Mark this cleaning task as completed?', 'ይህ የጽዳት ስራ እንደተጠናቀቀ ይምረጥ?')),
+          title: Text(AppStrings.of(context).t('Finish task?', 'áˆµáˆ«á‹ á‹­áŒ áŠ“á‰€á‰…?')),
+          content: Text(AppStrings.of(context).t('Mark this cleaning task as completed?', 'á‹­áˆ… á‹¨áŒ½á‹³á‰µ áˆµáˆ« áŠ¥áŠ•á‹°á‰°áŒ áŠ“á‰€á‰€ á‹­áˆáˆ¨áŒ¥?')),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
-            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+            TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'áŠ áˆáŠ• áŠ á‹­á‹°áˆˆáˆ'))),
+            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'áŠ áˆ¨áŒ‹áŒáŒ¥'))),
           ],
         ),
       );
       if (confirmed != true || !mounted) return;
     }
     setState(() => _pending.add(task.id));
-    final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started', 'ጽዳት ተጀምሯል') : AppStrings.of(context).t('Task completed', 'ስራው ተጠናቋል');
+    final message = status == 'IN_PROGRESS' ? AppStrings.of(context).t('Cleaning started', 'áŒ½á‹³á‰µ á‰°áŒ€áˆáˆ¯áˆ') : AppStrings.of(context).t('Task completed', 'áˆµáˆ«á‹ á‰°áŒ áŠ“á‰‹áˆ');
     try {
       await ApiClient.instance.updateTaskStatus(
         task.id,
@@ -190,16 +155,16 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(AppStrings.of(context).t('Mark cleaning complete?', 'ጽዳቱ እንደተጠናቀቀ ይምረጥ?')),
-        content: Text(AppStrings.of(context).t('Notify delivery that this order is ready?', 'ይህ ትዕዛዝ ዝግጁ መሆኑን ለማድረስ ይነገር?')),
+        title: Text(AppStrings.of(context).t('Mark cleaning complete?', 'áŒ½á‹³á‰± áŠ¥áŠ•á‹°á‰°áŒ áŠ“á‰€á‰€ á‹­áˆáˆ¨áŒ¥?')),
+        content: Text(AppStrings.of(context).t('Notify delivery that this order is ready?', 'á‹­áˆ… á‰µá‹•á‹›á‹ á‹áŒáŒ áˆ˜áˆ†áŠ‘áŠ• áˆˆáˆ›á‹µáˆ¨áˆµ á‹­áŠáŒˆáˆ­?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'አሁን አይደለም'))),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'አረጋግጥ'))),
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(AppStrings.of(context).t('Not now', 'áŠ áˆáŠ• áŠ á‹­á‹°áˆˆáˆ'))),
+          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(AppStrings.of(context).t('Confirm', 'áŠ áˆ¨áŒ‹áŒáŒ¥'))),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    final successMessage = AppStrings.of(context).t('Delivery has been notified that cleaning is complete', 'ጽዳቱ እንደተጠናቀቀ ለአስረካቢው ተነግሯል');
+    final successMessage = AppStrings.of(context).t('Delivery has been notified that cleaning is complete', 'áŒ½á‹³á‰± áŠ¥áŠ•á‹°á‰°áŒ áŠ“á‰€á‰€ áˆˆáŠ áˆµáˆ¨áŠ«á‰¢á‹ á‰°áŠáŒáˆ¯áˆ');
     setState(() => _pending.add(key));
     try {
       await ApiClient.instance.markOrderReady(orderId);
@@ -224,7 +189,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
         orderId: task.orderId,
         code: task.bookingCode ?? task.orderId,
         status: task.status,
-        detail: '${task.serviceName} · ${task.shoeCategory} · Qty ${task.quantity}',
+        detail: '${task.serviceName} Â· ${task.shoeCategory} Â· Qty ${task.quantity}',
       ),
     ).toList();
     final readyOrders = <String>{};
@@ -271,16 +236,16 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('operator','ባለሙያ')}',
+                        Text('${greeting()}, ${user?.firstName ?? AppStrings.of(context).t('operator','á‰£áˆˆáˆ™á‹«')}',
                             style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 12)),
                         const SizedBox(height: 6),
-                        Text(AppStrings.of(context).t('Cleaning overview', 'የጽዳት አጠቃላይ እይታ'),
+                        Text(AppStrings.of(context).t('Cleaning overview', 'á‹¨áŒ½á‹³á‰µ áŠ áŒ á‰ƒáˆ‹á‹­ áŠ¥á‹­á‰³'),
                             style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
                         if (_initialLoading)
                           const SkeletonLine(width: 150)
                         else
-                          Text('${active.length} active · ${completed.length} finished',
+                          Text('${active.length} ${AppStrings.of(context).t("active tasks", "áŠ•á‰ áˆµáˆ«á‹Žá‰½")}',
                               style: const TextStyle(color: Color(0xFFB9C5DA), fontSize: 11)),
                       ],
                     ),
@@ -315,7 +280,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                             ),
                           ),
                         ),
-                        SectionHeader(title: AppStrings.of(context).t('Assigned shoes', 'የተመደቡ ጫማዎች')),
+                        SectionHeader(title: AppStrings.of(context).t('Assigned shoes', 'á‹¨á‰°áˆ˜á‹°á‰¡ áŒ«áˆ›á‹Žá‰½')),
                         const SizedBox(height: 10),
                         if (loading)
                           const _TaskSkeleton()
@@ -323,7 +288,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           GlassCard(
                             child: Padding(
                               padding: const EdgeInsets.all(22),
-                              child: Text(AppStrings.of(context).t('No cleaning tasks assigned right now.', 'አሁን የተመደበ የጽዳት ስራ የለም።'),
+                              child: Text(AppStrings.of(context).t('No cleaning tasks assigned right now.', 'áŠ áˆáŠ• á‹¨á‰°áˆ˜á‹°á‰  á‹¨áŒ½á‹³á‰µ áˆµáˆ« á‹¨áˆˆáˆá¢'),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                             ),
@@ -340,11 +305,11 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                           LoadMoreButton(
                             loading: _loadingMoreActive,
                             onPressed: _loadMoreActive,
-                            label: AppStrings.of(context).t('Load more active tasks', 'ተጨማሪ ንቁ ስራዎች አሳይ'),
+                            label: AppStrings.of(context).t('Load more active tasks', 'á‰°áŒ¨áˆ›áˆª áŠ•á‰ áˆµáˆ«á‹Žá‰½ áŠ áˆ³á‹­'),
                           ),
                         if (!loading && canMarkReady.isNotEmpty) ...[
                           const SizedBox(height: 22),
-                          SectionHeader(title: AppStrings.of(context).t('Ready to dispatch', 'ለማስረከብ ዝግጁ')),
+                          SectionHeader(title: AppStrings.of(context).t('Ready to dispatch', 'áˆˆáˆ›áˆµáˆ¨áŠ¨á‰¥ á‹áŒáŒ')),
                           const SizedBox(height: 10),
                           for (final orderId in canMarkReady)
                             GlassCard(
@@ -360,7 +325,7 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.', 'ሁሉም ጫማዎች ጠርቀዋል። ዝግጁ ብሎ ምልክት ማድረግ አስረካቢውን በራስ-ሰር ያሳውቃል።'),
+                                      AppStrings.of(context).t('All shoes are clean. Marking ready notifies the delivery partner automatically.', 'áˆáˆ‰áˆ áŒ«áˆ›á‹Žá‰½ áŒ áˆ­á‰€á‹‹áˆá¢ á‹áŒáŒ á‰¥áˆŽ áˆáˆáŠ­á‰µ áˆ›á‹µáˆ¨áŒ áŠ áˆµáˆ¨áŠ«á‰¢á‹áŠ• á‰ áˆ«áˆµ-áˆ°áˆ­ á‹«áˆ³á‹á‰ƒáˆá¢'),
                                       style: const TextStyle(color: AppColors.muted, fontSize: 11, height: 1.4),
                                     ),
                                     const SizedBox(height: 12),
@@ -378,26 +343,14 @@ class _OperatorHomeScreenState extends State<OperatorHomeScreen> {
                                               ),
                                             )
                                           : const Icon(Icons.check_circle_outline),
-                                      label: Text(AppStrings.of(context).t('Mark cleaning complete', 'ጽዳቱን እንደተጠናቀቀ ምልክት አድርግ')),
+                                      label: Text(AppStrings.of(context).t('Mark cleaning complete', 'áŒ½á‹³á‰±áŠ• áŠ¥áŠ•á‹°á‰°áŒ áŠ“á‰€á‰€ áˆáˆáŠ­á‰µ áŠ á‹µáˆ­áŒ')),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
                         ],
-                        if (!loading) ...[
-                          const SizedBox(height: 22),
-                          SectionHeader(title: AppStrings.of(context).t('Finished', 'የተጠናቀቀ')),
-                          const SizedBox(height: 10),
-                          for (final task in completed)
-                            _TaskCard(task: task, busy: false, onStart: null, onComplete: null),
-                          if (_completedHasMore)
-                            LoadMoreButton(
-                              loading: _loadingMoreCompleted,
-                              onPressed: _loadMoreCompleted,
-                              label: AppStrings.of(context).t('Load more tasks', 'ተጨማሪ ስራዎች አሳይ'),
-                            ),
-                        ],
+                        // Completed cleaning tasks are kept in history, not on the active cleaning screen.
                       ],
                     );
                   },
@@ -448,7 +401,7 @@ class _TaskCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              '${task.shoeCategory} · Qty ${task.quantity} · ${task.bookingCode ?? task.orderId}',
+              '${task.shoeCategory} Â· Qty ${task.quantity} Â· ${task.bookingCode ?? task.orderId}',
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             if (task.notes != null && task.notes!.isNotEmpty) ...[
@@ -469,7 +422,7 @@ class _TaskCard extends StatelessWidget {
                                 width: 18,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : Text(AppStrings.of(context).t('Start cleaning', 'ጽዳት ጀምር')),
+                            : Text(AppStrings.of(context).t('Start cleaning', 'áŒ½á‹³á‰µ áŒ€áˆáˆ­')),
                       ),
                     ),
                   if (canStart && canComplete) const SizedBox(width: 10),
@@ -486,7 +439,7 @@ class _TaskCard extends StatelessWidget {
                                   color: Colors.white,
                                 ),
                               )
-                            : Text(AppStrings.of(context).t('Finish task', 'ስራውን ጨርስ')),
+                            : Text(AppStrings.of(context).t('Finish task', 'áˆµáˆ«á‹áŠ• áŒ¨áˆ­áˆµ')),
                       ),
                     ),
                 ],
@@ -499,7 +452,7 @@ class _TaskCard extends StatelessWidget {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => OrderDetailScreen(orderId: task.orderId)),
                 ),
-                child: Text(AppStrings.of(context).t('View order', 'ትዕዛዝ ይመልከቱ')),
+                child: Text(AppStrings.of(context).t('View order', 'á‰µá‹•á‹›á‹ á‹­áˆ˜áˆáŠ¨á‰±')),
               ),
             ),
           ],
@@ -541,3 +494,4 @@ class _TaskSkeleton extends StatelessWidget {
         ),
       );
 }
+
